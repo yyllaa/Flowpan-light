@@ -1,3 +1,4 @@
+const { readSource } = require('../helpers/source');
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -9,7 +10,7 @@ const assetsDir = path.resolve(__dirname, "..", "..", "web", "assets");
 test("navigation module is complete and loaded before app", () => {
   const window = {};
   vm.runInNewContext(
-    fs.readFileSync(path.join(assetsDir, "navigation.js"), "utf8"),
+    readSource(path.join(assetsDir, "navigation.js"), "utf8"),
     { window },
     { filename: "navigation.js" }
   );
@@ -26,7 +27,7 @@ test("navigation module is complete and loaded before app", () => {
   }
   assert.equal(navigation.navPathByName.sub115Pool, "/accounts");
 
-  const index = fs.readFileSync(path.join(assetsDir, "..", "index.html"), "utf8");
+  const index = readSource(path.join(assetsDir, "..", "index.html"), "utf8");
   const navigationScript = index.indexOf('/assets/navigation.js?v=');
   const appScript = index.indexOf('/assets/app.js?v=');
   assert.ok(navigationScript >= 0, "index.html does not load navigation.js");
@@ -35,7 +36,7 @@ test("navigation module is complete and loaded before app", () => {
 });
 
 test("transfer offline quota uses backend endpoint", () => {
-  const panelText = fs.readFileSync(path.join(assetsDir, "features", "transfer", "panel.js"), "utf8");
+  const panelText = readSource(path.join(assetsDir, "features", "transfer", "panel.js"), "utf8");
 
   assert.match(panelText, /\/api\/plugins\/115\/offline\/quota/);
   assert.doesNotMatch(panelText, /clouddownload\.115\.com/);
@@ -43,8 +44,8 @@ test("transfer offline quota uses backend endpoint", () => {
 });
 
 test("dir picker supports file display, metadata, mkdir and rename", () => {
-  const app = fs.readFileSync(path.join(assetsDir, "app.js"), "utf8");
-  const appCSS = fs.readFileSync(path.join(assetsDir, "app.css"), "utf8");
+  const app = readSource(path.join(assetsDir, "app.js"), "utf8");
+  const appCSS = readSource(path.join(assetsDir, "app.css"), "utf8");
 
   assert.match(app, /dirPickerItemMeta\(item\)/);
   assert.match(app, /dirPickerItemKind\(item\)/);
@@ -63,7 +64,7 @@ test("dir picker supports file display, metadata, mkdir and rename", () => {
 });
 
 test("accounts page only shows account login entry points", () => {
-  const sub115Pool = fs.readFileSync(path.join(assetsDir, "features", "accounts", "sub115-pool.js"), "utf8");
+  const sub115Pool = readSource(path.join(assetsDir, "features", "accounts", "sub115-pool.js"), "utf8");
 
   assert.match(sub115Pool, /账号中心/);
   assert.match(sub115Pool, /openAccountDialog\(\)/);
@@ -72,8 +73,8 @@ test("accounts page only shows account login entry points", () => {
 });
 
 test("account center is not shown as a standalone sidebar item", () => {
-  const app = fs.readFileSync(path.join(assetsDir, "app.js"), "utf8");
-  const navigation = fs.readFileSync(path.join(assetsDir, "navigation.js"), "utf8");
+  const app = readSource(path.join(assetsDir, "app.js"), "utf8");
+  const navigation = readSource(path.join(assetsDir, "navigation.js"), "utf8");
 
   assert.doesNotMatch(app, /nav-icon pool[\s\S]{0,160}nav-label">账号/);
   assert.match(app, /账号中心/);
@@ -81,7 +82,7 @@ test("account center is not shown as a standalone sidebar item", () => {
 });
 
 test("account center opens the account modal instead of navigating to accounts page", () => {
-  const app = fs.readFileSync(path.join(assetsDir, "app.js"), "utf8");
+  const app = readSource(path.join(assetsDir, "app.js"), "utf8");
 
   assert.match(app, /function isAccountRoutePath\(\)/);
   assert.match(app, /accountRouteModalPending:\s*isAccountRoutePath\(\)/);
@@ -92,7 +93,7 @@ test("account center opens the account modal instead of navigating to accounts p
 });
 
 test("main 115 account status restores from persistent config", () => {
-  const app = fs.readFileSync(path.join(assetsDir, "app.js"), "utf8");
+  const app = readSource(path.join(assetsDir, "app.js"), "utf8");
 
   assert.match(app, /this\.loginInfo && \(this\.loginInfo\.configured \|\| this\.loginInfo\.user_id\)/);
   assert.match(app, /payload\.data\.main_account_configured/);
@@ -101,8 +102,8 @@ test("main 115 account status restores from persistent config", () => {
 });
 
 test("global notices wrap long messages inside the viewport", () => {
-  const appCSS = fs.readFileSync(path.join(assetsDir, "app.css"), "utf8");
-  const mobileCSS = fs.readFileSync(path.join(assetsDir, "app.css"), "utf8");
+  const appCSS = readSource(path.join(assetsDir, "app.css"), "utf8");
+  const mobileCSS = readSource(path.join(assetsDir, "app.css"), "utf8");
 
   assert.match(appCSS, /\.toast-stack\s*\{[\s\S]*?width:\s*calc\(100vw - 32px\);[\s\S]*?max-width:\s*560px;/);
   assert.match(appCSS, /\.toast-card\s*\{[\s\S]*?width:\s*fit-content;[\s\S]*?max-width:\s*100%;/);

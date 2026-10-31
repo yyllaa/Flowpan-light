@@ -1,3 +1,4 @@
+const { readSource } = require('../helpers/source');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -6,8 +7,8 @@ const vm = require('node:vm');
 const assets = path.resolve(__dirname, '../../web/assets');
 function fixture() {
   const window = {};
-  vm.runInNewContext(fs.readFileSync(path.join(assets, 'panel-utils.js'), 'utf8'), {window});
-  vm.runInNewContext(fs.readFileSync(path.join(assets, 'features/files/panel.js'), 'utf8'), {window, URLSearchParams, crypto: require("node:crypto").webcrypto, Uint8Array});
+  vm.runInNewContext(readSource(path.join(assets, 'panel-utils.js'), 'utf8'), {window});
+  vm.runInNewContext(readSource(path.join(assets, 'features/files/panel.js'), 'utf8'), {window, URLSearchParams, crypto: require("node:crypto").webcrypto, Uint8Array});
   const panel = window.FlowpanFilesPanel;
   const s = {...panel.data(), ...panel.methods, activeNav: 'files', filesAccountsLoaded:true};
   for (const [name, fn] of Object.entries(panel.computed)) Object.defineProperty(s, name, {get: () => fn.call(s)});
@@ -15,11 +16,11 @@ function fixture() {
 }
 const item = (id, name = '文件.flac') => ({file_id_text:id, parent_id_text:'0', name, type:'file', size:12, pickcode:'abcdef1234'});
 test('files navigation and assets integrate without external bridge keys', () => {
-  const window = {}; vm.runInNewContext(fs.readFileSync(path.join(assets, 'navigation.js'), 'utf8'), {window});
+  const window = {}; vm.runInNewContext(readSource(path.join(assets, 'navigation.js'), 'utf8'), {window});
   assert.equal(window.FlowpanNavigation.navPathByName.files, '/files');
-  const app = fs.readFileSync(path.join(assets, 'app.js'), 'utf8');
+  const app = readSource(path.join(assets, 'app.js'), 'utf8');
   assert.match(app, /\$\{filesNavTemplate\}/); assert.match(app, /\$\{filesSectionTemplate\}/);
-  const source = fs.readFileSync(path.join(assets, 'features/files/panel.js'), 'utf8');
+  const source = readSource(path.join(assets, 'features/files/panel.js'), 'utf8');
   assert.doesNotMatch(source, /\/api\/mp\/|bridge_key|\b(?:confirm|alert|prompt)\s*\(/);
   assert.doesNotMatch(source, /setInterval|innerHTML|v-html/);
 });
@@ -90,8 +91,8 @@ test('upload failure pauses remaining queue until explicit continuation', async(
   s.filesClearQueue();assert.equal(s.filesUploadQueue.length,1);assert.equal(s.filesUploadQueue[0].name,'b');
 });
 test('file controls use shared theme and hide native file input despite global important styles',()=>{
-  const source=fs.readFileSync(path.join(assets,'features/files/panel.js'),'utf8');
-  const css=fs.readFileSync(path.join(assets,'features/files/panel.css'),'utf8');
+  const source=readSource(path.join(assets,'features/files/panel.js'),'utf8');
+  const css=readSource(path.join(assets,'features/files/panel.css'),'utf8');
   assert.match(source,/class="button ghost/);assert.match(source,/class="button primary"/);
   assert.match(css,/input\[type="file"\]\s*\{\s*display: none !important/);
   assert.match(css,/\.files-panel \.files-controls \.files-upload-button/);
@@ -110,8 +111,8 @@ test('mobile file actions reuse the shared confirmation and clipboard paths',asy
   await s.filesOpenItemMenu(file);await s.filesItemAction('copy');assert.equal(s.filesClipboard.items[0].file_id_text,file.file_id_text);assert.equal(requests,0);
 });
 test('file menu includes all operations and replaces redundant row download',()=>{
-  const source=fs.readFileSync(path.join(assets,'features/files/panel.js'),'utf8');
-  const css=fs.readFileSync(path.join(assets,'features/files/panel.css'),'utf8');
+  const source=readSource(path.join(assets,'features/files/panel.js'),'utf8');
+  const css=readSource(path.join(assets,'features/files/panel.css'),'utf8');
   for(const action of ['download','rename','copy','move','details','delete','open'])assert.ok(source.includes("filesItemAction('"+action+"')"));
   assert.match(source,/files-more/);assert.doesNotMatch(source,/files-desktop-download/);
   assert.match(css,/@media \(max-width: 860px\)[\s\S]*\.files-more/);
@@ -192,13 +193,13 @@ test('transfer dialog combines upload/copy and collapses successful history with
  assert.equal(s.filesShowCompleted,false);assert.equal(s.filesTaskCount,2);assert.equal(s.filesCompletedCount,2);assert.equal(s.filesVisibleTasks.length,2);
  assert.equal(s.filesVisibleTasks[0].label,'上传');assert.equal(s.filesVisibleTasks[1].label,'复制');s.filesShowCompleted=true;assert.equal(s.filesVisibleTasks.length,4);
  s.initFileUploads=async()=>{};s.setActiveNav=()=>{throw Error('must not navigate')};await s.filesOpenQueue();assert.equal(s.filesQueueOpen,true);await s.filesCloseQueue();assert.equal(s.filesQueueOpen,false);assert.equal(s.activeNav,'files');
- const template=fs.readFileSync(path.join(assets,'features/files/panel.js'),'utf8');assert.match(template,/aria-labelledby="files-transfers-title"/);assert.doesNotMatch(template,/role="tablist"|activeNav === 'uploads'/);
+ const template=readSource(path.join(assets,'features/files/panel.js'),'utf8');assert.match(template,/aria-labelledby="files-transfers-title"/);assert.doesNotMatch(template,/role="tablist"|activeNav === 'uploads'/);
 });
 
 test('upload buttons synchronously launch native file/folder pickers without a chooser modal, including root',()=>{
  const s=fixture();let file=0,folder=0;s.$refs={filesFileInput:{click(){file++}},filesFolderInput:{click(){folder++}}};s.filesScope='scope';s.filesOpenQueue=()=>{throw Error('duplicate history action')};
  s.filesShowUploads(false);assert.equal(file,1);assert.equal(folder,0);assert.equal(s.filesQueueOpen,false);assert.equal(s.filesUploadDestination.parent,'0');s.filesShowUploads(true);assert.equal(folder,1);
- const js=fs.readFileSync(path.join(assets,'features/files/panel.js'),'utf8');assert.doesNotMatch(js,/v-if="filesUploadOpen"/);assert.match(js,/上传文件夹/);
+ const js=readSource(path.join(assets,'features/files/panel.js'),'utf8');assert.doesNotMatch(js,/v-if="filesUploadOpen"/);assert.match(js,/上传文件夹/);
 });
 
 test('upload progress displays measured speed and cloud copy never fabricates a percentage',()=>{
@@ -212,7 +213,7 @@ test('server upload speed derives from bytes over time and ignores a stale accou
 });
 
 test('action SVG has intrinsic small size and outline attributes even before external styles load',()=>{
- const source=fs.readFileSync(path.join(assets,'features/files/panel.js'),'utf8');const css=fs.readFileSync(path.join(assets,'features/files/panel.css'),'utf8');
+ const source=readSource(path.join(assets,'features/files/panel.js'),'utf8');const css=readSource(path.join(assets,'features/files/panel.css'),'utf8');
  assert.match(source,/width="16" height="16"[^>]*fill="none" stroke="currentColor"/);assert.match(css,/\.files-item-menu \.files-action-icon[^}]*height: 16px !important/);
 });
 
@@ -223,7 +224,7 @@ test('desktop context actions reuse the menu without requests and reset its posi
 });
 
 test('files compact layout limits density rules to its own page and preserves mobile tap targets',()=>{
-  const css=fs.readFileSync(path.join(assets,'features/files/panel.css'),'utf8');const js=fs.readFileSync(path.join(assets,'features/files/panel.js'),'utf8');
+  const css=readSource(path.join(assets,'features/files/panel.css'),'utf8');const js=readSource(path.join(assets,'features/files/panel.js'),'utf8');
   assert.match(css,/\.files-panel[^}]*align-content: start/);assert.match(css,/\.main > section\.files-panel[^}]*flex: 1 1 0/);assert.match(css,/\.main > \.workspace-head-files/);
   assert.match(css,/\.files-context-mask[^}]*background: transparent/);assert.match(js,/@contextmenu\.prevent\.stop="filesOpenItemMenu\(item, \$event\)"/);
   assert.match(css,/\.files-item-menu \.files-item-actions \.button \{ min-height: 44px/);
@@ -231,13 +232,13 @@ test('files compact layout limits density rules to its own page and preserves mo
 
 
 test('files empty description remains empty instead of rendering the generic fallback',()=>{
- const app=fs.readFileSync(path.join(assets,'app.js'),'utf8');const nav=fs.readFileSync(path.join(assets,'navigation.js'),'utf8');
+ const app=readSource(path.join(assets,'app.js'),'utf8');const nav=readSource(path.join(assets,'navigation.js'),'utf8');
  assert.match(nav,/files: ""/);assert.match(app,/moduleDescriptions\[this.activePanelKey\] \?\?/);
  assert.doesNotMatch(nav,/浏览与管理主号网盘文件/);
 });
 
 test('desktop context menu uses flat icon actions with a separate delete group',()=>{
- const css=fs.readFileSync(path.join(assets,'features/files/panel.css'),'utf8');
+ const css=readSource(path.join(assets,'features/files/panel.css'),'utf8');
  assert.match(css,/\.files-context-mask \.files-item-actions \.button[^}]*border: 0 !important[^}]*background: transparent !important/);
  assert.match(css,/\.files-context-mask \.files-action-icon[^}]*width: 16px/);
  assert.match(css,/\.files-context-mask \.files-item-delete::before[^}]*border-top/);
@@ -292,7 +293,7 @@ test('retained retry labels original target rather than current browsing folder'
  assert.equal(s.filesUploadTarget({parent:'123',account:'main'}),'主号网盘 / 视频');
  assert.equal(s.filesUploadTarget({parent:'456',account:'main'}),'主号网盘 / 目录 ID：456');
  assert.equal(s.filesUploadTarget({parent:'456',destination:'主号网盘 / 音乐'}),'主号网盘 / 音乐');
- const source=fs.readFileSync(path.join(assets,'features/files/panel.js'),'utf8');assert.match(source,/重试沿用原目标，不跟随当前目录/);assert.doesNotMatch(source,/目标：{{ filesUploadTarget\(job\) }}/);
+ const source=readSource(path.join(assets,'features/files/panel.js'),'utf8');assert.match(source,/重试沿用原目标，不跟随当前目录/);assert.doesNotMatch(source,/目标：{{ filesUploadTarget\(job\) }}/);
 });
 
 
@@ -332,8 +333,8 @@ test('batch completion coalesces to one final directory refresh',async()=>{
 
 
 test('file list owns bounded scrolling with visible pagination and resets on navigation',()=>{
- const css=fs.readFileSync(path.join(assets,'features/files/panel.css'),'utf8');
- const js=fs.readFileSync(path.join(assets,'features/files/panel.js'),'utf8');
+ const css=readSource(path.join(assets,'features/files/panel.css'),'utf8');
+ const js=readSource(path.join(assets,'features/files/panel.js'),'utf8');
  assert.match(css,/grid-template-rows: auto auto auto auto minmax\(0, 1fr\) auto/);
  assert.match(css,/\.files-panel > \.files-list[^}]*min-height: 0; overflow-y: auto/);
  assert.match(css,/\.files-panel > \.files-pagination[^}]*grid-row: 6/);
@@ -344,8 +345,8 @@ test('file list owns bounded scrolling with visible pagination and resets on nav
 
 test('navigation and operation scroll restoration targets the file list, not the document',()=>{
  const document={scrollingElement:{scrollTop:9}},window={};
- vm.runInNewContext(fs.readFileSync(path.join(assets,'panel-utils.js'),'utf8'),{window});
- vm.runInNewContext(fs.readFileSync(path.join(assets,'features/files/panel.js'),'utf8'),{window,document});
+ vm.runInNewContext(readSource(path.join(assets,'panel-utils.js'),'utf8'),{window});
+ vm.runInNewContext(readSource(path.join(assets,'features/files/panel.js'),'utf8'),{window,document});
  const list={scrollTop:300},s={$refs:{filesList:list}};
  const scroll=window.FlowpanFilesPanel.methods.filesScroll;
  assert.equal(scroll.call(s),300);assert.equal(scroll.call(s,120),120);

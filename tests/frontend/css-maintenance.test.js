@@ -1,3 +1,4 @@
+const { readSource } = require('../helpers/source');
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -84,7 +85,7 @@ function normalizeBody(body) {
 test("CSS blocks are balanced and exact duplicate rules are absent", () => {
   const findings = [];
   for (const file of files) {
-    const source = stripComments(fs.readFileSync(path.join(__dirname, "..", "..", "web", "assets", file), "utf8"));
+    const source = stripComments(readSource(path.join(__dirname, "..", "..", "web", "assets", file), "utf8"));
     const groups = new Map();
     for (const rule of collectRules(source)) {
       const key = `${rule.context}\n${rule.selector}`;
@@ -102,7 +103,7 @@ test("CSS blocks are balanced and exact duplicate rules are absent", () => {
 });
 
 test("mobile plugin modals keep safe-area spacing outside the modal", () => {
-  const source = fs.readFileSync(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
+  const source = readSource(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
   assert.match(
     source,
     /\.modal-mask:not\(\.auth-mask\)\s*>\s*\.plugin-rule-modal\s*\{[\s\S]*?padding-bottom:\s*0;[\s\S]*?overflow:\s*hidden;/,
@@ -112,7 +113,7 @@ test("mobile plugin modals keep safe-area spacing outside the modal", () => {
 });
 
 test("proxy configuration keeps test, reset and confirmation in one action row", () => {
-  const source = fs.readFileSync(path.join(__dirname, "..", "..", "web", "assets", "app.js"), "utf8");
+  const source = readSource(path.join(__dirname, "..", "..", "web", "assets", "app.js"), "utf8");
   const footer = source.match(/<div class="dir-actions proxy-config-actions">([\s\S]*?)<\/div>/);
   assert.ok(footer);
   assert.equal((footer[1].match(/<button\b/g) || []).length, 4);
@@ -122,14 +123,14 @@ test("proxy configuration keeps test, reset and confirmation in one action row",
 });
 
 test("mobile modal actions use a single non-wrapping row", () => {
-  const source = fs.readFileSync(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
+  const source = readSource(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
   assert.match(source, /\.modal-mask :is\(\.dir-actions,[\s\S]*?\.account-login-actions\)\s*\{[^}]*flex-direction:\s*row;[^}]*flex-wrap:\s*nowrap;/);
   assert.match(source, /\.dir-picker-actions \.dir-action-label\s*\{\s*display:\s*none(?:\s*!important)?;/);
 });
 
 test("plugin cards stay compact on desktop and mobile", () => {
-  const appSource = fs.readFileSync(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
-  const mobileSource = fs.readFileSync(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
+  const appSource = readSource(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
+  const mobileSource = readSource(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
   assert.match(appSource, /\.plugin-card\s*\{[^}]*min-height:\s*116px;[^}]*height:\s*auto;[^}]*padding:\s*11px 13px;/);
   assert.match(appSource, /\.plugin-action-button\s*\{[^}]*min-height:\s*32px;/);
   assert.match(mobileSource, /\.plugin-card\s*\{[\s\S]*?min-height:\s*126px;[\s\S]*?padding:\s*10px 11px;/);
@@ -137,16 +138,16 @@ test("plugin cards stay compact on desktop and mobile", () => {
 });
 
 test("plugin operations cards reserve space for state and actions", () => {
-  const source = fs.readFileSync(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
+  const source = readSource(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
   assert.match(source, /\.plugin-card-grid\.plugin-card-grid-ops\s*\{[\s\S]*?gap:\s*14px;/);
   assert.match(source, /\.plugin-card-grid\.plugin-card-grid-ops\s+\.plugin-card\s*\{[\s\S]*?height:\s*144px;/);
   assert.match(source, /\.plugin-card-grid\.plugin-card-grid-ops\s+\.plugin-action-button\s*\{[\s\S]*?min-height:\s*34px;/);
 });
 
 test("core layout keeps counters balanced and a single transfer submit action", () => {
-  const css = fs.readFileSync(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
-  const mobile = fs.readFileSync(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
-  const app = fs.readFileSync(path.join(__dirname, "..", "..", "web", "assets", "app.js"), "utf8");
+  const css = readSource(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
+  const mobile = readSource(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
+  const app = readSource(path.join(__dirname, "..", "..", "web", "assets", "app.js"), "utf8");
   assert.match(css, /\.dashboard-panel \.dashboard-card:nth-child\(-n \+ 3\)\s*\{\s*grid-column: span 4;/);
   assert.match(css, /\.dashboard-panel \.dashboard-card:nth-child\(n \+ 4\)\s*\{\s*grid-column: span 3;/);
   assert.match(mobile, /\.transfer-submit-card \.transfer-stat-cell:last-child\s*\{\s*grid-column: 1 \/ -1;/);
@@ -156,13 +157,13 @@ test("core layout keeps counters balanced and a single transfer submit action", 
 });
 
 test("core settings cards stay compact", () => {
-  const source = fs.readFileSync(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
+  const source = readSource(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
   assert.match(source, /\.core-settings-layout\s*\{[\s\S]*?gap:\s*8px;/);
   assert.match(source, /\.core-config-button\s*\{[\s\S]*?min-height:\s*58px;[\s\S]*?padding:\s*10px;/);
   assert.match(source, /\.core-config-emblem\s*\{[\s\S]*?width:\s*34px;[\s\S]*?height:\s*34px;/);
 });
 
 test("mobile density overrides preserve compact module cards", () => {
-  const source = fs.readFileSync(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
+  const source = readSource(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
   assert.match(source, /\.main\s*>\s*\.workspace-head\s*\{[\s\S]*?min-height:\s*0;[\s\S]*?padding:/);
 });

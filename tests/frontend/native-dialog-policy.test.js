@@ -1,3 +1,4 @@
+const { readSource } = require('../helpers/source');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -18,7 +19,7 @@ function violations(source) {
   return hits;
 }
 test('all shipped forms use application validation and no native business dialogs', () => {
-  const hits = sources(path.join(root, 'web')).flatMap(file => violations(fs.readFileSync(file,'utf8')).map(hit => `${path.relative(root,file)}: ${hit}`));
+  const hits = sources(path.join(root, 'web')).flatMap(file => violations(readSource(file,'utf8')).map(hit => `${path.relative(root,file)}: ${hit}`));
   assert.deepEqual(hits, []);
 });
 test('dialog policy catches direct, computed, leave and validation regressions', () => {
@@ -27,7 +28,7 @@ test('dialog policy catches direct, computed, leave and validation regressions',
 });
 function state(feature, name) {
   const context = vm.createContext({window:{},console});
-  for (const file of ['panel-utils.js', `features/${feature}/panel.js`]) vm.runInContext(fs.readFileSync(path.join(root,'web/assets',file),'utf8'), context);
+  for (const file of ['panel-utils.js', `features/${feature}/panel.js`]) vm.runInContext(readSource(path.join(root,'web/assets',file),'utf8'), context);
   const panel = context.window[name];
   return Object.assign(panel.data(), panel.methods, {showNotice(){}});
 }

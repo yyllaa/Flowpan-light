@@ -464,7 +464,7 @@
         this.sub115PoolQrImage = "";
         this.sub115PoolQrContent = "";
         await this.$nextTick();
-        const mount = this.$refs.sub115PoolQrMount;
+        const mount = this.$refs.accountCenter?.$refs.sub115PoolQrMount;
         if (mount) {
           mount.innerHTML = "";
         }
@@ -477,8 +477,8 @@
         }
         this.sub115PoolQrContent = content;
         await this.$nextTick();
-        if (window.QRCode && this.$refs.sub115PoolQrMount) {
-          new window.QRCode(this.$refs.sub115PoolQrMount, { text: content, width: 180, height: 180 });
+        if (window.QRCode && this.$refs.accountCenter?.$refs.sub115PoolQrMount) {
+          new window.QRCode(this.$refs.accountCenter?.$refs.sub115PoolQrMount, { text: content, width: 180, height: 180 });
         }
       },
       stopSub115PoolPolling() {

@@ -1,8 +1,9 @@
+const { readSource } = require('../helpers/source');
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'../..');
-const css=()=>fs.readFileSync(path.join(root,'web/assets/features/audiobook/appearance.css'),'utf8');
+const css=()=>readSource(path.join(root,'web/assets/features/audiobook/appearance.css'),'utf8');
 test('audiobook appearance loads after base feature CSS',()=>{
- const html=fs.readFileSync(path.join(root,'web/index.html'),'utf8');
+ const html=readSource(path.join(root,'web/index.html'),'utf8');
  assert.ok(html.indexOf('/audiobook/appearance.css?')>html.indexOf('/audiobook/panel.css?'));
  assert.match(html,/appearance\.css\?v=audiobook-ui-/);
 });
@@ -30,7 +31,7 @@ test('player removes layered circles, enlarges skip labels and preserves all con
 });
 test('cover dimensions and playback implementation are not changed by the appearance sheet',()=>{
  assert.doesNotMatch(css(),/is-book-covers|is-grid\s*\{\s*grid-template-columns/);
- const source=fs.readFileSync(path.join(root,'web/assets/features/audiobook/panel.js'),'utf8');
+ const source=readSource(path.join(root,'web/assets/features/audiobook/panel.js'),'utf8');
  assert.match(source,/@click="playAdjacentAudiobookChapter\(-1\)"/);assert.match(source,/@input="seekAudiobookPlayer\(\$event\)"/);
  assert.match(source,/@click="saveAudiobookManager\(true\)"/);
 });
@@ -43,12 +44,12 @@ test('listening dock bounds desktop whitespace and reflows without hiding transp
  assert.match(s,/audiobook-control-button.chapter \{ display: grid/);
 });
 test('collection back uses a centered intrinsic SVG and keeps its existing action and label',()=>{
- const s=fs.readFileSync(path.join(root,'web/assets/features/audiobook/panel.js'),'utf8');
+ const s=readSource(path.join(root,'web/assets/features/audiobook/panel.js'),'utf8');
  assert.match(s,/@click="clearAudiobookCollectionFilter\(\)"><svg width="18" height="18"/);
  assert.match(s,/aria-label="返回上一级"/);assert.match(css(),/flex: 0 0 32px; padding: 0; border: 0/);
 });
 test('both player timelines reflect real progress without extra requests or player handlers',()=>{
- const s=fs.readFileSync(path.join(root,'web/assets/features/audiobook/panel.js'),'utf8');
+ const s=readSource(path.join(root,'web/assets/features/audiobook/panel.js'),'utf8');
  assert.equal((s.match(/'--audiobook-progress': Math.min\(100, Math.max\(0,/g)||[]).length,2);
  assert.equal((s.match(/@input="seekAudiobookPlayer\(\$event\)"/g)||[]).length,2);
  assert.match(css(),/linear-gradient\(to right, var\(--audiobook-accent\) 0 var\(--audiobook-progress, 0%\)/);

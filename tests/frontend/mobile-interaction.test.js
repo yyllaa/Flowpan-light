@@ -1,3 +1,4 @@
+const { readSource } = require('../helpers/source');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -17,7 +18,7 @@ function state() {
     Vue:{createApp(value){options=value;return {config:{},mount:()=>({})};}},
   });
   for(const file of ['panel-utils.js','navigation.js','features/emby/panel.js','features/fuse/panel.js','features/organize/tidy-utils.js','features/organize/panel.js','app.js']) {
-    vm.runInContext(fs.readFileSync(path.join(root,'web/assets',file),'utf8'),context,{filename:file});
+    vm.runInContext(readSource(path.join(root,'web/assets',file),'utf8'),context,{filename:file});
   }
   return Object.assign(options.data(),options.methods,{showNotice(){}});
 }

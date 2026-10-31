@@ -44,3 +44,11 @@ media/*
 browser-profile-headless/
 config/browser-profile/
 config/browser-profile-headless/
+
+# Runtime, local evidence, dependencies and archives
+/output/
+/.config/
+/.playwright-cli/
+/node_modules/
+/.playwright/
+*.zip

@@ -1,0 +1,296 @@
+@media (max-width: 980px) {
+  .config-panel {
+    padding-right: 16px;
+  }
+
+  .dashboard-panel {
+    padding: 14px 0 24px;
+  }
+
+  .dashboard-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+
+
+  .emby-dashboard-media-row {
+    grid-template-columns: 1fr;
+  }
+
+  .api-breakdown-list {
+    grid-template-columns: 1fr;
+  }
+
+  .core-settings-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .core-settings-layout > .interaction-core-card,
+  .core-settings-layout > .core-update-card {
+    grid-column: 1 / -1;
+  }
+
+  .core-settings-layout > .core-proxy-card {
+    order: 2;
+  }
+
+  .core-settings-layout > .interaction-core-card {
+    order: 3;
+  }
+
+  .core-proxy-card,
+  .core-settings-panel .organize-form-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .core-proxy-card .plugin-inline-actions {
+    justify-content: flex-start;
+  }
+
+
+
+
+
+  .form-main,
+  .form-main.paired,
+  .with-unit,
+  .account-alert,
+  .multi-select,
+  .qr-inline {
+    width: 100%;
+  }
+
+  .form-main.paired,
+  .qr-inline {
+    grid-template-columns: 1fr;
+  }
+
+  .plugin-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+
+
+  .plugin-card-titlebar {
+    padding: 0;
+  }
+
+  .plugin-card-desc {
+    margin-inline: 0;
+  }
+
+  .plugin-folder-clean-row {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+
+  .plugin-folder-clean-actions {
+    grid-column: 1 / -1;
+  }
+
+  .account-login-controls,
+  .account-login-main {
+    grid-template-columns: 1fr;
+  }
+
+  .external-api-token-row {
+    grid-template-columns: 1fr;
+  }
+
+  .account-login-frame {
+    min-height: 141px;
+  }
+}
+
+@media (max-width: 560px) {
+  .core-settings-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .core-settings-layout > .interaction-core-card,
+  .core-settings-layout > .core-update-card {
+    grid-column: auto;
+  }
+
+  .interaction-channel-buttons {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .emby-dashboard-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .account-provider-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .plugin-card-grid {
+    grid-template-columns: 1fr;
+  }
+
+
+
+
+
+
+
+
+
+  .plugin-card {
+    min-height: 0;
+    padding: 12px;
+  }
+
+  .plugin-card-titlebar,
+  .plugin-card-head,
+  .plugin-card-actions.three,
+  .plugin-card-actions.four,
+  .plugin-form-grid,
+  .plugin-modal-field.two-col {
+    grid-template-columns: 1fr;
+  }
+
+  .plugin-card-titlebar {
+    align-items: flex-start;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .plugin-card-state {
+    padding-right: 0;
+  }
+
+  .plugin-card-desc {
+    margin: 0;
+  }
+
+
+
+  .plugin-folder-clean-row,
+  .plugin-folder-clean-actions,
+  .plugin-folder-clean-result-row,
+  .plugin-login-tools {
+    grid-template-columns: 1fr;
+  }
+
+  .plugin-folder-clean-result-row small {
+    grid-column: auto;
+  }
+
+}
+
+/* Unified typography scale */
+:is(.nav-item,
+  .topbar-button,
+  .button,
+  .dashboard-head .button,
+  .segment,
+  .input,
+  .select,
+  .textarea,
+  .tag,
+  .multi-search,
+  .multi-option,
+  .dir-pick,
+  .plugin-action-button,
+  .plugin-check-option,
+  .provider-settings-paired .button,
+  .account-login-actions .button,
+  .organize-segmented .button,
+  .interaction-panel .input,
+  .interaction-panel .select,
+  .interaction-panel .textarea.small) {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-ui);
+  line-height: var(--line-height-base);
+}
+
+:is(.nav-title,
+  .form-label,
+  .footer-note,
+  .dashboard-head p,
+  .dashboard-card span,
+  .dashboard-card small,
+  .emby-dashboard-title,
+  .emby-dashboard-empty,
+  .emby-dashboard-state,
+  .api-breakdown-row,
+  .api-breakdown-url,
+  .api-breakdown-empty,
+  .plugin-card-head small,
+  .plugin-card-desc,
+  .plugin-card-state em,
+  .plugin-modal-field span,
+  .plugin-muted,
+  .plugin-table-row small,
+  .plugin-transfer-table small,
+  .plugin-recycle-row,
+  .transfer-card-head small,
+  .organize-dir-cid,
+  .organize-category-target small,
+  .organize-directory-target small,
+  .organize-log-pager,
+  .interaction-channel-head small,
+  .interaction-field > span,
+  .interaction-field label > span,
+  .account-provider-head span,
+  .account-provider-card small,
+  .account-login-head small,
+  .account-login-live-hint,
+  .provider-settings-label,
+  .detail-list) {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+:is(.dashboard-card strong,
+  .emby-dashboard-summary-card strong,
+  .api-breakdown-count,
+  .account-provider-card strong,
+  .account-login-live-title,
+  .plugin-recycle-name) {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  line-height: 1.35;
+}
+
+:is(.transfer-card-head strong,
+  .plugin-card-head strong,
+  .plugin-card-titlebar strong,
+  .organize-category-group-title,
+  .organize-category-target strong,
+  .interaction-channel-head strong,
+  .account-provider-head strong,
+  .account-login-head strong) {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-heading);
+  line-height: 1.4;
+}
+
+:is(.panel-header,
+  .dashboard-head h2,
+  .module-error-card strong,
+  .module-error-inline strong) {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-title);
+  line-height: 1.4;
+}
+
+:is(.plugin-json,
+  .code,
+  code,
+  pre) {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+}

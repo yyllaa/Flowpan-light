@@ -163,85 +163,6 @@
     }
   }
 
-  const mainQRCodeLoginFlow = createQRCodeLoginFlow({
-    timerKey: "pollTimer",
-    pollMethod: "pollQRCode",
-    intervalGuard() {
-      return this.accountLoginActive && this.accountProvider === "115";
-    },
-    start: {
-      tokenKey: "qrToken",
-      reset: {
-        qrToken: null,
-        qrImage: "",
-        qrContent: "",
-      },
-      statusKey: "qrStatus",
-      loadingKey: "qrLoading",
-      readyStatus: "请使用115扫码",
-      successNotice: "二维码已生成，请在 115 中扫码。",
-      beforeRequest() {
-        return this.saveConfig({ quiet: true });
-      },
-      request() {
-        return this.requestJSON(
-          "/api/cloud/login_qrcode?device=" + encodeURIComponent(this.form.DEVICE_TYPE),
-        );
-      },
-      render(data) {
-        return this.renderQRCode(data.qrcode || "");
-      },
-    },
-    poll: {
-      pollingKey: "qrPolling",
-      statusKey: "qrStatus",
-      canRun() {
-        return !!this.qrToken && !this.qrBinding && !this.qrPolling && !document.hidden && this.accountLoginActive && this.accountProvider === "115";
-      },
-      request() {
-        return this.requestJSON("/api/cloud/check_qrcode", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            uid: this.qrToken.uid,
-            time: this.qrToken.time,
-            sign: this.qrToken.sign,
-          }),
-        });
-      },
-      async handle(data, payload) {
-        const status = Number(data.status);
-        switch (status) {
-          case 0:
-            this.qrStatus = "等待确认";
-            break;
-          case 1:
-            this.qrStatus = "扫码成功，等待设备确认";
-            break;
-          case 2:
-            this.qrStatus = "已确认登录，开始写入Cookie";
-            this.stopPolling();
-            await this.bindDevice();
-            break;
-          case -1:
-            this.qrStatus = "二维码已失效";
-            this.stopPolling();
-            this.showNotice("二维码已失效，请重新扫码。", "warning");
-            break;
-          case -2:
-            this.qrStatus = "二维码已取消";
-            this.stopPolling();
-            this.showNotice("登录已取消。", "warning");
-            break;
-          default:
-            if (payload.data.msg) {
-              this.qrStatus = String(payload.data.msg);
-            }
-        }
-      },
-    },
-  });
-
   function escapeHTML(value) {
     return String(value || "")
       .replace(/&/g, "&amp;")
@@ -422,8 +343,12 @@
   }
 
 
+  const accountCenter = window.FlowpanAccountCenter.create({ isAccountRoutePath, cloneForm });
+  const directoryPicker = window.FlowpanDirectoryPicker.create();
+  const globalFeedback = window.FlowpanGlobalFeedback.create();
+
   const flowpanApp = createApp({
-	components: { PluginJobs:window.FlowpanPluginExtensions && window.FlowpanPluginExtensions.Jobs, PluginMarket:window.FlowpanPluginExtensions && window.FlowpanPluginExtensions.Market, PluginContributions:window.FlowpanPluginExtensions && window.FlowpanPluginExtensions.Contributions, Re0Plugin: window.FlowpanRE0Plugin, PluginHostGrid: window.FlowpanPluginFramework && window.FlowpanPluginFramework.Grid, PluginWindow: window.FlowpanPluginFramework && window.FlowpanPluginFramework.Dialog },
+	components: { AccountCenter: window.FlowpanAccountCenter.Component, DirectoryPicker: window.FlowpanDirectoryPicker.Component, GlobalFeedback: window.FlowpanGlobalFeedback.Component, PluginJobs:window.FlowpanPluginExtensions && window.FlowpanPluginExtensions.Jobs, PluginMarket:window.FlowpanPluginExtensions && window.FlowpanPluginExtensions.Market, PluginContributions:window.FlowpanPluginExtensions && window.FlowpanPluginExtensions.Contributions, Re0Plugin: window.FlowpanRE0Plugin, PluginHostGrid: window.FlowpanPluginFramework && window.FlowpanPluginFramework.Grid, PluginWindow: window.FlowpanPluginFramework && window.FlowpanPluginFramework.Dialog },
     data() {
       return {
         activeNav: savedNav(),
@@ -449,9 +374,7 @@
 	        updateInstalling: false,
 	        updateMessage: "",
 	        restartSubmitting: false,
-        restartConfirmVisible: false,
         userMenuOpen: false,
-        authSettingsModal: false,
         networkTestOpen: false,
         networkTesting: false,
         networkTestResults: [],
@@ -476,14 +399,7 @@
         tmdbConfigModal: false,
         proxyConfigModal: false,
         embyConfigModal: false,
-        qrLoading: false,
-        qrBinding: false,
-        qrPolling: false,
-        notice: "",
-        noticeType: "warning",
-        noticeTimer: null,
         dashboardTimer: null,
-        apiBreakdownModal: false,
         form: {
           COOKIE_FILE_PATH: "/config/115-cookies.txt",
           DEVICE_TYPE: "alipaymini",
@@ -526,52 +442,19 @@
         strmExtSearch: "",
         strmExtOpen: false,
         strmMediaExtExpanded: false,
-        dirPicker: {
-          visible: false,
-          type: "local",
-          scope: "strm",
-          title: "",
-          field: "",
-          current: "",
-          currentId: "",
-          parentId: "",
-          parent: "",
-          items: [],
-          loading: false,
-          actionLoading: false,
-          error: "",
-          requestId: 0,
-          accountId: "",
-        },
-        dirPickerNameDialog: {
-          visible: false,
-          mode: "mkdir",
-          title: "",
-          name: "",
-          item: null,
-          error: "",
-        },
-        dirPickerCache: {},
-        dirPickerCacheTtl: 5 * 60 * 1000,
         dashboard: {
           loading: false,
           refreshing: false,
           data: null,
           error: "",
         },
-        loginInfo: null,
-        accountProvider: "115",
-        accountLoginActive: false,
-        accountRouteModalPending: isAccountRoutePath(),
-        accountPickerActive: true,
-        qrToken: null,
-        qrImage: "",
-        qrContent: "",
-        qrStatus: "等待生成二维码",
-        pollTimer: null,
         deviceOptions,
         mediaExtOptions,
         ...mergePanelOptions("data", [
+          ["accountCenter", accountCenter.data()],
+          ["directoryPicker", directoryPicker.data()],
+          ["globalFeedback", globalFeedback.data()],
+
         ["audiobook", moduleData("audiobook", audiobookPanel)],
           ["sub115Pool", moduleData("sub115Pool", sub115Pool)],
           ["transfer", moduleData("transfer", transferPanel)],
@@ -586,7 +469,14 @@
       };
     },
     computed: {
+      accountCenterView() { return window.FlowpanAccountCenter.view(this); },
+      directoryPickerView() { return window.FlowpanDirectoryPicker.view(this); },
+      globalFeedbackView() { return window.FlowpanGlobalFeedback.view(this); },
       ...mergePanelOptions("computed", [
+          ["accountCenter", accountCenter.computed],
+          ["directoryPicker", directoryPicker.computed],
+          ["globalFeedback", globalFeedback.computed],
+
         ["audiobook", audiobookPanel.computed],
         ["embyDashboard", embyDashboard.computed],
         ["emby", embyPanel.computed],
@@ -619,9 +509,6 @@
           backgroundSize: "cover",
           backgroundRepeat: "no-repeat",
         };
-      },
-      hasLoginInfo() {
-        return !!(this.loginInfo && (this.loginInfo.configured || this.loginInfo.user_id));
       },
       dashboardStats() {
         return this.dashboard.data || {
@@ -699,31 +586,6 @@
           errors.push(this.dashboardStats.emby.error);
         }
         return errors;
-      },
-      accountSummary() {
-        if (!this.hasLoginInfo) {
-          return "";
-        }
-        return "账号：" + (this.loginInfo.user_name || this.loginInfo.user_id) +
-          "，容量：" + (this.loginInfo.size_used || "--") + " / " + (this.loginInfo.size_total || "--");
-      },
-      accountProviderTitle() {
-        if (this.accountProvider === "sub115Pool") {
-          return "115 号池";
-        }
-        return "115 网盘";
-      },
-      accountProviderStatusText() {
-        if (this.accountProvider === "sub115Pool") {
-          return this.hasSub115PoolInfo ? "已配置" : "未登录";
-        }
-        return this.hasLoginInfo ? "已配置" : "未登录";
-      },
-      accountProviderSummary() {
-        if (this.accountProvider === "sub115Pool") {
-          return this.sub115PoolSummary || "号池小号扫码登录";
-        }
-        return this.hasLoginInfo ? this.accountSummary : "115 扫码登录";
       },
       savePayload() {
         return {
@@ -803,6 +665,10 @@
     },
     methods: {
       ...mergePanelOptions("methods", [
+          ["accountCenter", accountCenter.methods],
+          ["directoryPicker", directoryPicker.methods],
+          ["globalFeedback", globalFeedback.methods],
+
         ["audiobook", audiobookPanel.methods],
         ["embyDashboard", embyDashboard.methods],
         ["emby", embyPanel.methods],
@@ -1246,53 +1112,6 @@
         }
         window.scrollTo({ top: 0, left: 0, behavior: "auto" });
         this.$nextTick(() => this.centerMobileNav());
-      },
-      openApiBreakdownModal() {
-        this.apiBreakdownModal = true;
-      },
-      closeApiBreakdownModal() {
-        this.apiBreakdownModal = false;
-      },
-      openAccountDialog() {
-        this.accountPickerActive = true;
-        this.accountLoginActive = true;
-        if (this.loadSub115PoolConfig) {
-          void this.safeModuleTask("sub115Pool", () => this.loadSub115PoolConfig({ quiet: true }), { quiet: true });
-        }
-      },
-      setAccountProvider(provider) {
-        this.accountProvider = provider === "sub115Pool" ? "sub115Pool" : "115";
-      },
-      openAccountProvider(provider) {
-        const nextProvider = provider === "sub115Pool" ? provider : "115";
-        const changed = this.accountProvider !== nextProvider;
-        if (changed) {
-          this.setAccountProvider(nextProvider);
-        }
-        this.accountPickerActive = false;
-        this.accountLoginActive = true;
-        if (this.accountProvider === "115") {
-          void this.checkAvailability(false);
-        } else if (this.accountProvider === "sub115Pool") {
-          if (!changed && this.loadSub115PoolConfig) {
-            void this.loadSub115PoolConfig({ quiet: true });
-          }
-        }
-      },
-      backAccountPicker() {
-        this.accountPickerActive = true;
-        this.stopPolling();
-        if (this.stopSub115PoolPolling) {
-          this.stopSub115PoolPolling();
-        }
-      },
-      closeAccountLogin() {
-        this.accountLoginActive = false;
-        this.accountPickerActive = true;
-        this.stopPolling();
-        if (this.stopSub115PoolPolling) {
-          this.stopSub115PoolPolling();
-        }
       },
       syncDashboardTimer() {
         this.stopDashboardTimer();
@@ -1980,35 +1799,6 @@
         this.strmForm.event_notify_token = Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
         this.showNotice("事件通知密钥已生成，保存配置后生效。", "success");
       },
-      generateExternalAPIToken() {
-        const bytes = new Uint8Array(24);
-        window.crypto.getRandomValues(bytes);
-        this.form.EXTERNAL_API_TOKEN = Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
-        this.showNotice("外部 API Token 已生成，保存配置后生效。", "success");
-      },
-      externalAPIScopes() {
-        return String(this.form.EXTERNAL_API_SCOPES || "")
-          .split(/[,\s;|]+/)
-          .map((value) => value.trim().toLowerCase())
-          .filter(Boolean);
-      },
-      isExternalAPIScopeSelected(scope) {
-        return this.externalAPIScopes().includes(scope);
-      },
-      toggleExternalAPIScope(scope) {
-        const normalized = String(scope || "").trim().toLowerCase();
-        if (!normalized) return;
-        const allowed = ["read", "write", "upload", "delete"];
-        if (!allowed.includes(normalized)) return;
-        const scopes = this.externalAPIScopes().filter((value) => allowed.includes(value));
-        const index = scopes.indexOf(normalized);
-        if (index >= 0) {
-          scopes.splice(index, 1);
-        } else {
-          scopes.push(normalized);
-        }
-        this.form.EXTERNAL_API_SCOPES = allowed.filter((value) => scopes.includes(value)).join(",");
-      },
       async saveEmbyConfig() {
         if (this.embySaving) return false;
         this.embySaving = true;
@@ -2078,430 +1868,6 @@
             this.userMenuOpen = false;
           }
         }
-      },
-      openLocalDirPicker() {
-        this.openDirPicker("strm", "local", "选择本地输出目录", "local_path", this.strmForm.local_path);
-      },
-      openCloudDirPicker() {
-        this.openDirPicker("strm", "cloud", "选择115网盘目录", "pan_path", this.strmForm.pan_path || "/");
-      },
-      async openDirPicker(scope, type, title, field, startPath) {
-        if (this.dirPicker.actionLoading) return;
-        this.cancelDirPickerNameDialog();
-        const pickerType = type || "local";
-        const requestId = (Number(this.dirPicker.requestId) || 0) + 1;
-        this.dirPicker = {
-          ...this.dirPicker,
-          visible: true,
-          scope,
-          type: pickerType,
-          title,
-          field,
-          current: "",
-          currentId: "",
-          parentId: "",
-          parent: "",
-          items: [],
-          loading: true,
-          error: "",
-          accountId: pickerType === "sub115Pool" ? (this.dirPicker.accountId || "") : "",
-          requestId,
-        };
-        const initialPath = pickerType === "local" ? this.normalizeLocalPickerStart(startPath) : (startPath || "");
-        await this.loadDirPicker(initialPath, { fallbackPath: pickerType === "local" ? "" : "/", pickerType, requestId });
-      },
-      closeDirPicker() {
-        if (this.dirPicker.actionLoading) return;
-        if (this.dirPicker.scope === "files") {
-          this.filesClipboard = null;
-          this.$nextTick(() => this.filesFocusReturn?.focus());
-        }
-        this.cancelDirPickerNameDialog();
-        this.dirPicker.visible = false;
-        this.dirPicker.requestId = (Number(this.dirPicker.requestId) || 0) + 1;
-      },
-      dirPickerCacheKey(type, targetPath) {
-        const normalized = type === "local" ? String(targetPath || "") : (targetPath || "/");
-        const account = type === "sub115Pool" ? String(this.dirPicker.accountId || "") : "";
-        return `${type}:${account}:${normalized}`;
-      },
-      dirPickerCachedData(type, targetPath, options = {}) {
-        const cacheKey = this.dirPickerCacheKey(type, targetPath);
-        const cached = this.dirPickerCache && this.dirPickerCache[cacheKey];
-        if (!cached || Date.now() - cached.time >= this.dirPickerCacheTtl) {
-          return null;
-        }
-        if (cached.cidOnly && !options.allowCIDOnly) {
-          return null;
-        }
-        return this.cloneDirPickerData(cached.data || {});
-      },
-      cloneDirPickerData(data) {
-        return {
-          current: data.current || "",
-          current_id: data.current_id || 0,
-          current_id_text: data.current_id_text || (data.current_id ? String(data.current_id) : ""),
-          parent_id: data.parent_id || 0,
-          parent_id_text: data.parent_id_text || (data.parent_id ? String(data.parent_id) : ""),
-          parent: data.parent || "",
-          items: (data.items || []).map((item) => ({
-            ...item,
-            type: item.type || (item.is_dir === false ? "file" : "dir"),
-            is_dir: item.is_dir !== false && item.type !== "file",
-            id_text: item.id_text || (item.id ? String(item.id) : ""),
-            parent_id_text: item.parent_id_text || (item.parent_id ? String(item.parent_id) : ""),
-          })),
-        };
-      },
-      cacheDirPickerData(type, targetPath, data) {
-        const cacheKey = this.dirPickerCacheKey(type, targetPath);
-        const cloned = this.cloneDirPickerData(data || {});
-        this.dirPickerCache = {
-          ...(this.dirPickerCache || {}),
-          [cacheKey]: { time: Date.now(), data: cloned, cidOnly: false },
-        };
-        return cloned;
-      },
-      cacheDirCID(type, targetPath, cid) {
-        const target = String(targetPath || "").trim();
-        const value = String(cid || "").trim();
-        if (!target || !value || value === "0") {
-          return;
-        }
-        const cacheKey = this.dirPickerCacheKey(type, target);
-        const cached = this.dirPickerCache && this.dirPickerCache[cacheKey];
-        const keepFullList = cached && !cached.cidOnly && Date.now() - cached.time < this.dirPickerCacheTtl;
-        const existing = keepFullList && cached.data ? cached.data : {};
-        const data = this.cloneDirPickerData({
-          ...existing,
-          current: target,
-          current_id_text: value,
-          items: existing.items || [],
-        });
-        this.dirPickerCache = {
-          ...(this.dirPickerCache || {}),
-          [cacheKey]: { time: Date.now(), data, cidOnly: !keepFullList },
-        };
-      },
-      cacheCloudDirCID(targetPath, cid) {
-        return this.cacheDirCID("cloud", targetPath, cid);
-      },
-      cacheSub115DirCID(targetPath, cid) {
-        return this.cacheDirCID("sub115", targetPath, cid);
-      },      applyDirPickerData(data) {
-        this.dirPicker.current = data.current || "";
-        this.dirPicker.currentId = data.current_id_text || (data.current_id ? String(data.current_id) : "");
-        this.dirPicker.parentId = data.parent_id_text || (data.parent_id ? String(data.parent_id) : "");
-        this.dirPicker.parent = data.parent || "";
-        this.dirPicker.items = (data.items || []).map((item) => ({ ...item }));
-      },
-      dirPickerRequestActive(type, requestId) {
-        return this.dirPicker.visible && this.dirPicker.type === type && this.dirPicker.requestId === requestId;
-      },
-      async refreshDirPicker() {
-        await this.loadDirPicker(this.dirPicker.current, { force: true, cid: this.dirPicker.currentId, parentCid: this.dirPicker.parentId });
-      },
-      normalizeDirPickerCID(value) {
-        const text = String(value || "").trim();
-        if (!text || text === "0" || !/^\d+$/.test(text)) {
-          return "";
-        }
-        return text;
-      },
-      clearDirPickerCacheForCurrentType() {
-        const type = this.dirPicker.type || "local";
-        const account = type === "sub115Pool" ? String(this.dirPicker.accountId || "") : "";
-        const prefix = `${type}:${account}:`;
-        const next = {};
-        for (const [key, value] of Object.entries(this.dirPickerCache || {})) {
-          if (!key.startsWith(prefix)) {
-            next[key] = value;
-          }
-        }
-        this.dirPickerCache = next;
-      },
-      dirPickerCanCreateFolder() {
-        if (!this.dirPicker.visible || this.dirPicker.loading || this.dirPicker.actionLoading) {
-          return false;
-        }
-        if (this.dirPicker.type === "local") {
-          return !!this.dirPicker.current;
-        }
-        return true;
-      },
-      dirPickerCanRenameItem(item) {
-        if (!item || this.dirPicker.loading || this.dirPicker.actionLoading) {
-          return false;
-        }
-        if (this.dirPicker.type === "local") {
-          return !!item.path;
-        }
-        return !!(item.id || item.id_text);
-      },
-      dirPickerItemKind(item) {
-        return item && item.is_dir === false ? "文件" : "目录";
-      },
-      dirPickerItemSizeText(item) {
-        if (!item || item.is_dir !== false) return "";
-        if (item.size_text) return item.size_text;
-        const bytes = Number(item.size || 0);
-        if (!bytes) return "0 B";
-        const units = ["B", "KB", "MB", "GB", "TB"];
-        let value = bytes;
-        let unit = 0;
-        while (value >= 1024 && unit < units.length - 1) {
-          value /= 1024;
-          unit += 1;
-        }
-        return unit === 0 ? `${bytes} ${units[unit]}` : `${value.toFixed(2)} ${units[unit]}`;
-      },
-      dirPickerItemMeta(item) {
-        if (!item) return [];
-        const parts = [this.dirPickerItemKind(item)];
-        const size = this.dirPickerItemSizeText(item);
-        if (size) parts.push(size);
-        if (item.id_text || item.id) parts.push(`ID ${item.id_text || item.id}`);
-        if (item.parent_id_text || item.parent_id) parts.push(`PID ${item.parent_id_text || item.parent_id}`);
-        if (item.pickcode) parts.push(`Pickcode ${item.pickcode}`);
-        if (item.sha1) parts.push(`SHA1 ${item.sha1}`);
-        if (item.modified_at) parts.push(`修改 ${item.modified_at}`);
-        return parts;
-      },
-      createDirPickerFolder() {
-        if (!this.dirPickerCanCreateFolder()) return;
-        this.openDirPickerNameDialog("mkdir", null);
-      },
-      renameDirPickerItem(item) {
-        if (!this.dirPickerCanRenameItem(item)) return;
-        this.openDirPickerNameDialog("rename", item);
-      },
-      openDirPickerNameDialog(mode, item) {
-        const isRename = mode === "rename";
-        const currentName = isRename ? String(item && item.name || "").trim() : "";
-        this.dirPickerNameDialog = {
-          visible: true,
-          mode: isRename ? "rename" : "mkdir",
-          title: isRename ? `修改${this.dirPickerItemKind(item)}名称` : "新建文件夹",
-          name: currentName,
-          item: item ? { ...item } : null,
-          error: "",
-        };
-        if (typeof this.$nextTick === "function") {
-          this.$nextTick(() => {
-            const input = document.querySelector("[data-dir-picker-name-input]");
-            if (input) {
-              input.focus();
-              input.select();
-            }
-          });
-        }
-      },
-      cancelDirPickerNameDialog() {
-        if (this.dirPicker.actionLoading) return;
-        this.dirPickerNameDialog = {
-          visible: false,
-          mode: "mkdir",
-          title: "",
-          name: "",
-          item: null,
-          error: "",
-        };
-      },
-      validateDirPickerName(name) {
-        const cleaned = String(name || "").trim();
-        if (!cleaned) {
-          throw new Error("名称不能为空");
-        }
-        if (/[\\/]/.test(cleaned)) {
-          throw new Error("名称不能包含路径分隔符");
-        }
-        return cleaned;
-      },
-      async submitDirPickerNameDialog() {
-        if (!this.dirPickerNameDialog.visible || this.dirPicker.actionLoading) return;
-        let name;
-        try {
-          name = this.validateDirPickerName(this.dirPickerNameDialog.name);
-        } catch (error) {
-          this.dirPickerNameDialog.error = error.message || "名称无效";
-          return;
-        }
-        const mode = this.dirPickerNameDialog.mode;
-        const item = this.dirPickerNameDialog.item || {};
-        if (mode === "rename" && name === String(item.name || "").trim()) {
-          this.cancelDirPickerNameDialog();
-          return;
-        }
-        const ok = await this.runDirPickerAction(mode === "rename" ? "/api/dir-picker/rename" : "/api/dir-picker/mkdir", {
-          type: this.dirPicker.type || "cloud",
-          path: mode === "rename" ? (item.path || "") : (this.dirPicker.current || (this.dirPicker.type === "local" ? "" : "/")),
-          id: mode === "rename" ? Number(item.id || item.id_text || 0) : 0,
-          name,
-          account_id: this.dirPicker.accountId || "",
-        }, mode === "rename" ? "名称已修改" : "文件夹已创建");
-        if (ok) {
-          this.cancelDirPickerNameDialog();
-        }
-      },
-      async runDirPickerAction(endpoint, payload, successMessage) {
-        this.dirPicker.actionLoading = true;
-        this.dirPicker.error = "";
-        try {
-          const response = await this.requestJSON(endpoint, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-            timeoutMs: 30000,
-          });
-          if (response.code !== 200) {
-            throw new Error(response.msg || "目录操作失败");
-          }
-          this.clearDirPickerCacheForCurrentType();
-          this.showNotice(response.msg || successMessage || "目录操作完成", "success");
-          await this.loadDirPicker(this.dirPicker.current, { force: true });
-          return true;
-        } catch (error) {
-          this.dirPicker.error = error.message || "目录操作失败";
-          if (this.dirPickerNameDialog && this.dirPickerNameDialog.visible) {
-            this.dirPickerNameDialog.error = this.dirPicker.error;
-          }
-          this.showNotice(this.dirPicker.error, "warning");
-          return false;
-        } finally {
-          this.dirPicker.actionLoading = false;
-        }
-      },
-      async loadDirPickerRoot() {
-        await this.loadDirPicker(this.dirPicker.type === "local" || (this.dirPicker.filesLocalTarget && this.dirPicker.filesAccount === "local") ? "" : "/", { cid: "" });
-      },
-      async loadDirPicker(targetPath, options = {}) {
-        if (this.dirPicker.scope === "files") return this.filesLoadPicker(this.dirPicker.filesLocalTarget && this.dirPicker.filesAccount === "local" ? (targetPath || "") : (targetPath || "/"), options);
-        const pickerType = options.pickerType || this.dirPicker.type || "local";
-        const requestId = options.requestId || ((Number(this.dirPicker.requestId) || 0) + 1);
-        this.dirPicker.requestId = requestId;
-        this.dirPicker.loading = true;
-        this.dirPicker.error = "";
-        this.dirPicker.current = targetPath || (pickerType === "local" ? "" : "/");
-        this.dirPicker.currentId = "";
-        this.dirPicker.parentId = "";
-        this.dirPicker.parent = "";
-        this.dirPicker.items = [];
-        try {
-          let endpoint = "/api/cloud/dirs";
-          if (pickerType === "local") {
-            endpoint = "/api/local/dirs";          } else if (pickerType === "sub115") {
-            endpoint = "/api/sub115/dirs";
-          } else if (pickerType === "sub115Pool") {
-            endpoint = "/api/sub115/pool/dirs";
-          }
-          const cached = options.force ? null : this.dirPickerCachedData(pickerType, targetPath);
-          if (cached) {
-            if (this.dirPickerRequestActive(pickerType, requestId)) {
-              this.applyDirPickerData(cached);
-            }
-            return;
-          }
-          const params = new URLSearchParams({ path: targetPath || "" });
-          params.set("only_dirs", "1");
-          const cid = this.normalizeDirPickerCID(options.cid);
-          const parentCid = this.normalizeDirPickerCID(options.parentCid);
-          if (cid && pickerType !== "local") {
-            params.set("cid", cid);
-          }
-          if (parentCid && pickerType !== "local") {
-            params.set("parent_cid", parentCid);
-          }
-          if (pickerType === "sub115Pool" && this.dirPicker.accountId) {
-            params.set("account_id", this.dirPicker.accountId);
-          }
-          if (options.force) {
-            params.set("refresh", "1");
-          }
-          const payload = await this.requestJSON(endpoint + "?" + params.toString(), { timeoutMs: 15000 });
-          if (payload.code !== 200 || !payload.data) {
-            throw new Error(payload.msg || "读取目录失败");
-          }
-          if (!this.dirPickerRequestActive(pickerType, requestId)) {
-            return;
-          }
-          const data = this.cacheDirPickerData(pickerType, targetPath, payload.data);
-          if (this.dirPickerRequestActive(pickerType, requestId)) {
-            this.applyDirPickerData(data);
-          }
-        } catch (error) {
-          if (!this.dirPickerRequestActive(pickerType, requestId)) {
-            return;
-          }
-          if (Object.prototype.hasOwnProperty.call(options, "fallbackPath") && options.fallbackPath !== targetPath) {
-            await this.loadDirPicker(options.fallbackPath, { force: options.force, pickerType, requestId });
-            return;
-          }
-          this.dirPicker.error = error.message || "读取目录失败";
-          this.dirPicker.items = [];
-        } finally {
-          if (this.dirPickerRequestActive(pickerType, requestId)) {
-            this.dirPicker.loading = false;
-          }
-        }
-      },
-      normalizeLocalPickerStart(targetPath) {
-        const text = String(targetPath || "").trim();
-        if (!text) {
-          return "";
-        }
-        if (/[?*<>|]/.test(text)) {
-          return "";
-        }
-        return text;
-      },
-      useDirPickerCurrent() {
-        if (!this.dirPicker.current) {
-          return;
-        }
-        this.useDirPickerPath(this.dirPicker.current, {
-          id: this.dirPicker.currentId,
-          id_text: this.dirPicker.currentId,
-          path: this.dirPicker.current,
-          name: this.dirPicker.current ? this.dirPicker.current.split(/[\\/]/).filter(Boolean).pop() : "",
-        });
-      },
-      useDirPickerPath(targetPath, item) {
-        if (this.dirPicker.scope === "files") return this.filesUseTarget(targetPath, item);
-        if (this.dirPicker.scope === "filesLocal") return this.filesApplyLocal(targetPath);
-        if (!targetPath) {
-          return;
-        }
-        if (this.dirPicker.scope === "sub115Pool" && typeof this.applySub115PoolReceiveDir === "function") {
-          this.applySub115PoolReceiveDir(this.dirPicker.field, targetPath, item || {});
-        } else if (this.dirPicker.scope === "audiobook" && this.audiobookServiceConfig) {
-          this.audiobookServiceConfig[this.dirPicker.field] = targetPath;
-        } else if (this.dirPicker.scope === "fuse" && this.fuseForm) {
-          this.fuseForm[this.dirPicker.field] = targetPath;
-        } else if (this.dirPicker.scope === "transfer") {
-          this[this.dirPicker.field] = targetPath;
-          if (typeof this.setTransferTargetCID === "function") {
-            this.setTransferTargetCID(item && (item.id_text || item.id), targetPath);
-          }
-          if (typeof this.saveTransferSettings === "function") {
-            this.saveTransferSettings();
-          }
-        } else if (this.dirPicker.scope === "organize" && this.organizeForm) {
-          this.organizeForm[this.dirPicker.field] = targetPath;
-          if (typeof this.setOrganizeDirCID === "function") {
-            this.setOrganizeDirCID(this.dirPicker.field, item && (item.id_text || item.id));
-          }        } else if (this.dirPicker.scope === "organizeCategoryRules" && typeof this.applyOrganizeCategoryDir === "function") {
-          this.applyOrganizeCategoryDir(targetPath, item || {});
-        } else if (this.dirPicker.scope === "interaction" && this.interactionForm) {
-          const field = String(this.dirPicker.field || "");
-          if (field === "workflow.transfer_target_path") {
-            this.interactionForm.workflow.transfer_target_path = targetPath;
-          }
-        } else if (this.dirPicker.scope === "plugin115FolderClean" && typeof this.apply115FolderCleanDir === "function") {
-          this.apply115FolderCleanDir(this.dirPicker.field, targetPath, item || {});
-        } else {
-          this.strmForm[this.dirPicker.field] = targetPath;
-        }
-        this.closeDirPicker();
       },
       async generateStrm() {
         if (this.strmSaving || this.strmGenerating || this.isStrmTaskRunning("115_generate")) return;
@@ -2608,57 +1974,6 @@
           this.saving = false;
         }
       },
-      async bootstrapOpenApi() {
-        try {
-          const payload = await this.requestJSON("/api/openapi/bootstrap", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ app_id: this.form.M115_APP_ID }),
-            timeoutMs: 160000,
-          });
-          if (payload.code !== 200) {
-            throw new Error(payload.msg || "OPENAPI 自动授权失败");
-          }
-          this.showNotice("OPENAPI 授权成功。", "success");
-        } catch (error) {
-          this.showNotice("OPENAPI 自动授权失败：" + error.message, "warning");
-        } finally {
-          try {
-            await this.loadCoreConfig();
-          } catch (refreshError) {
-            // keep the current form when status refresh fails
-          }
-        }
-      },
-      async setOpenApiPreference(enabled) {
-        enabled = !!enabled;
-        if (this.form.USE_OPEN_API === enabled) {
-          return;
-        }
-        this.form.USE_OPEN_API = enabled;
-        try {
-          await this.saveConfig({ quiet: true, skipBootstrap: true });
-          if (enabled) {
-            this.showNotice("正在初始化 OpenAPI，请稍候。", "success");
-            await this.bootstrapOpenApi();
-            return;
-          }
-          this.showNotice("已切换为 Cookie 模式。", "success");
-        } catch (error) {
-          this.showNotice((enabled ? "开启 OpenAPI 失败：" : "切换 Cookie 模式失败：") + (error.message || "未知错误"), "warning");
-          try {
-            await this.loadCoreConfig();
-          } catch (refreshError) {
-            // keep the local form if status refresh also fails
-          }
-        }
-      },
-      resetConfig() {
-        if (this.originalForm) {
-          this.form = cloneForm(this.originalForm);
-          this.showNotice("已恢复到上次读取的配置。", "warning");
-        }
-      },
       async saveCoreSettings() {
         if (this.coreSaving) {
           return;
@@ -2705,101 +2020,6 @@
           this.proxyChecking = false;
         }
       },
-      async checkAvailability(forceRefresh = false) {
-        const persistedLoginInfo = this.loginInfo && this.loginInfo.configured ? { ...this.loginInfo } : null;
-        this.checking = true;
-        try {
-          const endpoint = forceRefresh ? "/api/cloud/login_info?refresh=1" : "/api/cloud/login_info";
-          const payload = await this.requestJSON(endpoint);
-          if (payload.code !== 200) {
-            this.loginInfo = persistedLoginInfo;
-            return;
-          }
-          this.loginInfo = payload.data || persistedLoginInfo;
-        } catch (error) {
-          this.loginInfo = persistedLoginInfo;
-        } finally {
-          this.checking = false;
-        }
-      },
-      async startQRCodeLogin() {
-        return mainQRCodeLoginFlow.start(this);
-      },
-      async renderQRCode(content) {
-        this.qrImage = "";
-        this.qrContent = "";
-        await this.$nextTick();
-        const mount = this.$refs.qrMount;
-        if (mount) {
-          mount.innerHTML = "";
-        }
-        if (!content) {
-          return;
-        }
-        if (/^data:image\//i.test(content)) {
-          this.qrImage = content;
-          return;
-        }
-        this.qrContent = content;
-        await this.$nextTick();
-        if (window.QRCode && this.$refs.qrMount) {
-          new window.QRCode(this.$refs.qrMount, {
-            text: content,
-            width: 220,
-            height: 220,
-          });
-        }
-      },
-      startPolling() {
-        mainQRCodeLoginFlow.startPolling(this);
-      },
-      stopPolling() {
-        mainQRCodeLoginFlow.stopPolling(this);
-      },
-      async pollQRCode() {
-        return mainQRCodeLoginFlow.poll(this);
-      },
-      async bindDevice() {
-        if (!this.qrToken) {
-          return;
-        }
-        this.qrBinding = true;
-        try {
-          const payload = await this.requestJSON("/api/cloud/bind_device", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              uid: this.qrToken.uid,
-              app: this.form.DEVICE_TYPE,
-            }),
-          });
-          if (payload.code !== 200 || !payload.data) {
-            throw new Error(payload.msg || "绑定设备失败");
-          }
-          this.qrStatus = "登录成功，Cookie 已写入";
-          this.showNotice("扫码登录成功。", "success");
-          await this.checkAvailability(true);
-        } catch (error) {
-          this.qrStatus = error.message || "绑定设备失败";
-          this.showNotice(this.qrStatus, "warning");
-        } finally {
-          this.qrBinding = false;
-        }
-      },
-      showNotice(message, type) {
-        const text = String(message || "").trim();
-        if (!text) {
-          return;
-        }
-        window.clearTimeout(this.noticeTimer);
-        this.notice = text;
-        this.noticeType = type || "warning";
-        const baseDuration = this.noticeType === "success" ? 2200 : 3600;
-        const duration = Math.min(6000, Math.max(baseDuration, text.length * 90));
-        this.noticeTimer = window.setTimeout(() => {
-          this.notice = "";
-        }, duration);
-      },
       openLogViewer() {
         this.userMenuOpen = false;
         this.networkTestOpen = false;
@@ -2814,19 +2034,6 @@
       openAccountFromUserMenu() {
         this.userMenuOpen = false;
         this.openAccountDialog();
-      },
-      openAuthSettingsFromUserMenu() {
-        this.userMenuOpen = false;
-        this.authSettingsModal = true;
-        this.authForm.newUsername = this.auth.username || this.authForm.newUsername || "";
-      },
-      closeAuthSettingsModal() {
-        this.authSettingsModal = false;
-      },
-      async saveAuthSettingsFromModal() {
-        if (await this.saveAuthPassword()) {
-          this.closeAuthSettingsModal();
-        }
       },
       openCoreFromUserMenu() {
         this.userMenuOpen = false;
@@ -4012,369 +3219,9 @@ ${pluginSectionTemplate}
         </main>
 ${audiobookPlayerTemplate}
 
-        <div v-if="notice" class="toast-stack" aria-live="polite">
-          <div class="toast-card" :class="noticeType">
-            <span class="toast-icon" aria-hidden="true">{{ noticeType === 'success' ? '✓' : '!' }}</span>
-            <span class="toast-text">{{ notice }}</span>
-          </div>
-        </div>
-
-        <div v-if="apiBreakdownModal" class="modal-mask" @click.self="closeApiBreakdownModal()">
-          <article class="dir-modal core-config-modal api-breakdown-modal" role="dialog" aria-modal="true" aria-labelledby="api-breakdown-title">
-            <div class="dir-modal-head">
-              <div>
-                <strong id="api-breakdown-title">账号 API 调用明细</strong>
-                <small v-if="apiCallBreakdownRows.length">
-                  <span class="api-breakdown-desktop">共 {{ apiCallBreakdownRows.length }} 个端点记录 · 累计 {{ dashboardStats.api_calls.total || 0 }} 次请求</span>
-                  <span class="api-breakdown-mobile">按功能汇总 · 累计 {{ dashboardStats.api_calls.total || 0 }} 次请求</span>
-                </small>
-                <small v-else>暂无调用记录</small>
-              </div>
-              <button class="modal-close" type="button" aria-label="关闭调用明细" @click="closeApiBreakdownModal()">×</button>
-            </div>
-            <div class="api-breakdown-modal-body">
-              <div v-if="!apiCallBreakdownRows.length" class="empty-state dir-empty-state">
-                暂无调用记录。
-              </div>
-              <template v-else>
-              <div class="api-breakdown-list api-breakdown-desktop">
-                <div class="api-breakdown-row" v-for="item in apiCallBreakdownRows" :key="item.key">
-                  <div class="api-breakdown-detail">
-                    <code class="api-breakdown-endpoint">{{ item.path }}</code>
-                    <span v-if="item.account" class="api-breakdown-account" :title="item.account">{{ item.account }}</span>
-                  </div>
-                  <strong>{{ item.count }} 次</strong>
-                </div>
-              </div>
-              <div class="api-breakdown-list api-breakdown-mobile">
-                <div class="api-breakdown-row" v-for="item in apiCallFunctionRows" :key="item.key">
-                  <div class="api-breakdown-detail">
-                    <span class="api-breakdown-function">{{ item.label }}</span>
-                    <span v-if="item.account" class="api-breakdown-account" :title="item.account">{{ item.account }}</span>
-                  </div>
-                  <strong>{{ item.count }} 次</strong>
-                </div>
-              </div>
-              </template>
-            </div>
-            <div class="dir-actions api-breakdown-modal-actions">
-              <button class="button primary" type="button" @click="closeApiBreakdownModal()">关闭</button>
-            </div>
-          </article>
-        </div>
-
-        <div v-if="restartConfirmVisible" class="modal-mask" @click.self="restartConfirmVisible = false">
-          <section class="confirm-dialog">
-            <div class="confirm-dialog-head">
-              <strong>&#30830;&#35748;&#37325;&#21551;</strong>
-              <button class="modal-close" type="button" :disabled="restartSubmitting" @click="restartConfirmVisible = false">&times;</button>
-            </div>
-            <p>&#37325;&#21551; Flowpan &#20250;&#35753;&#39029;&#38754;&#30701;&#26242;&#26029;&#24320;&#65292;&#26381;&#21153;&#24674;&#22797;&#21518;&#20250;&#33258;&#21160;&#21047;&#26032;&#29366;&#24577;&#12290;</p>
-            <div class="confirm-dialog-actions">
-              <button class="button secondary" type="button" :disabled="restartSubmitting" @click="restartConfirmVisible = false">&#21462;&#28040;</button>
-              <button class="button primary" type="button" :disabled="restartSubmitting" @click="confirmRestartApplication()">
-                <span v-if="restartSubmitting">&#37325;&#21551;&#20013;</span>
-                <span v-else>&#30830;&#35748;&#37325;&#21551;</span>
-              </button>
-            </div>
-          </section>
-        </div>
-
-        <div v-if="authSettingsModal" class="modal-mask" @click.self="closeAuthSettingsModal()">
-          <section class="dir-modal auth-settings-modal">
-            <div class="dir-modal-head">
-              <div>
-                <strong>登录鉴权</strong>
-              </div>
-              <button class="modal-close" type="button" :disabled="authSaving" @click="closeAuthSettingsModal()">×</button>
-            </div>
-            <div class="transfer-form-grid organize-form-grid organize-form-grid-2">
-              <label class="plugin-modal-field">
-                <span>账号</span>
-                <input v-model.trim="authForm.newUsername" class="input" autocomplete="username" />
-              </label>
-              <label class="plugin-modal-field">
-                <span>当前密码</span>
-                <input v-model="authForm.currentPassword" class="input" type="password" autocomplete="current-password" />
-              </label>
-              <label class="plugin-modal-field">
-                <span>新密码</span>
-                <input v-model="authForm.newPassword" class="input" type="password" autocomplete="new-password" placeholder="留空则不修改密码" />
-              </label>
-            </div>
-            <div class="dir-actions">
-              <button class="button secondary" type="button" :disabled="authSaving" @click="closeAuthSettingsModal()">取消</button>
-              <button class="button primary" type="button" :disabled="authSaving" @click="saveAuthSettingsFromModal()">
-                {{ authSaving ? "保存中" : "保存账号密码" }}
-              </button>
-            </div>
-          </section>
-        </div>
-
-        <div v-if="accountLoginActive" class="modal-mask" @click.self="closeAccountLogin">
-          <section class="account-login-sheet" :class="{ 'account-picker-sheet': accountPickerActive, 'account-pool-empty-sheet': !accountPickerActive && accountProvider === 'sub115Pool' && !sub115PoolAccounts.length }">
-            <div class="account-login-head">
-              <div v-if="accountPickerActive">
-                <strong>添加账号</strong>
-                <small>选择账号类型</small>
-              </div>
-              <div v-else>
-                <span v-if="accountProvider !== 'sub115Pool' || sub115PoolAccounts.length" class="account-login-status" :class="{ live: accountProviderStatusText === '已配置' }">{{ accountProviderStatusText }}</span>
-                <strong>{{ accountProviderTitle }}</strong>
-                <small v-if="accountProvider !== 'sub115Pool' || sub115PoolAccounts.length">{{ accountProviderSummary }}</small>
-              </div>
-              <div class="account-login-head-actions">
-                <button v-if="!accountPickerActive" class="topbar-button" type="button" @click="backAccountPicker()">返回</button>
-                <button class="modal-close" type="button" @click="closeAccountLogin">×</button>
-              </div>
-            </div>
-
-            <template v-if="accountPickerActive">
-              <div class="account-provider-grid">
-                <button
-                  class="account-provider-card"
-                  :class="{ active: accountProvider === '115' }"
-                  type="button"
-                  @click="openAccountProvider('115')"
-                >
-                  <span class="account-provider-icon">115</span>
-                  <span class="account-provider-tag" v-if="hasLoginInfo">已配置</span>
-                  <strong>115 网盘</strong>
-                  <small>扫码登录 / OpenAPI</small>
-                </button>
-                <button
-                  class="account-provider-card"
-                  :class="{ active: accountProvider === 'sub115Pool' }"
-                  type="button"
-                  @click="openAccountProvider('sub115Pool')"
-                >
-                  <span class="account-provider-icon">号池</span>
-                  <span class="account-provider-tag" v-if="hasSub115PoolInfo">已配置</span>
-                  <strong>115 号池</strong>
-                  <small>号池小号隔离登录</small>
-                </button>
-              </div>
-            </template>
-
-            <template v-else-if="accountProvider === '115'">
-              <div class="account-login-controls">
-                <label class="provider-settings-field" for="account-device-type">
-                  <span class="provider-settings-label">登录设备</span>
-                  <select id="account-device-type" v-model="form.DEVICE_TYPE" class="select">
-                    <option v-for="item in deviceOptions" :key="item.value" :value="item.value">
-                      {{ item.label }} - {{ item.value }}
-                    </option>
-                  </select>
-                </label>
-                <label class="provider-settings-field" for="m115-app-id">
-                  <span class="provider-settings-label">115开放平台AppID</span>
-                  <input id="m115-app-id" v-model.number="form.M115_APP_ID" class="input" type="number" min="1" step="1" />
-                </label>
-                <div class="provider-settings-field">
-                  <span class="provider-settings-label">OPENAPI</span>
-                  <div class="segmented">
-                    <button class="segment" :class="{ active: form.USE_OPEN_API }" type="button" @click="setOpenApiPreference(true)">启用</button>
-                    <button class="segment" :class="{ active: !form.USE_OPEN_API }" type="button" @click="setOpenApiPreference(false)">禁用</button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="external-api-panel">
-                <div class="external-api-header">
-                  <div>
-                    <strong>外部 API</strong>
-                    <small>给其他项目调用 115 文件能力，独立于 MP 插件密钥。</small>
-                  </div>
-                  <div class="segmented external-api-switch">
-                    <button class="segment" :class="{ active: form.EXTERNAL_API_ENABLED }" type="button" @click="form.EXTERNAL_API_ENABLED = true">启用</button>
-                    <button class="segment" :class="{ active: !form.EXTERNAL_API_ENABLED }" type="button" @click="form.EXTERNAL_API_ENABLED = false">禁用</button>
-                  </div>
-                </div>
-                <label class="provider-settings-field external-api-token" for="external-api-token">
-                  <span class="provider-settings-label">Token</span>
-                  <div class="provider-settings-paired external-api-token-row">
-                    <input id="external-api-token" v-model.trim="form.EXTERNAL_API_TOKEN" class="input" type="text" placeholder="建议生成随机 Token" autocomplete="off" />
-                    <button class="button soft-blue-button" type="button" @click="generateExternalAPIToken()">生成</button>
-                  </div>
-                </label>
-                <div class="provider-settings-field">
-                  <span class="provider-settings-label">权限</span>
-                  <div class="external-api-scopes">
-                    <button class="external-api-scope" :class="{ active: isExternalAPIScopeSelected('read') }" type="button" @click="toggleExternalAPIScope('read')">读取</button>
-                    <button class="external-api-scope" :class="{ active: isExternalAPIScopeSelected('write') }" type="button" @click="toggleExternalAPIScope('write')">写入</button>
-                    <button class="external-api-scope" :class="{ active: isExternalAPIScopeSelected('upload') }" type="button" @click="toggleExternalAPIScope('upload')">上传</button>
-                    <button class="external-api-scope danger" :class="{ active: isExternalAPIScopeSelected('delete') }" type="button" @click="toggleExternalAPIScope('delete')">删除</button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="account-login-main">
-                <div class="qr-box account-login-frame">
-                  <div v-if="!qrToken && qrStatus === '等待生成二维码'" class="empty-state">等待生成二维码。</div>
-                  <img v-else-if="qrImage" :src="qrImage" alt="115 扫码登录二维码" />
-                  <div v-else-if="qrContent" ref="qrMount" class="qr-render"></div>
-                  <div v-else class="empty-state">未返回二维码内容。</div>
-                </div>
-                <div class="account-login-live">
-                  <div class="account-login-live-title">{{ qrStatus }}</div>
-                  <div class="account-login-live-hint">手机 App 确认后自动写入。</div>
-                  <div class="button-row account-login-actions">
-                    <button class="button primary" type="button" :disabled="qrLoading || qrBinding" @click="startQRCodeLogin()">
-                      {{ qrLoading ? "生成中" : (qrToken ? "重新生成" : "生成二维码") }}
-                    </button>
-                    <button class="button success" type="button" :disabled="checking" @click="checkAvailability(true)">
-                      {{ checking ? "检测中" : "检测可用性" }}
-                    </button>
-                    <button class="button primary" type="button" :disabled="saving" @click="saveConfig()">
-                      {{ saving ? "保存中" : "保存配置" }}
-                    </button>
-                    <button class="button warning" type="button" @click="resetConfig()">重置配置</button>
-                  </div>
-                </div>
-              </div>
-            </template>
-
-            <template v-else-if="accountProvider === 'sub115Pool'">
-              <div v-if="sub115PoolAccounts.length" class="account-login-controls">
-                <label class="provider-settings-field" for="sub115-pool-account">
-                  <span class="provider-settings-label">号池小号</span>
-                  <select id="sub115-pool-account" v-model="sub115PoolLoginAccountId" class="select">
-                    <option v-for="account in sub115PoolAccounts" :key="account.id" :value="account.id">
-                      {{ account.name }}{{ account.cookie_configured ? "（已登录）" : "（未登录）" }}
-                    </option>
-                  </select>
-                </label>
-                <label v-if="sub115PoolSelectedAccount" class="provider-settings-field" for="sub115-pool-device">
-                  <span class="provider-settings-label">登录设备</span>
-                  <select id="sub115-pool-device" v-model="sub115PoolSelectedAccount.device" class="select">
-                    <option v-for="item in deviceOptions" :key="item.value" :value="item.value">
-                      {{ item.label }} - {{ item.value }}
-                    </option>
-                  </select>
-                </label>
-                <label v-if="sub115PoolSelectedAccount" class="provider-settings-field" for="sub115-pool-receive">
-                  <span class="provider-settings-label">接收目录</span>
-                  <input id="sub115-pool-receive" v-model.trim="sub115PoolSelectedAccount.receive_path" class="input" type="text" autocomplete="off" />
-                </label>
-              </div>
-
-              <div v-if="!sub115PoolAccounts.length" class="sub115-pool-empty" role="status">
-                <p>还没有号池小号，请先添加。</p>
-                <button class="button primary" type="button" @click="addSub115PoolAccount()">+ 小号</button>
-              </div>
-              <div v-else class="account-login-main">
-                <div class="qr-box account-login-frame">
-                  <div v-if="!sub115PoolQrToken && sub115PoolQrStatus === '等待生成二维码'" class="empty-state">等待生成二维码。</div>
-                  <img v-else-if="sub115PoolQrImage" :src="sub115PoolQrImage" alt="115 号池扫码登录二维码" />
-                  <div v-else-if="sub115PoolQrContent" ref="sub115PoolQrMount" class="qr-render"></div>
-                  <div v-else class="empty-state">未返回二维码内容。</div>
-                </div>
-                <div class="account-login-live">
-                  <div class="account-login-live-title">{{ sub115PoolQrStatus }}</div>
-                  <div class="account-login-live-hint">{{ sub115PoolSummary }}</div>
-                  <div class="button-row account-login-actions">
-                    <button class="button" type="button" @click="addSub115PoolAccount()">+ 小号</button>
-                    <button class="button primary" type="button" :disabled="sub115PoolQrLoading || sub115PoolQrBinding || !sub115PoolSelectedAccount" @click="startSub115PoolQRCodeLogin(sub115PoolSelectedAccount)">
-                      {{ sub115PoolQrLoading ? "生成中" : (sub115PoolQrToken ? "重新生成" : "生成二维码") }}
-                    </button>
-                    <button class="button success" type="button" :disabled="sub115PoolChecking === (sub115PoolSelectedAccount && sub115PoolSelectedAccount.id) || !sub115PoolSelectedAccount" @click="checkSub115PoolAccount(sub115PoolSelectedAccount)">
-                      {{ sub115PoolChecking === (sub115PoolSelectedAccount && sub115PoolSelectedAccount.id) ? "检测中" : "检测可用性" }}
-                    </button>
-                    <button class="button danger" type="button" :disabled="sub115PoolSaving || sub115PoolDeleting || sub115PoolQrLoading || sub115PoolQrBinding || sub115PoolQrPolling || !!sub115PoolChecking || !sub115PoolSelectedAccount" @click="requestDeleteSub115PoolAccount(sub115PoolSelectedAccount)">删除小号</button>
-                    <button class="button primary" type="button" :disabled="sub115PoolSaving" @click="saveSub115PoolConfig()">
-                      {{ sub115PoolSaving ? "保存中" : "保存号池" }}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </template>
-          </section>
-        </div>
-
-        <plugin-window v-if="sub115PoolDeleteTarget" title="删除小号" compact @close="cancelDeleteSub115PoolAccount()">
-          <p>确认删除 {{ sub115PoolDeleteTarget.name }}？</p>
-          <p class="ph-hint">移除该小号的本地登录配置和关联绑定。</p>
-          <p v-if="sub115PoolDeleteError" class="ph-error" role="alert">{{ sub115PoolDeleteError }}</p>
-          <template #footer>
-            <span></span>
-            <div class="px-actions">
-              <button class="ph-button" type="button" :disabled="sub115PoolDeleting" @click="cancelDeleteSub115PoolAccount()">取消</button>
-              <button class="ph-button ph-danger-text" type="button" :disabled="sub115PoolDeleting" @click="deleteSub115PoolAccount()">{{ sub115PoolDeleting ? "删除中" : "确认删除" }}</button>
-            </div>
-          </template>
-        </plugin-window>
-
-        <div v-if="dirPicker.visible" class="modal-mask" :class="{ 'files-target-mask': dirPicker.scope === 'files', 'files-local-picker-mask': dirPicker.scope === 'filesLocal' }" @click.self="closeDirPicker">
-          <section class="dir-modal" :class="{ 'files-target-picker': dirPicker.scope === 'files' }" role="dialog" aria-modal="true" aria-labelledby="dir-picker-title" @keydown="dirPicker.scope === 'files' && filesPickerKey($event)" @keydown.esc.stop.prevent="dirPickerNameDialog.visible ? cancelDirPickerNameDialog() : closeDirPicker()">
-            <header class="dir-modal-head">
-              <strong id="dir-picker-title">{{ dirPicker.title }}</strong>
-            <label v-if="dirPicker.scope === 'files' && (dirPicker.filesLocalTarget || dirPicker.filesTargetAccounts)" class="files-target-account"><select class="select" aria-label="目标位置" :value="dirPicker.filesAccount" :disabled="dirPicker.actionLoading" @change="filesChangeLocalTargetAccount($event.target.value)"><option value="local">本机目录</option><option v-for="account in filesAccounts" :key="account.id" :value="account.id">{{ account.name }}</option></select></label>
-              <button class="modal-close" type="button" aria-label="关闭" :disabled="dirPicker.actionLoading" @click="closeDirPicker">×</button>
-            </header>
-            <div v-if="dirPicker.scope === 'files'" class="files-target-navigation">
-              <nav class="files-target-crumbs" aria-label="目标目录路径"><template v-for="(crumb, index) in filesPickerCrumbs" :key="crumb.id"><span v-if="index" class="files-target-separator" aria-hidden="true">/</span><button type="button" :title="crumb.path || '根目录'" :aria-label="index === 0 ? '根目录' : crumb.name" :aria-current="index === filesPickerCrumbs.length - 1 ? 'page' : null" :disabled="dirPicker.loading || dirPicker.actionLoading || index === filesPickerCrumbs.length - 1" @click="filesOpenPickerCrumb(crumb)"><span v-if="index === 0" aria-hidden="true">⌂</span><template v-else>{{ crumb.name }}</template></button></template></nav>
-              <button class="button" type="button" title="刷新" aria-label="刷新" :disabled="dirPicker.loading || dirPicker.actionLoading" @click="refreshDirPicker()"><span class="dir-action-symbol plugin-action-icon refresh" aria-hidden="true"></span><span class="dir-action-label">刷新</span></button>
-            </div>
-            <div v-if="dirPicker.scope !== 'files'" class="dir-current">{{ dirPicker.current || "根目录" }}</div>
-            <div v-if="dirPicker.scope === 'files' && !dirPicker.filesLocalTarget && filesRecent.length" class="files-target-recent"><span>最近使用</span><button v-for="recent in filesRecent" :key="recent.id_text" class="button ghost" :disabled="filesTargetBlocked(recent)" @click="filesOpenRecent(recent)">{{ recent.name }}</button></div>
-            <div v-if="dirPicker.error" class="alert warning">{{ dirPicker.error }}</div>
-            <div v-if="dirPicker.scope !== 'files'" class="dir-actions dir-picker-actions">
-              <button class="button primary" type="button" title="上级目录" aria-label="上级目录" :disabled="!dirPicker.parent || dirPicker.loading || dirPicker.actionLoading" @click="loadDirPicker(dirPicker.parent, { cid: dirPicker.parentId })"><span class="dir-action-symbol" aria-hidden="true">↑</span><span class="dir-action-label">上级目录</span></button>
-              <button class="button" type="button" title="根目录" aria-label="根目录" :disabled="dirPicker.loading" @click="loadDirPickerRoot()"><span class="dir-action-symbol" aria-hidden="true">⌂</span><span class="dir-action-label">根目录</span></button>
-              <button class="button" type="button" title="刷新" aria-label="刷新" :disabled="dirPicker.loading" @click="refreshDirPicker()"><span class="dir-action-symbol plugin-action-icon refresh" aria-hidden="true"></span><span class="dir-action-label">刷新</span></button>
-              <button v-if="dirPicker.scope !== 'files'" class="button" type="button" title="新建文件夹" aria-label="新建文件夹" :disabled="!dirPickerCanCreateFolder()" @click="createDirPickerFolder()"><span class="dir-action-symbol" aria-hidden="true">+</span><span class="dir-action-label">新建文件夹</span></button>
-              <button v-if="dirPicker.scope !== 'files'" class="button success" type="button" :disabled="!dirPicker.current || dirPicker.loading" @click="useDirPickerCurrent()">使用当前目录</button>
-            </div>
-            <div class="dir-list">
-              <div
-                v-for="item in dirPicker.items"
-                :key="(item.id_text || item.id || item.path) + ':' + item.name"
-                class="dir-item"
-                :class="{ 'dir-file-item': item.is_dir === false }"
-              >
-                <button class="dir-enter" type="button" :disabled="item.is_dir === false || (dirPicker.scope === 'files' && (dirPicker.actionLoading || (!dirPicker.filesLocalTarget && filesClipboard?.items.some(x => x.type === 'dir' && x.file_id_text === item.id_text))))" @click="item.is_dir !== false && loadDirPicker(item.path, { cid: item.id_text || item.id, parentCid: item.parent_id_text || item.parent_id })">
-                  <span class="dir-kind">{{ dirPickerItemKind(item) }}</span>
-                  <span class="dir-name">{{ item.name }}</span>
-                  <small class="dir-meta">
-                    <template v-for="part in dirPickerItemMeta(item)" :key="part"><span>{{ part }}</span></template>
-                  </small>
-                </button>
-                <div class="dir-item-actions">
-                  <button v-if="dirPicker.scope !== 'files'" class="dir-rename" type="button" :disabled="!dirPickerCanRenameItem(item)" @click="renameDirPickerItem(item)">改名</button>
-                  <button v-if="item.is_dir !== false && dirPicker.scope !== 'files'" class="dir-pick" type="button" @click="useDirPickerPath(item.path, item)">选择</button>
-                </div>
-              </div>
-              <div v-if="!dirPicker.loading && !dirPicker.items.length" class="empty-state dir-empty-state">当前目录为空。</div>
-              <div v-if="dirPicker.loading" class="empty-state dir-empty-state">读取中...</div>
-              <button v-if="dirPicker.scope === 'files' && dirPicker.filesOffset < dirPicker.filesTotal" class="button ghost files-target-more" :disabled="dirPicker.loading || dirPicker.actionLoading" @click="filesLoadPicker(dirPicker.current, {cid: dirPicker.currentId, append: true})">加载更多</button>
-            </div>
-            <footer v-if="dirPicker.scope === 'files'" class="files-target-footer"><span>已选 {{ dirPicker.filesOrigin === 'local' ? dirPicker.filesLocalPaths.length : (filesClipboard?.items.length || 0) }} 项</span><button class="button ghost" :disabled="dirPicker.actionLoading" @click="closeDirPicker">取消</button><button class="button primary" :disabled="filesTargetBlocked()" @click="useDirPickerCurrent()">{{ dirPicker.actionLoading ? '处理中' : (dirPicker.filesLocalTarget ? (dirPicker.filesLocalAction === 'move' ? '移动到这里' : '复制到这里') : (filesClipboard?.action === 'copy' ? '复制到这里' : '移动到这里')) }}</button></footer>
-            <div v-if="dirPickerNameDialog.visible" class="dir-name-dialog-backdrop" @click.self="cancelDirPickerNameDialog">
-              <form novalidate class="dir-name-dialog" role="dialog" aria-modal="true" aria-labelledby="dir-picker-name-title" @submit.prevent="submitDirPickerNameDialog">
-                <header class="dir-name-dialog-head">
-                  <strong id="dir-picker-name-title">{{ dirPickerNameDialog.title }}</strong>
-                  <button class="modal-close" type="button" aria-label="关闭" :disabled="dirPicker.actionLoading" @click="cancelDirPickerNameDialog">×</button>
-                </header>
-                <label class="plugin-modal-field">
-                  <span>名称</span>
-                  <input
-                    v-model.trim="dirPickerNameDialog.name"
-                    class="input"
-                    type="text"
-                    autocomplete="off"
-                    data-dir-picker-name-input
-                    placeholder="请输入名称"
-                  />
-                </label>
-                <div v-if="dirPickerNameDialog.error" class="alert warning dir-name-dialog-error">{{ dirPickerNameDialog.error }}</div>
-                <div class="dir-name-dialog-actions">
-                  <button class="button transfer-secondary-button" type="button" :disabled="dirPicker.actionLoading" @click="cancelDirPickerNameDialog">取消</button>
-                  <button class="button primary" type="submit" :disabled="dirPicker.actionLoading">{{ dirPicker.actionLoading ? "处理中" : "确认" }}</button>
-                </div>
-              </form>
-            </div>
-          </section>
-        </div>
+        <global-feedback :model="globalFeedbackView"></global-feedback>
+        <account-center ref="accountCenter" :model="accountCenterView"></account-center>
+        <directory-picker :model="directoryPickerView"></directory-picker>
         </div>
       </div>
     `,

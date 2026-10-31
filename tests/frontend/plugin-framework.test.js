@@ -1,9 +1,10 @@
+const { readSource } = require('../helpers/source');
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const source = fs.readFileSync(path.join(__dirname, "../../web/assets/features/plugin/framework.js"), "utf8");
+const source = readSource(path.join(__dirname, "../../web/assets/features/plugin/framework.js"), "utf8");
 const window = {};
 vm.runInNewContext(source, { window });
 const framework = window.FlowpanPluginFramework;

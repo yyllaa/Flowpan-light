@@ -1,5 +1,6 @@
+const { readSource } = require('../helpers/source');
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const root=path.resolve(__dirname,'../..'),css=fs.readFileSync(path.join(root,'web/assets/features/audiobook/panel.css'),'utf8'),js=fs.readFileSync(path.join(root,'web/assets/features/audiobook/panel.js'),'utf8');
+const root=path.resolve(__dirname,'../..'),css=readSource(path.join(root,'web/assets/features/audiobook/panel.css'),'utf8'),js=readSource(path.join(root,'web/assets/features/audiobook/panel.js'),'utf8');
 test('book cover grid stays compact on desktop and fills three equal phone columns',()=>{
  assert.match(css,/\.audiobook-catalog\.is-grid\.is-book-covers \{\s*grid-template-columns: repeat\(auto-fill, minmax\(0, 104px\)\)/);
  assert.match(css,/@media \(max-width: 559px\) \{\s*\.audiobook-catalog\.is-grid\.is-book-covers \{\s*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);

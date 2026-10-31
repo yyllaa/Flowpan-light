@@ -1,3 +1,4 @@
+const { readSource } = require('../helpers/source');
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -5,7 +6,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const assetsDir = path.resolve(__dirname, "..", "..", "web", "assets");
-const transferPanelSource = fs.readFileSync(path.join(assetsDir, "features", "transfer", "panel.js"), "utf8");
+const transferPanelSource = readSource(path.join(assetsDir, "features", "transfer", "panel.js"), "utf8");
 
 function newTransferPanelState(overrides = {}) {
   const window = {

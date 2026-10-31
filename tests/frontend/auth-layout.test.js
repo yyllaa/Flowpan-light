@@ -1,9 +1,10 @@
+const { readSource } = require('../helpers/source');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = process.env.FLOWPAN_AUTH_SOURCE || path.resolve(__dirname, '../..');
-const css = fs.readFileSync(path.join(root, 'web/assets/app.css'), 'utf8');
+const css = readSource(path.join(root, 'web/assets/app.css'), 'utf8');
 
 function loginNarrowRules() {
   const expression = /@media\s*\(max-width:\s*860px\)\s*\{/g;

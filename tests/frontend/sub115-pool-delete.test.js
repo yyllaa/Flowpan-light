@@ -1,3 +1,4 @@
+const { readSource } = require('../helpers/source');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -8,7 +9,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
 function fixture() {
   const timers = { starts: 0, stops: 0 };
   const context = { window: { setInterval() { return 100 + ++timers.starts; }, clearInterval() { timers.stops++; } }, URLSearchParams, document: { hidden: false }, console };
-  for (const file of ['panel-utils.js', 'features/accounts/sub115-pool.js']) vm.runInNewContext(fs.readFileSync(path.join(root, 'web/assets', file), 'utf8'), context);
+  for (const file of ['panel-utils.js', 'features/accounts/sub115-pool.js']) vm.runInNewContext(readSource(path.join(root, 'web/assets', file), 'utf8'), context);
   const panel = context.window.FlowpanSub115Pool;
   const s = Object.assign(panel.data(), panel.methods, { notices: [], showNotice(...args) { this.notices.push(args); }, stops: 0, stopSub115PoolPolling() { this.stops++; } });
   for (const [key, getter] of Object.entries(panel.computed)) Object.defineProperty(s, key, { get: () => getter.call(s) });

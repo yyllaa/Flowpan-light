@@ -1,3 +1,4 @@
+const { readSource } = require('../helpers/source');
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -5,10 +6,10 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const assetsDir = path.resolve(__dirname, "..", "..", "web", "assets");
-const pluginPanelSource = fs.readFileSync(path.join(assetsDir, "features", "plugin", "panel.js"), "utf8");
-const pluginToolsSource = fs.readFileSync(path.join(assetsDir, "features", "plugin", "tools.js"), "utf8");
-const appSource = fs.readFileSync(path.join(assetsDir, "app.js"), "utf8");
-const pluginRegistrySource = fs.readFileSync(path.join(assetsDir, "..", "..", "app", "service", "plugin_registry.go"), "utf8");
+const pluginPanelSource = readSource(path.join(assetsDir, "features", "plugin", "panel.js"), "utf8");
+const pluginToolsSource = readSource(path.join(assetsDir, "features", "plugin", "tools.js"), "utf8");
+const appSource = readSource(path.join(assetsDir, "app.js"), "utf8");
+const pluginRegistrySource = readSource(path.join(assetsDir, "..", "..", "app", "service", "plugin_registry.go"), "utf8");
 
 function loadPluginPanel() {
   const window = {

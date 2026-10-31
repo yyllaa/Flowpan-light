@@ -1,0 +1,14 @@
+{
+  "name": "flowpan-development",
+  "private": true,
+  "scripts": {
+    "check:frontend": "node scripts/check-frontend.cjs",
+    "check:browser": "node scripts/check-browser.cjs"
+  },
+  "devDependencies": {
+    "@playwright/cli": "0.1.22"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

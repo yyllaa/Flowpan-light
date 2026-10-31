@@ -1,10 +1,11 @@
+const { readSource } = require('../helpers/source');
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const window = {};
-for (const name of ["framework", "extensions"]) vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../../web/assets/features/plugin/" + name + ".js"), "utf8"), { window, setTimeout, clearTimeout });
+for (const name of ["framework", "extensions"]) vm.runInNewContext(readSource(path.join(__dirname, "../../web/assets/features/plugin/" + name + ".js"), "utf8"), { window, setTimeout, clearTimeout });
 const { backgroundRequest, Jobs } = window.FlowpanPluginExtensions;
 
 test("closing a legacy editor stops status polling without cancelling its queued job", async () => {

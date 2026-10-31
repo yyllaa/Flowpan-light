@@ -1,3 +1,4 @@
+const { readSource } = require('../helpers/source');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -8,7 +9,7 @@ const root = path.resolve(__dirname, '../..');
 function state() {
   const context = vm.createContext({window:{confirm:()=>true},console});
   for (const file of ['panel-utils.js','features/fuse/panel.js']) {
-    vm.runInContext(fs.readFileSync(path.join(root,'web/assets',file),'utf8'),context);
+    vm.runInContext(readSource(path.join(root,'web/assets',file),'utf8'),context);
   }
   const panel=context.window.FlowpanFusePanel;
   const s=Object.assign(panel.data(),panel.methods,{notices:[],showNotice(msg,type){this.notices.push({msg,type});}});

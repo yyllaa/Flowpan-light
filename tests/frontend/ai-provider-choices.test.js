@@ -1,3 +1,4 @@
+const { readSource } = require('../helpers/source');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -8,7 +9,7 @@ function state() {
  let options;
  const window = {location:{hostname:'127.0.0.1',pathname:'/core',search:'',hash:''},localStorage:{getItem:()=>null},addEventListener(){},console};
  const context = vm.createContext({window,console,URL,URLSearchParams,Set,navigator:{},document:{getElementById:()=>null},Vue:{createApp(v){options=v;return {config:{},mount:()=>({})}}}});
- for (const f of ['panel-utils.js','navigation.js','app.js']) vm.runInContext(fs.readFileSync(path.join(root,'web/assets',f),'utf8'),context);
+ for (const f of ['panel-utils.js','navigation.js','app.js']) vm.runInContext(readSource(path.join(root,'web/assets',f),'utf8'),context);
  return Object.assign(options.data(),options.methods);
 }
 test('provider directory filters legacy backend choices and uses Chinese custom label',async()=>{

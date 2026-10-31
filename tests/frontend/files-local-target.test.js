@@ -1,8 +1,9 @@
+const { readSource } = require('../helpers/source');
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=process.env.FLOWPAN_FILES_PROJECT || path.resolve(__dirname,'../..');
 const source=process.env.FLOWPAN_FILES_SOURCE || root;
 function fixture(){
- const window={};vm.runInNewContext(fs.readFileSync(path.join(root,'web/assets/panel-utils.js'),'utf8'),{window});vm.runInNewContext(fs.readFileSync(path.join(source,'web/assets/features/files/panel.js'),'utf8'),{window,URLSearchParams,crypto:require('node:crypto').webcrypto,Uint8Array});
+ const window={};vm.runInNewContext(readSource(path.join(root,'web/assets/panel-utils.js'),'utf8'),{window});vm.runInNewContext(readSource(path.join(source,'web/assets/features/files/panel.js'),'utf8'),{window,URLSearchParams,crypto:require('node:crypto').webcrypto,Uint8Array});
  const p=window.FlowpanFilesPanel,s={...p.data(),...p.methods,activeNav:'files',dirPicker:{visible:false,requestId:0},$nextTick:async()=>{}};
  for(const [key,get]of Object.entries(p.computed))Object.defineProperty(s,key,{get:()=>get.call(s)});
  s.filesSource='local';s.filesAccounts=[{id:'main',name:'主号网盘'},{id:'sub-a',name:'小号 A'}];s.filesAccount='main';s.filesScope='main-scope';s.filesCrumbs=[{id:'0',name:'主号网盘'},{id:'987654321012345678',name:'音频'}];s.filesLocalPath='/mapped/music';s.filesItems=[{file_id_text:'local1',name:'专辑',type:'dir',local:true,path:'/mapped/music/专辑'},{file_id_text:'local2',name:'歌曲.flac',local:true,path:'/mapped/music/歌曲.flac',type:'file'}];s.filesSelected=['local1','local2'];
@@ -11,7 +12,7 @@ function fixture(){
  return s;
 }
 test('local files reuse the common table and context menu, without dedicated browser or copy panel',()=>{
- const js=fs.readFileSync(path.join(source,'web/assets/features/files/panel.js'),'utf8');assert.doesNotMatch(js,/files-local-inline|files-local-copybar|files-local-selectall/);assert.match(js,/@contextmenu.prevent.stop="filesOpenItemMenu\(item, \$event\)"/);assert.match(js,/class="files-row"/);assert.match(js,/filesProperties.local/);
+ const js=readSource(path.join(source,'web/assets/features/files/panel.js'),'utf8');assert.doesNotMatch(js,/files-local-inline|files-local-copybar|files-local-selectall/);assert.match(js,/@contextmenu.prevent.stop="filesOpenItemMenu\(item, \$event\)"/);assert.match(js,/class="files-row"/);assert.match(js,/filesProperties.local/);
 });
 test('local right-click opens the common menu without requests and copy snapshots source selection',async()=>{
  const s=fixture();await s.filesOpenItemMenu(s.filesItems[0]);assert.equal(s.calls.length,0);await s.filesItemAction('copy');assert.equal(s.dirPicker.filesLocalRoot,'/mapped/music');assert.deepEqual(Array.from(s.dirPicker.filesLocalPaths),['专辑']);assert.ok(s.calls.every(x=>!x.body));assert.equal(s.dirPicker.filesLocalAction,'copy');
@@ -55,5 +56,5 @@ test('switching target back to source cloud still rejects self and selected desc
  const s=cloudFixture();s.filesItems[0].type='dir';await s.filesChooseTarget('move');await s.filesChangeLocalTargetAccount('sub-a');await s.filesChangeLocalTargetAccount('main');assert.equal(s.filesTargetBlocked({id_text:'1'}),true);assert.equal(s.filesTargetBlocked({id_text:'987654321012345678'}),true);await s.filesUseTarget('/destination',{id_text:'123'});assert.equal(s.calls.at(-1).url,'/api/files/action');assert.equal(s.calls.at(-1).body.action,'move');assert.equal(s.filesItems.length,0);
 });
 test('file action menu has only copy/move entries rather than separate cross-cloud/local-copy controls',()=>{
- const js=fs.readFileSync(path.join(source,'web/assets/features/files/panel.js'),'utf8'),app=fs.readFileSync(path.join(source,'web/assets/app.js'),'utf8');assert.doesNotMatch(js,/@click="filesItemAction\('crosscopy'\)"|@click="filesItemAction\('localcopy'\)"|@click="filesStartCrossCopy"|@click="filesOpenLocal\(true\)"/);assert.match(app,/aria-label="目标位置"/);assert.match(app,/filesTargetAccounts/);
+ const js=readSource(path.join(source,'web/assets/features/files/panel.js'),'utf8'),app=readSource(path.join(source,'web/assets/app.js'),'utf8');assert.doesNotMatch(js,/@click="filesItemAction\('crosscopy'\)"|@click="filesItemAction\('localcopy'\)"|@click="filesStartCrossCopy"|@click="filesOpenLocal\(true\)"/);assert.match(app,/aria-label="目标位置"/);assert.match(app,/filesTargetAccounts/);
 });

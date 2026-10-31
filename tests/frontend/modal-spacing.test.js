@@ -1,8 +1,9 @@
+const { readSource } = require('../helpers/source');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const css = fs.readFileSync(path.resolve(__dirname, '../../web/assets/app.css'), 'utf8');
+const css = readSource(path.resolve(__dirname, '../../web/assets/app.css'), 'utf8');
 
 test('API detail removes inherited inter-section gaps and keeps a compact footer', () => {
   assert.match(css, /\.dir-modal\.api-breakdown-modal\s*\{[^}]*gap: 0 !important;/);

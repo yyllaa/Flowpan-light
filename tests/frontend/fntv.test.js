@@ -1,3 +1,4 @@
+const { readSource } = require('../helpers/source');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -7,8 +8,8 @@ const assets = path.resolve(__dirname, '../../web/assets');
 
 function fixture() {
   const window = {};
-  vm.runInNewContext(fs.readFileSync(path.join(assets, 'panel-utils.js'), 'utf8'), {window});
-  vm.runInNewContext(fs.readFileSync(path.join(assets, 'features/fntv/panel.js'), 'utf8'), {window});
+  vm.runInNewContext(readSource(path.join(assets, 'panel-utils.js'), 'utf8'), {window});
+  vm.runInNewContext(readSource(path.join(assets, 'features/fntv/panel.js'), 'utf8'), {window});
   const panel = window.FlowpanFNTV;
   const state = {...panel.data(), ...panel.methods, showNotice() {}};
   Object.defineProperty(state, 'fntvDirty', {get() { return panel.computed.fntvDirty.call(state); }});
@@ -45,18 +46,18 @@ test('FNTV failed apply retains draft and exposes server error', async()=>{
 
 test('FNTV lives in core settings, not standalone navigation', () => {
   const window = {};
-  vm.runInNewContext(fs.readFileSync(path.join(assets, 'navigation.js'), 'utf8'), {window});
+  vm.runInNewContext(readSource(path.join(assets, 'navigation.js'), 'utf8'), {window});
   assert.equal(window.FlowpanNavigation.navNames.includes('fntv'), false);
   assert.equal(window.FlowpanNavigation.navPathByName.fntv, undefined);
-  vm.runInNewContext(fs.readFileSync(path.join(assets, 'panel-utils.js'), 'utf8'), {window});
-  vm.runInNewContext(fs.readFileSync(path.join(assets, 'features/fntv/panel.js'), 'utf8'), {window});
+  vm.runInNewContext(readSource(path.join(assets, 'panel-utils.js'), 'utf8'), {window});
+  vm.runInNewContext(readSource(path.join(assets, 'features/fntv/panel.js'), 'utf8'), {window});
   const panel = window.FlowpanFNTV;
   assert.equal(panel.navTemplate, undefined);
   assert.equal(panel.sectionTemplate, undefined);
   assert.match(panel.coreTemplate, /core-config-button fntv/);
   assert.match(panel.coreTemplate, /v-if="fntvConfigModal"/);
   assert.match(panel.coreTemplate, /role="dialog" aria-modal="true"/);
-  const app = fs.readFileSync(path.join(assets, 'app.js'), 'utf8');
+  const app = readSource(path.join(assets, 'app.js'), 'utf8');
   assert.match(app, /\$\{fntvCoreTemplate\}[\s\S]{0,160}core-proxy-card/);
   assert.match(app, /name === "interaction" \|\| name === "fntv"/);
   assert.match(app, /value === "interaction" \|\| value === "fntv"/);

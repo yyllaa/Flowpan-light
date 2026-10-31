@@ -1,11 +1,12 @@
+const { readSource } = require('../helpers/source');
 const test=require('node:test'), assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path'), vm=require('node:vm');
 const project=process.env.FLOWPAN_FILES_PROJECT || path.resolve(__dirname,'../..');
 const source=process.env.FLOWPAN_FILES_SOURCE || project;
-const read=n=>fs.readFileSync(path.join(source,n),'utf8');
+const read=n=>readSource(path.join(source,n),'utf8');
 function fixture(store=new Map(), username='admin') {
  const window={localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}};
  const context={window,URLSearchParams,crypto:require('node:crypto').webcrypto,Uint8Array,console};
- vm.runInNewContext(fs.readFileSync(path.join(project,'web/assets/panel-utils.js'),'utf8'),context);
+ vm.runInNewContext(readSource(path.join(project,'web/assets/panel-utils.js'),'utf8'),context);
  vm.runInNewContext(read('web/assets/features/files/panel.js'),context);
  const p=window.FlowpanFilesPanel,s={...p.data(),...p.methods,auth:{username},activeNav:'files',filesAccountsLoaded:true,filesAccounts:[{id:'main',name:'主号网盘'},{id:'sub-a',name:'小号 A'}]};
  for(const [key,get] of Object.entries(p.computed))Object.defineProperty(s,key,{get:()=>get.call(s)});
@@ -14,7 +15,7 @@ function fixture(store=new Map(), username='admin') {
 }
 test('one source selector includes mapped directories and all cloud accounts; local view reuses the common table',()=>{
  const js=read('web/assets/features/files/panel.js');assert.match(js,/<option value="local">本机目录<\/option>/);assert.match(js,/@change="filesSwitchSource\(\$event.target.value\)"/);assert.doesNotMatch(js,/files-local-inline|files-local-copybar/);assert.match(js,/class="files-row"/);
- const c={console};vm.runInNewContext(fs.readFileSync(path.join(project,'web/assets/vendor/vue.global.prod.js'),'utf8'),c);
+ const c={console};vm.runInNewContext(readSource(path.join(project,'web/assets/vendor/vue.global.prod.js'),'utf8'),c);
  const w={FlowpanPanelUtils:{}};vm.runInNewContext(js,{window:w});assert.equal(typeof c.Vue.compile(w.FlowpanFilesPanel.sectionTemplate,{decodeEntities:x=>x}),'function');
 });
 test('small-account selection survives a fresh application instance and only lists that account',async()=>{

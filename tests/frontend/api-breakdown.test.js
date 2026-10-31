@@ -1,10 +1,11 @@
+const { readSource } = require('../helpers/source');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '../..');
-const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const read = f => readSource(path.join(root, f), 'utf8');
 function app() {
   let options;
   const context = vm.createContext({window:{location:{hostname:'127.0.0.1',pathname:'/dashboard',search:'',hash:''},localStorage:{getItem:()=>null},addEventListener(){},console},console,URLSearchParams,Set,navigator:{},document:{getElementById:()=>null},Vue:{createApp(v){options=v;return {config:{},mount:()=>({})};}}});
@@ -40,7 +41,8 @@ test('invalid and zero counters are ignored without hiding by_path fallback', ()
 });
 
 test('modal presents categories rather than raw endpoint fields', () => {
-  const o=app();
+  const source=read('web/assets/ui/global-feedback.js');
+  const o={template:source.slice(source.indexOf('template: `'))};
   assert.match(o.template,/按功能汇总/);
   assert.match(o.template,/item\.label/);
   const modal = o.template.slice(o.template.indexOf('api-breakdown-modal'), o.template.indexOf('restartConfirmVisible'));

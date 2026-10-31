@@ -1,3 +1,4 @@
+const { readSource } = require('../helpers/source');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -6,7 +7,7 @@ const vm=require('node:vm');
 const root=path.resolve(__dirname,'../..');
 function state(){
  const context=vm.createContext({window:{confirm(){throw Error('native confirm called');}},console});
- for(const f of ['panel-utils.js','features/fuse/panel.js'])vm.runInContext(fs.readFileSync(path.join(root,'web/assets',f),'utf8'),context);
+ for(const f of ['panel-utils.js','features/fuse/panel.js'])vm.runInContext(readSource(path.join(root,'web/assets',f),'utf8'),context);
  const panel=context.window.FlowpanFusePanel;
  return Object.assign(panel.data(),panel.methods,{showNotice(){}});
 }
@@ -36,6 +37,6 @@ test('FUSE failed local discard retains confirmation and record; resume still ru
  await s.recoverFuseUpload(item(),'resume');assert.equal(action,'resume');assert.equal(s.fuseDiscardTarget,null);
 });
 test('all shipped frontend files are free of native alert/confirm/prompt calls',()=>{
- const hits=[];function walk(dir){for(const d of fs.readdirSync(dir,{withFileTypes:true})){const file=path.join(dir,d.name);if(d.isDirectory())walk(file);else if(/\.(?:js|html)$/.test(file)&&/\b(?:alert|confirm|prompt)\s*\(/.test(fs.readFileSync(file,'utf8')))hits.push(path.relative(root,file));}}
+ const hits=[];function walk(dir){for(const d of fs.readdirSync(dir,{withFileTypes:true})){const file=path.join(dir,d.name);if(d.isDirectory())walk(file);else if(/\.(?:js|html)$/.test(file)&&/\b(?:alert|confirm|prompt)\s*\(/.test(readSource(file,'utf8')))hits.push(path.relative(root,file));}}
  walk(path.join(root,'web'));assert.deepEqual(hits,[]);
 });

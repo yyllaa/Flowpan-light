@@ -1,3 +1,4 @@
+const { readSource } = require('../helpers/source');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -11,7 +12,7 @@ function fixture() {
   const document = { hidden: false };
   const window = { setTimeout(fn) { timers.set(++next, fn); return next; }, clearTimeout(id) { timers.delete(id); } };
   const context = vm.createContext({ window, document, console });
-  for (const file of ['panel-utils.js', 'features/fuse/panel.js']) vm.runInContext(fs.readFileSync(path.join(root, 'web/assets', file), 'utf8'), context);
+  for (const file of ['panel-utils.js', 'features/fuse/panel.js']) vm.runInContext(readSource(path.join(root, 'web/assets', file), 'utf8'), context);
   const panel = window.FlowpanFusePanel;
   const state = Object.assign(panel.data(), panel.methods, {fuseCacheOpen: true, activeNav: 'fuse', auth: {authenticated: true}});
   return { state, timers, document, panel };

@@ -1,0 +1,67 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.button.danger {
+  border-color: #e5484d;
+  background: #e5484d;
+  color: #fff;
+}
+
+.button.warning:hover:not(:disabled) {
+  border-color: #9a3412;
+  background: #9a3412;
+  color: #fff;
+}
+
+.button.danger:hover:not(:disabled) {
+  border-color: #dc2626;
+  background: #dc2626;
+  color: #fff;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.button-row .button {
+  min-width: 131px;
+}
+
+.button-row.tight {
+  gap: 8px;
+}
+
+.segmented {
+  display: inline-flex;
+}
+
+.segment {
+  min-width: 53px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 11px;
+  border: 0;
+  background: transparent;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+.segmented.wide .segment {
+  min-width: 68px;
+}

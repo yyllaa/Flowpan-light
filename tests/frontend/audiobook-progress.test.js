@@ -1,3 +1,4 @@
+const { readSource } = require('../helpers/source');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -5,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '../..');
 const assets = path.join(root, 'web/assets');
-const source = fs.readFileSync(path.join(assets, 'features/audiobook/progress.js'), 'utf8');
+const source = readSource(path.join(assets, 'features/audiobook/progress.js'), 'utf8');
 const prefix = 'flowpan.audiobook.progress.v1:';
 const key = (user, book) => prefix + encodeURIComponent(user) + ':' + encodeURIComponent(book);
 function storage() {
@@ -161,10 +162,10 @@ function appFixture(overrides = {}) {
   const document = {hidden: false, cookie: '', body: {classList: {add() {}}}, addEventListener() {}, removeEventListener() {}};
   const context = vm.createContext({window, document, navigator: {onLine: true}, URLSearchParams, URL, Headers, console,
     localStorage: store, Vue: {createApp(o) {options = o; return {config: {}, mount: () => ({})};}}, ...overrides});
-  const html = fs.readFileSync(path.join(root, 'web/index.html'), 'utf8');
+  const html = readSource(path.join(root, 'web/index.html'), 'utf8');
   for (const [, name] of html.matchAll(/<script src="\/assets\/([^"?]+)(?:\?[^"<]*)?"/g)) {
     if (name.startsWith('vendor/')) continue;
-    vm.runInContext(fs.readFileSync(path.join(assets, name), 'utf8'), context, {filename: name});
+    vm.runInContext(readSource(path.join(assets, name), 'utf8'), context, {filename: name});
   }
   const app = Object.assign(options.data(), options.methods, {$refs: {audiobookAudio: {pause() {}}}});
   app.auth = {authenticated: true, username: 'alice'};
