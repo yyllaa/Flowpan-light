@@ -1,9 +1,9 @@
 /* Ordered stylesheet entry. Preserve this order when moving legacy rules. */
-@import url("./styles/shell.css?v=maintenance-20261031-left");
-@import url("./styles/controls.css?v=maintenance-20261031-left");
-@import url("./styles/features.css?v=maintenance-20261031-left");
-@import url("./features/accounts/center.css?v=account-api-position-20261031");
-@import url("./ui/directory-picker.css?v=maintenance-20261031-left");
+@import url("./styles/shell.css?v=style-consolidation-20261031");
+@import url("./styles/controls.css?v=style-consolidation-20261031");
+@import url("./styles/features.css?v=style-consolidation-20261031");
+@import url("./features/accounts/center.css?v=style-consolidation-20261031");
+@import url("./ui/directory-picker.css?v=style-consolidation-20261031");
 @import url("./styles/responsive.css?v=maintenance-20261031-left");
 @import url("./ui/global-feedback.css?v=maintenance-20261031-left");
-@import url("./styles/compatibility.css?v=maintenance-20261031-left");
+@import url("./styles/compatibility.css?v=style-consolidation-20261031");

@@ -106,8 +106,9 @@ test("mobile plugin modals keep safe-area spacing outside the modal", () => {
   const source = readSource(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
   assert.match(
     source,
-    /\.modal-mask:not\(\.auth-mask\)\s*>\s*\.plugin-rule-modal\s*\{[\s\S]*?padding-bottom:\s*0;[\s\S]*?overflow:\s*hidden;/,
+    /\.modal-mask:not\(\.auth-mask\)\s*>\s*\.plugin-rule-modal\s*\{[^}]*overflow:\s*hidden;/,
   );
+  assert.match(source, /\.modal-mask:not\(\.auth-mask\) > :is\(\.plugin-rule-modal, \.confirm-dialog, \.modal-card\)\s*\{\s*padding-bottom:\s*0 !important;/);
   assert.match(source, /\.plugin-rule-modal-body\s*\{[\s\S]*?min-height:\s*0;[\s\S]*?flex:\s*1 1 auto;/);
   assert.match(source, /\.plugin-rule-modal-footer\s*\{[\s\S]*?flex:\s*0 0 auto;[\s\S]*?padding:\s*10px 12px;/);
 });
@@ -148,8 +149,7 @@ test("core layout keeps counters balanced and a single transfer submit action", 
   const css = readSource(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
   const mobile = readSource(path.join(__dirname, "..", "..", "web", "assets", "app.css"), "utf8");
   const app = readSource(path.join(__dirname, "..", "..", "web", "assets", "app.js"), "utf8");
-  assert.match(css, /\.dashboard-panel \.dashboard-card:nth-child\(-n \+ 3\)\s*\{\s*grid-column: span 4;/);
-  assert.match(css, /\.dashboard-panel \.dashboard-card:nth-child\(n \+ 4\)\s*\{\s*grid-column: span 3;/);
+  assert.match(css, /\.dashboard-panel \.dashboard-card:nth-child\(-n \+ 3\),\s*\.dashboard-panel \.dashboard-card:nth-child\(n \+ 4\)\s*\{\s*grid-column: auto !important;/);
   assert.match(mobile, /\.transfer-submit-card \.transfer-stat-cell:last-child\s*\{\s*grid-column: 1 \/ -1;/);
   assert.match(mobile, /\.dashboard-panel \.dashboard-card:nth-child\(-n \+ 3\),[\s\S]*?\.dashboard-panel \.dashboard-card:nth-child\(n \+ 4\)\s*\{\s*grid-column: auto;/);
   assert.match(mobile, /\.transfer-submit-actions > \.transfer-action-primary\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\);/);

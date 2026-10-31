@@ -110,10 +110,6 @@
 
 .plugin-card {
   position: relative;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: none;
   display: flex;
   flex-direction: column;
 }
@@ -178,7 +174,6 @@
   height: 22px;
   padding: 2px;
   border: 0;
-  border-radius: 999px;
   background: #d7dce5;
   cursor: pointer;
   transition: var(--transition-fast);
@@ -188,7 +183,6 @@
   display: block;
   width: 18px;
   height: 18px;
-  border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 6px rgba(17, 24, 39, 0.18);
   transition: var(--transition-fast);
@@ -240,9 +234,6 @@
 }
 
 .plugin-action-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   gap: 6px;
   font-weight: 700;
   cursor: pointer;
@@ -268,7 +259,6 @@
   width: 13px;
   height: 13px;
   flex: 0 0 13px;
-  display: inline-block;
   opacity: .92;
 }
 
@@ -346,9 +336,6 @@
   width: min(560px, calc(100vw - 36px));
   max-height: min(520px, 90vh);
   overflow: hidden;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
   display: flex;
   flex-direction: column;
 }
@@ -471,7 +458,6 @@
 }
 
 .plugin-textarea {
-  min-height: 78px;
   resize: vertical;
 }
 
@@ -667,9 +653,6 @@
 
 .transfer-card {
   min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: #fff;
 }
 
 .transfer-card-head {
@@ -1132,7 +1115,6 @@
   gap: 8px;
   padding: 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
   background: linear-gradient(135deg, #f8fafc, #f1f5f9);
   color: var(--text);
   text-align: left;
@@ -1183,7 +1165,6 @@
 .interaction-status-dot {
   width: 8px;
   height: 8px;
-  border-radius: 999px;
   background: #cbd5e1;
   box-shadow: 0 0 0 3px rgba(203, 213, 225, 0.2);
 }
@@ -1198,7 +1179,6 @@
   height: 34px;
   display: inline-grid;
   place-items: center;
-  border-radius: 999px;
   background: #e0f2fe;
   color: #0284c7;
   font-size: 11px;
@@ -1427,9 +1407,6 @@
 
 .update-file-button {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
   text-align: center;
 }
@@ -1486,21 +1463,12 @@
 
 
 .transfer-action-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
 }
 
 .transfer-action-primary,
 .transfer-action-secondary {
-  display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
 }
 
 .transfer-action-primary .button {
@@ -1528,7 +1496,6 @@
 .strm-config-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.85fr);
-  gap: 12px;
   align-items: start;
 }
 
@@ -1538,10 +1505,7 @@
   display: grid;
   align-content: start;
   gap: 12px;
-  padding: 10px;
   border: 1px solid var(--border);
-  border-radius: 12px;
-  background: #f8fafc;
 }
 
 .strm-config-main,
@@ -1563,24 +1527,14 @@
 }
 
 .strm-field > span {
-  color: #344054;
-  font-size: 12px;
-  font-weight: 700;
   line-height: 1.35;
 }
 
 .strm-media-ext-toggle {
   width: 100%;
-  min-height: 20px;
-  display: flex;
-  align-items: center;
   gap: 8px;
-  padding: 0;
-  border: 0;
-  background: transparent;
   color: #344054;
   font: inherit;
-  text-align: left;
 }
 
 .strm-media-ext-toggle > span {
@@ -1595,8 +1549,6 @@
 
 .strm-field-paired {
   min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 88px;
   gap: 8px;
 }
 
@@ -1608,8 +1560,6 @@
 }
 
 .strm-segmented-full {
-  width: 100%;
-  display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
 }
@@ -1637,7 +1587,6 @@
 .emby-config-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.85fr);
-  gap: 16px;
   align-items: stretch;
 }
 
@@ -1647,10 +1596,7 @@
   display: grid;
   align-content: start;
   gap: 12px;
-  padding: 10px;
   border: 1px solid var(--border);
-  border-radius: 12px;
-  background: #f8fafc;
 }
 
 .emby-field {
@@ -1660,15 +1606,10 @@
 }
 
 .emby-field > span {
-  color: #344054;
-  font-size: 12px;
-  font-weight: 700;
   line-height: 1.35;
 }
 
 .emby-segmented-full {
-  width: 100%;
-  display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
 }
@@ -1922,7 +1863,6 @@
   min-height: 28px;
   padding: 0 10px;
   border: 1px solid #d8e3f8;
-  border-radius: 5px;
   background: #fff;
   color: #1d4ed8;
   font-weight: 700;
@@ -2030,13 +1970,11 @@
   min-width: 26px;
   height: 26px;
   min-height: 26px;
-  padding: 0;
   border-color: transparent;
   background: transparent;
   color: #667085;
   font-size: 16px;
   font-weight: 800;
-  line-height: 1;
 }
 
 .organize-icon-button:hover:not(:disabled) {
@@ -2111,7 +2049,6 @@
   min-width: 0;
   align-items: center;
   overflow: hidden;
-  border-radius: 999px;
   background: #eef0f3;
 }
 
@@ -2123,7 +2060,6 @@
   padding: 0 10px;
   overflow: hidden;
   border: 0;
-  border-radius: 999px 0 0 999px;
   background: transparent;
   color: #667085;
   font-size: 11px;
@@ -2145,7 +2081,6 @@
   padding: 0;
   border: 0;
   border-left: 1px solid rgba(148, 163, 184, 0.28);
-  border-radius: 0 999px 999px 0;
   background: transparent;
   color: #dc2626;
   font-size: 13px;
@@ -2171,9 +2106,6 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 22px 70px rgba(15, 23, 42, 0.24);
 }
 
 @media (max-width: 900px) {
@@ -2294,9 +2226,6 @@
 .organize-condition-modal {
   width: min(460px, calc(100vw - 32px));
   overflow: hidden;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.24);
 }
 
 .organize-condition-modal .modal-head,
@@ -2678,7 +2607,6 @@
   gap: 10px;
   margin-top: 8px;
   color: var(--muted);
-  font-size: 12px;
 }
 
 .organize-log-pager > div,
@@ -2718,7 +2646,6 @@
 .plugin-transfer-summary span {
   padding: 5px 8px;
   border: 1px solid var(--border);
-  border-radius: 12px;
   background: #f8fafc;
 }
 
@@ -2773,10 +2700,8 @@
 }
 
 .plugin-transfer-table-wrap {
-  max-height: 280px;
   overflow: auto;
   border: 1px solid var(--border);
-  border-radius: 8px;
 }
 
 .plugin-transfer-table {
@@ -2850,8 +2775,6 @@
 
 .transfer-row-action.danger {
   border: 1px solid #fecaca;
-  background: #fff5f5;
-  color: #dc2626;
 }
 
 .plugin-folder-clean-toolbar {
@@ -3146,7 +3069,6 @@
   min-height: 24px;
   padding: 0 8px;
   border: 1px solid #e5e7eb;
-  border-radius: 4px;
   background: #fff;
   color: var(--muted);
   display: inline-grid;
@@ -3430,12 +3352,8 @@
 
 .tag {
   min-height: 24px;
-  border: 0;
-  border-radius: 2px;
-  padding: 0 8px;
   background: var(--control-bg);
   color: var(--text);
-  font-size: 13px;
   cursor: pointer;
 }
 

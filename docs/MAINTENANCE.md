@@ -40,6 +40,8 @@ npm run check:browser
 
 新增账号控件使用明确的类，例如 `account-openapi-field`，不使用 `:last-child` 推断业务身份。不再向 app.css 尾部追加补丁；公共样式在所属源文件维护。禁止浏览器原生业务弹窗，保留现有页面组件交互。
 
+历史覆盖清理只移除被相同条件、相同目标选择器的后续声明覆盖的属性；不同媒体条件、优先级更高的旧声明和 `100vh`/`100dvh` 等兼容回退保留。账号开关尺寸在 `features/accounts/center.css` 维护。调整规则归属前后，除标准检查外，应比较真实页面的计算样式及截图；源码测试应检查最终生效的规则，避免只验证已被覆盖的旧值。
+
 ## 版本和归档
 
 Git 基线标签为 `baseline-before-maintenance-20261031`。源码、测试、文档和检查脚本纳入版本控制；config、日志、媒体、数据库、node_modules 和 output 不纳入。

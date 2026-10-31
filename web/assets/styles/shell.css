@@ -281,37 +281,17 @@ textarea {
 
 .main > section {
   flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
   overscroll-behavior: contain;
 }
 
-.main > section:not(.dashboard-panel) {
-  margin-top: 32px;
-  scrollbar-gutter: stable;
-}
+
 
 .topbar-button {
-  min-height: 30px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 2px;
-  background: var(--control-bg);
-  color: var(--text);
-  font-size: 11px;
-  line-height: 1.2;
   text-align: center;
   cursor: pointer;
-  transition: var(--transition-fast);
 }
 
-.topbar-button:hover {
-  box-shadow: inset 0 0 0 1px var(--accent);
-  color: var(--accent);
-}
+
 
 .topbar-button.active {
   color: var(--accent);
@@ -327,21 +307,10 @@ textarea {
 }
 
 .topbar-user-trigger {
-  min-height: 30px;
-  border: 0;
-  border-radius: 2px;
-  background: var(--control-bg);
-  color: var(--text);
-  font-size: 11px;
   cursor: pointer;
-  transition: var(--transition-fast);
 }
 
-.topbar-user-trigger:hover,
-.topbar-user-trigger.active {
-  box-shadow: inset 0 0 0 1px var(--accent);
-  color: var(--accent);
-}
+
 
 .topbar-user-avatar {
   width: 32px;
@@ -655,7 +624,6 @@ textarea {
 .dashboard-panel {
   --dashboard-content-width: 100%;
   width: 100%;
-  padding: 32px 0 0;
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
@@ -664,12 +632,8 @@ textarea {
 .dashboard-head {
   position: relative;
   z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 10px;
   flex: 0 0 auto;
-  margin-bottom: 0;
 }
 
 .dashboard-scroll-body {
@@ -678,14 +642,9 @@ textarea {
   scrollbar-gutter: stable;
 }
 
-.dashboard-head > div {
-  min-width: 0;
-}
 
-.dashboard-head .button {
-  flex: 0 0 auto;
-  padding: 0 11px;
-}
+
+
 
 .dashboard-head h2 {
   line-height: 1.4;
@@ -697,7 +656,6 @@ textarea {
 }
 
 .dashboard-grid {
-  display: grid;
   width: var(--dashboard-content-width);
 }
 
@@ -761,9 +719,6 @@ textarea {
 
 .emby-dashboard {
   width: var(--dashboard-content-width);
-  border: 1px solid #e8ebf0;
-  border-radius: 12px;
-  background: #fff;
 }
 
 .emby-dashboard.disabled {
@@ -796,8 +751,6 @@ textarea {
 
 .emby-dashboard-summary-card {
   min-width: 0;
-  border: 1px solid #e8ebf0;
-  border-radius: 5px;
 }
 
 .emby-dashboard-summary-card span {
@@ -889,7 +842,6 @@ textarea {
   width: 100%;
   aspect-ratio: 2 / 3;
   background: #eef2f6;
-  overflow: hidden;
   display: grid;
   place-items: center;
   color: var(--muted);
@@ -905,9 +857,6 @@ textarea {
 }
 
 .emby-dashboard-name {
-  color: var(--text);
-  font-weight: 600;
-  line-height: 1.35;
   overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -968,9 +917,6 @@ textarea {
 
 .api-breakdown {
   width: var(--dashboard-content-width);
-  border: 1px solid #e8ebf0;
-  border-radius: 12px;
-  background: #fff;
 }
 
 .api-breakdown.empty {
@@ -990,15 +936,11 @@ textarea {
 
 
 .api-breakdown-row {
-  display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  align-items: center;
-  gap: 7px;
   font-size: 12px;
 }
 
 .api-breakdown-row strong {
-  color: var(--accent);
   line-height: 1;
   text-align: right;
   justify-self: end;
@@ -1006,23 +948,14 @@ textarea {
 
 .api-breakdown-row code {
   min-width: 0;
-  border-radius: 4px;
-  color: #344054;
-  font-family: Consolas, "SFMono-Regular", monospace;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 .api-breakdown-account {
-  display: inline-block;
   margin-right: 6px;
-  padding: 1px 5px;
   border-radius: 4px;
-  background: #eaf1ff;
-  color: var(--accent);
   font-family: var(--font-family);
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 .dashboard-note {
@@ -1062,22 +995,12 @@ textarea {
 .input,
 .select {
   width: 100%;
-  min-height: var(--control-height);
-  border: 0;
-  border-radius: 2px;
   padding: 0 10px;
-  background: var(--control-bg);
-  color: var(--text);
   font-size: 13px;
-  box-shadow: none;
   transition: box-shadow var(--transition-fast);
 }
 
-.input:focus,
-.select:focus {
-  outline: none;
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
+
 
 .with-unit {
   display: grid;

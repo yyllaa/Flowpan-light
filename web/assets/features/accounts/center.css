@@ -432,7 +432,6 @@
 .account-center-status {
   flex: 0 0 auto;
   padding: 3px 8px;
-  border-radius: 999px;
   background: #f1f5f9;
   color: var(--muted);
   font-size: 11px;
@@ -537,7 +536,6 @@
   gap: 0;
   overflow: hidden;
   border: 1px solid #edf0f4;
-  border-radius: 7px;
   background: #fff;
 }
 
@@ -607,10 +605,8 @@
   width: 30px;
   min-width: 30px;
   min-height: 30px;
-  padding: 0;
   border-radius: 12px;
   font-size: 15px;
-  line-height: 1;
 }
 
 
@@ -693,4 +689,23 @@
 
 .modal-mask.organize-condition-modal-mask {
   z-index: 920;
+}
+
+/* Account API toggles fit their padded shells and share the input baseline. */
+.account-login-sheet .account-login-controls :is(.input, .select),
+.account-login-sheet .segmented {
+  box-sizing: border-box;
+  height: 36px;
+  min-height: 36px;
+}
+.account-login-sheet .segmented {
+  align-items: stretch;
+  flex-shrink: 0;
+}
+.account-login-sheet .segmented > .segment {
+  box-sizing: border-box;
+  height: auto;
+  min-height: 0;
+  align-self: stretch;
+  line-height: 1;
 }

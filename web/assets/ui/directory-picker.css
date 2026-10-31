@@ -184,7 +184,6 @@
   width: 68px;
   min-height: 30px;
   border: 1px solid #2563eb;
-  border-radius: 4px;
   background: #2563eb;
   color: #fff;
   font-size: 12px;
@@ -322,7 +321,6 @@
 .module-error-card {
   width: min(520px, 100%);
   padding: 18px;
-  border-radius: 8px;
 }
 
 .module-error-card strong,
