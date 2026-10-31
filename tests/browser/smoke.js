@@ -36,13 +36,21 @@ async (page) => {
       const field=el.querySelector('.account-openapi-field');
       const header=el.querySelector('.external-api-header');
       const external=header.querySelector('.external-api-switch');
+      const externalRect=external.getBoundingClientRect();
+      const toggleRect=toggle.getBoundingClientRect();
+      const headerRect=header.getBoundingClientRect();
       return {x:rect.x,width:rect.width,height:rect.height,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,toggleHeight:toggle.getBoundingClientRect().height,buttonHeights:buttons.map(x=>x.height),
-        leftAligned:field ? Math.abs(toggle.getBoundingClientRect().left-field.getBoundingClientRect().left)<1 && Math.abs(external.getBoundingClientRect().left-header.getBoundingClientRect().left)<1 : null};
+        labelAligned:Math.abs(toggleRect.left-field.getBoundingClientRect().left)<1,
+        rightEdgeDelta:Math.abs(toggleRect.right-externalRect.right),
+        externalRightInset:Math.abs(headerRect.right-externalRect.right),
+        externalTopInset:Math.abs(headerRect.top-externalRect.top)};
     });
     check(sizes.x >= -1 && sizes.x + sizes.width <= viewport.width+1,'account dialog outside viewport');
     check(sizes.scrollWidth <= sizes.clientWidth+1,'account dialog horizontal overflow');
     check(sizes.buttonHeights.every(height => height <= sizes.toggleHeight+1),'segmented buttons clipped');
-    check(sizes.leftAligned !== false,'API toggles are not left aligned');
+    check(sizes.labelAligned,'OPENAPI heading is not aligned with its buttons');
+    check(sizes.rightEdgeDelta <= 1,'API toggle right edges are not aligned');
+    check(sizes.externalRightInset <= 1 && sizes.externalTopInset <= 1,'external API toggle is not at the header top right');
     metrics.push({viewport,...sizes});
     await page.screenshot({path:'__OUTPUT__/accounts-' + viewport.width + '.png'});
   }

@@ -15,7 +15,7 @@ test('main OPENAPI segmented control stays content-sized and left aligned in acc
 test('external API toggle stays compact and aligned at desktop and mobile widths', () => {
   assert.match(css, /\.account-login-controls\s*\{[^}]*grid-template-columns: minmax\(220px, 1fr\) minmax\(150px, 0.7fr\) minmax\(150px, 0.7fr\);/);
   assert.match(css, /\.account-login-controls > \.account-openapi-field\s*\{\s*justify-items: start;/);
-  assert.match(css, /\.external-api-header\s*\{[^}]*display: flex;[^}]*flex-direction: column;[^}]*align-items: flex-start;/);
+  assert.match(css, /\.external-api-header\s*\{[^}]*display: flex;[^}]*justify-content: space-between;[^}]*align-items: flex-start;/);
   assert.match(css, /\.external-api-header > \.external-api-switch\s*\{[^}]*width: max-content;[^}]*max-width: 100%;[^}]*justify-self: start;/);
   assert.doesNotMatch(css, /\.external-api-switch\s*\{[^}]*margin-inline: auto/);
 });
