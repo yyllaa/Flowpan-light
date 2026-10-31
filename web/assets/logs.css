@@ -1,0 +1,174 @@
+:root {
+  color-scheme: light;
+  --font-sans: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, "SFMono-Regular", "Microsoft YaHei UI", monospace;
+  --font-size-sm: 11px;
+  --font-size-ui: 12px;
+  --font-size-base: 13px;
+  --font-size-title: 16px;
+  --line-height-base: 1.45;
+  --bg: #f6f8fb;
+  --panel: #ffffff;
+  --border: #d9dee7;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --accent: #2563eb;
+  --success: #16a34a;
+  --danger: #dc2626;
+  --code-bg: #0f172a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  min-height: 100%;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-base);
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.logs-wrap {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  overflow: hidden;
+}
+
+.logs-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.logs-title {
+  font-size: var(--font-size-title);
+  font-weight: 600;
+}
+
+.logs-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.logs-actions button {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-size-ui);
+  transition: 0.2s ease;
+  cursor: pointer;
+}
+
+.logs-actions button:hover,
+.logs-actions button.active {
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--accent);
+}
+
+.logs-actions button.active {
+  background: #eff6ff;
+  border-color: var(--accent);
+}
+
+.logs-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: var(--font-size-ui);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--danger);
+}
+
+.dot.ok {
+  background: var(--success);
+}
+
+#logs-view {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--code-bg);
+  color: #dbeafe;
+  padding: 12px;
+  font: var(--font-size-ui)/1.55 var(--font-mono);
+  resize: none;
+  outline: none;
+  white-space: pre-wrap;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@media (max-width: 760px) {
+  .logs-wrap {
+    padding: 10px;
+  }
+
+  .logs-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+/* slim native scrollbars */
+:root {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.7) transparent;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.7) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.58);
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.78);
+  background-clip: content-box;
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "id": "115-folder-clean",
+  "name": "115 文件夹清理",
+  "version": "builtin-v1",
+  "min_host_version": "2026.08.25",
+  "description": "只清理配置目录里的文件，保留目录本身。",
+  "category": "115",
+  "runtime": { "kind": "builtin" },
+  "permissions": ["storage.115.delete", "notification.send"],
+  "actions": [{ "id": "run", "label": "立即运行", "kind": "run", "danger": true }]
+}

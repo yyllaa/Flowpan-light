@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "id": "login-wallpaper",
+  "name": "登录壁纸",
+  "version": "builtin-v1",
+  "min_host_version": "2026.08.25",
+  "description": "轮换 TMDB 与 Bing 登录壁纸，并统一走核心 HTTP 代理。",
+  "category": "界面",
+  "runtime": { "kind": "builtin" },
+  "permissions": ["http.fetch"],
+  "actions": [{ "id": "refresh", "label": "立即换图", "kind": "run" }]
+}

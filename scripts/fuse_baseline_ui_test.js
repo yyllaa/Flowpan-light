@@ -1,0 +1,36 @@
+const fs = require("node:fs");
+const vm = require("node:vm");
+const assert = require("node:assert/strict");
+const ctx = { console, window: { FlowpanPanelUtils: { responseOK(p) { if (p.code !== 200) throw Error(p.msg); return p.data; } } } };
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync("web/assets/vendor/vue.global.prod.js", "utf8"), ctx);
+vm.runInContext(fs.readFileSync("web/assets/features/fuse/panel.js", "utf8"), ctx);
+const p = ctx.window.FlowpanFusePanel;
+assert.equal(typeof ctx.Vue.compile(p.sectionTemplate.replace("v-else-if=", "v-if="), { decodeEntities: t => t }), "function");
+assert.match(p.sectionTemplate, /全量同步/);
+assert.match(p.sectionTemplate, /增量同步/);
+assert.match(p.sectionTemplate, /mountpoint_fixed/);
+const s = Object.assign(p.data(), p.methods, { showNotice() {}, fuseDirty: false });
+const calls = [];
+s.requestJSON = async (url, options) => {
+  calls.push({ url, options });
+  return { code: 200, msg: "ok", data: url === "/api/config/fuse" ? { config: p.data().fuseForm, mountpoint_fixed: true } : { uploads: [], health: { baseline_ready: true } } };
+};
+(async () => {
+  await s.loadFuseConfig();
+  assert.equal(calls.filter(c => c.options?.method === "POST").length, 0);
+  await s.syncFuse("full");
+  await s.syncFuse("incremental");
+  assert.deepEqual(calls.filter(c => c.url === "/api/fuse/sync").map(c => JSON.parse(c.options.body).mode), ["full", "incremental"]);
+  s.fuseDirty = true;
+  const n = calls.length;
+  await s.syncFuse("full");
+  assert.equal(calls.length, n);
+  assert.equal(s.fuseSyncBusy, false);
+  s.fuseDirty = false;
+  s.requestJSON = async () => { throw Error("fixture failure"); };
+  await s.syncFuse("full");
+  assert.equal(s.fuseSyncMessage, "fixture failure");
+  assert.equal(s.fuseSyncBusy, false);
+  console.log("BASELINE_UI Vue_template=compiled load_POSTs=0 full=1 incremental=1 dirty_blocked=PASS error_busy_reset=PASS");
+})().catch(e => { console.error(e); process.exitCode = 1; });

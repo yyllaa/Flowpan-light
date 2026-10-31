@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "id": "115-sign",
+  "name": "115 签到",
+  "version": "builtin-v1",
+  "min_host_version": "2026.08.25",
+  "description": "按配置账号执行签到，完成后推送积分和累计天数。",
+  "category": "115",
+  "runtime": { "kind": "builtin" },
+  "permissions": ["storage.115.sign", "schedule", "notification.send"],
+  "actions": [{ "id": "run", "label": "立即运行", "kind": "run" }]
+}

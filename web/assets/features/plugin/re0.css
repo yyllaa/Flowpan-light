@@ -1,0 +1,43 @@
+/* RE0: scoped modal layout; other plugin dialogs keep their existing styles. */
+.modal-mask > .re0-modal { width: min(760px, calc(100vw - 32px)); max-height: min(760px, calc(100dvh - 32px)); }
+.re0-modal .plugin-rule-modal-head { flex: 0 0 auto; padding: 12px 18px; gap: 12px; }
+.re0-modal .plugin-rule-modal-head strong { text-align: left; font-size: 17px; }
+.re0-modal .re0-body { min-height: 0; padding: 16px; gap: 12px; background: #f6f8fc; }
+.re0-section { min-width: 0; padding: 16px; border: 1px solid #e1e7f0; border-radius: 10px; background: #fff; }
+.re0-section-head, .re0-account-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.re0-section-head { margin-bottom: 14px; }
+.re0-section-head h3 { margin: 0; font-size: 14px; line-height: 1.5; }
+.re0-modal .re0-check { display: inline-flex; align-items: center; gap: 7px; margin: 0; font-size: 12px; white-space: nowrap; }
+.re0-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.re0-actions { display: flex; align-items: center; gap: 8px; }
+.re0-modal .button { min-width: 0; min-height: 38px; width: auto; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+.re0-status, .re0-count { font-size: 12px; color: #66758d; }
+.re0-status { padding: 5px 10px; border-radius: 20px; background: #f1f4f9; }
+.re0-status.authorized { color: #15805a; background: #eaf8f1; }
+.re0-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.re0-field { display: grid; gap: 7px; min-width: 0; }
+.re0-field > span { color: #66758d; font-size: 12px; }
+.re0-modal .input { min-width: 0; width: 100%; height: 40px; min-height: 40px; padding: 0 10px; font-size: 13px; }
+.re0-search-row { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.re0-resources { display: grid; gap: 8px; margin-top: 14px; }
+.re0-resource { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid #e1e7f0; border-radius: 8px; }
+.re0-resource-copy { display: grid; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
+.re0-resource-copy strong { font-size: 13px; }
+.re0-resource-copy span { color: #66758d; font-size: 12px; }
+.re0-resource > .button { flex: 0 0 auto; }
+.re0-account-details { max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; margin: 12px 0 0; background: #f6f8fc; border-radius: 6px; font-size: 12px; }
+.re0-confirm { display: grid; gap: 10px; padding: 12px; margin-top: 12px; background: #fff8e9; border-radius: 8px; font-size: 13px; }
+.re0-confirm .re0-actions { justify-content: flex-end; }
+.re0-modal .re0-message { margin: 0; padding: 10px 12px; border-radius: 8px; background: #edf3ff; color: #344054; font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .re0-modal .plugin-rule-modal-head { padding: 10px 12px; }
+  .re0-modal .re0-body { padding: 10px; gap: 10px; }
+  .re0-section { padding: 12px; }
+  .re0-section-head { margin-bottom: 10px; }
+  .re0-fields { grid-template-columns: 1fr; gap: 10px; }
+  .re0-search-row { grid-template-columns: 70px minmax(0, 1fr) auto; gap: 6px; }
+  .re0-modal .button { padding-inline: 10px; font-size: 12px; }
+  .re0-modal .input { font-size: 16px; }
+  .re0-search-row select { padding-inline: 6px; font-size: 13px; }
+  .re0-resource { padding: 10px; gap: 8px; }
+}

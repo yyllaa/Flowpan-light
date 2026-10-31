@@ -1,0 +1,19 @@
+import { render, staticRenderFns } from "./agreements.vue?vue&type=template&id=c593df0e&scoped=true&"
+import script from "./agreements.vue?vue&type=script&lang=js&"
+export * from "./agreements.vue?vue&type=script&lang=js&"
+
+
+/* normalize component */
+import normalizer from "!../../../../../../../node_modules/vue-loader/lib/runtime/componentNormalizer.js"
+var component = normalizer(
+  script,
+  render,
+  staticRenderFns,
+  false,
+  null,
+  "c593df0e",
+  null
+  
+)
+
+export default component.exports

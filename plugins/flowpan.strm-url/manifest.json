@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "strm-url",
+  "name": "STRM 地址检查",
+  "version": "builtin-v1",
+  "min_host_version": "2026.08.25",
+  "description": "检查 Flowpan 生成的 STRM 地址，并通过宿主能力修复旧地址。",
+  "category": "media",
+  "runtime": {
+    "kind": "builtin"
+  },
+  "permissions": [
+    "strm.inspect",
+    "strm.write"
+  ],
+  "actions": [
+    {
+      "id": "inspect",
+      "label": "检测",
+      "kind": "probe"
+    },
+    {
+      "id": "repair",
+      "label": "修复",
+      "kind": "run",
+      "danger": true
+    }
+  ]
+}

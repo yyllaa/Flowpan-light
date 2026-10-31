@@ -1,0 +1,17 @@
+.nav-icon.fntv { -webkit-mask-image: url('/assets/icons/nav-fntv.svg'); mask-image: url('/assets/icons/nav-fntv.svg'); }
+.core-config-button.fntv { border-left: 3px solid #14b8a6; }
+.core-config-button.fntv .core-config-emblem { color: #0f766e; background: #dff3ed; }
+.fntv-config-modal { width: min(560px, 100%); }
+.fntv-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 24px; padding: 0; }
+.fntv-toggle { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; width: fit-content; font-weight: 600; }
+.fntv-toggle input { width: 16px; height: 16px; min-height: 0; }
+.fntv-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fntv-field > span { font-weight: 600; font-size: 14px; }
+.fntv-field .input { width: 100%; min-width: 0; box-sizing: border-box; }
+.fntv-error { margin: 12px 0 0; color: #b45309; font-size: 13px; overflow-wrap: anywhere; }
+.fntv-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding: 14px 0 0; }
+.fntv-actions .button { width: auto; flex: 0 0 auto; min-height: 36px; padding: 7px 14px; font-size: 13px; }
+@media (max-width: 640px) {
+  .fntv-fields { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 0; }
+  .fntv-actions { padding: 14px 0 0; }
+}

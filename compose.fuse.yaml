@@ -1,0 +1,14 @@
+# Linux opt-in overlay. Configure /config/fuse.json before starting.
+# The mount is inside this container; publishing it to other containers needs
+# an explicitly shared host bind mount. The standard compose stays unchanged.
+services:
+  flowpan-core:
+    image: flowpan-light-core:fuse-v1-2026.10.25
+    environment:
+      FLOWPAN_FUSE_CONFIG: /config/fuse.json
+    devices:
+      - /dev/fuse:/dev/fuse
+    cap_add:
+      - SYS_ADMIN
+    security_opt:
+      - apparmor:unconfined

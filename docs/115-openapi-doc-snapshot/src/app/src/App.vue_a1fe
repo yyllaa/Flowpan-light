@@ -1,0 +1,4 @@
+var render = function () {var _vm=this;var _h=_vm.$createElement;var _c=_vm._self._c||_h;return (_vm.withCommonHeader)?_c('fragment',[_c('div',{staticClass:"container-frame bg-gray",attrs:{"id":"js_main"}},[_c('left-side'),_c('div',{staticClass:"container-main"},[(!_vm.isSearchPage)?_c('div',{staticClass:"main-master"},[(_vm.loaded)?_c('div',{staticClass:"wrap-hflow"},[_c('router-view'),_c('div',{staticStyle:{"display":"none","position":"absolute","z-index":"10","top":"0","left":"20px","right":"0","bottom":"0"},attrs:{"id":"js_supper_box"}})],1):(!_vm.USER_ID)?_c('fake'):_vm._e()],1):_c('div',{staticClass:"main-master"},[(_vm.loaded)?_c('div',{staticClass:"wrap-hflow"},[_c('router-view')],1):(!_vm.USER_ID)?_c('fake'):_vm._e()],1)])],1)]):(_vm.loaded)?_c('div',{staticStyle:{"height":"100%"}},[_c('router-view')],1):(!_vm.USER_ID)?_c('fake'):_vm._e()}
+var staticRenderFns = []
+
+export { render, staticRenderFns }

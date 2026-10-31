@@ -1,0 +1,11 @@
+{
+  "enabled": false,
+  "pan_path": "/媒体",
+  "mountpoint": "/mnt/cloud",
+  "chunk_bytes": 1048576,
+  "cache_bytes": 1073741824,
+  "disk_cache_bytes": 8589934592,
+  "disk_cache_disabled": false,
+  "allow_other": false,
+  "writable": false
+}

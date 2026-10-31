@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "id": "115-recycle",
+  "name": "115 回收站清理",
+  "version": "builtin-v1",
+  "min_host_version": "2026.08.25",
+  "description": "清理 115 回收站，支持多账号和定时执行。",
+  "category": "115",
+  "runtime": { "kind": "builtin" },
+  "permissions": ["storage.115.recycle.clean", "schedule", "notification.send"],
+  "actions": [{ "id": "run", "label": "立即运行", "kind": "run", "danger": true }]
+}

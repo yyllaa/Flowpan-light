@@ -1,0 +1,4 @@
+var render = function () {var _vm=this;var _h=_vm.$createElement;var _c=_vm._self._c||_h;return _vm._m(0)}
+var staticRenderFns = [function () {var _vm=this;var _h=_vm.$createElement;var _c=_vm._self._c||_h;return _c('div',{staticClass:"trans-vflow"},[_c('div',{staticClass:"announcement-developer"},[_c('div',{staticClass:"announce-wrap"},[_c('div',{staticClass:"community-expired"},[_c('div',{staticClass:"pic"},[_c('i',{staticClass:"icon-suc"})]),_c('div',{staticClass:"title"},[_vm._v("提交成功")]),_c('div',{staticClass:"info"},[_vm._v("我们将在申请提交后的7个工作日内完成审核")])])])])])}]
+
+export { render, staticRenderFns }

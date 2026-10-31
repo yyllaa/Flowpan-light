@@ -1,0 +1,3670 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Markdown Viewer</title>
+
+    <!-- 使用多个CDN源 -->
+    <!-- MiniSearch 搜索库 -->
+    <script src="https://cdn.jsdelivr.net/npm/minisearch@7.1.1/dist/umd/index.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/github-markdown-css@5.5.1/github-markdown-light.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/line-numbers/prism-line-numbers.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/toolbar/prism-toolbar.css" rel="stylesheet">
+
+    <style>
+        body {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 45px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "微软雅黑", Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+        }
+
+        .markdown-body {
+            box-sizing: border-box;
+            min-width: 200px;
+            max-width: 100%;
+            margin: 0;
+        }
+
+        /* 中文字体优化 */
+        .markdown-body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "微软雅黑", "PingFang SC", "Hiragino Sans GB", "Source Han Sans CN", "Source Han Sans SC", "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif;
+        }
+
+        /* 代码字体 */
+        .markdown-body pre, .markdown-body code {
+            font-family: "JetBrains Mono", "Source Code Pro", "SF Mono", Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        }
+
+        /* 优化代码块样式 */
+        .markdown-body pre {
+            position: relative;
+            background-color: #2d2d2d;
+            border-radius: 6px;
+            padding: 16px;
+            overflow: auto;
+            line-height: 1.45;
+            border: 1px solid #3e3e3e;
+        }
+
+        .markdown-body pre code {
+            background-color: transparent;
+            padding: 0;
+            margin: 0;
+            overflow: visible;
+            word-break: normal;
+            white-space: pre;
+            border: 0;
+            font-size: 14px;
+            line-height: inherit;
+            color: #ccc;
+        }
+
+        /* 行内代码样式 */
+        .markdown-body :not(pre) > code {
+            background-color: rgba(27, 31, 35, 0.05);
+            border-radius: 3px;
+            font-size: 85%;
+            margin: 0;
+            padding: 0.2em 0.4em;
+            color: #d73a49;
+        }
+
+        /* 代码块滚动条美化 */
+        .markdown-body pre::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        .markdown-body pre::-webkit-scrollbar-track {
+            background: #1e1e1e;
+            border-radius: 4px;
+        }
+
+        .markdown-body pre::-webkit-scrollbar-thumb {
+            background: #555;
+            border-radius: 4px;
+        }
+
+        .markdown-body pre::-webkit-scrollbar-thumb:hover {
+            background: #777;
+        }
+
+        /* 语言标签样式 */
+        .markdown-body pre[data-language]::before {
+            content: attr(data-language);
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            padding: 2px 8px;
+            font-size: 12px;
+            line-height: 1;
+            background-color: rgba(255, 255, 255, 0.1);
+            color: #999;
+            border-radius: 3px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            user-select: none;
+        }
+
+        /* Prism toolbar 样式调整 */
+        .markdown-body div.code-toolbar > .toolbar {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            opacity: 1;
+        }
+
+        .markdown-body div.code-toolbar > .toolbar > .toolbar-item > button {
+            background: #3e3e3e;
+            color: #999;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            border: 1px solid #555;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .markdown-body div.code-toolbar > .toolbar > .toolbar-item > button:hover {
+            background: #4e4e4e;
+            color: #fff;
+            border-color: #666;
+        }
+
+        /* 当有语言标签时调整 toolbar 位置 */
+        .markdown-body pre[data-language] ~ .toolbar {
+            top: 36px !important;
+        }
+
+        /* 行号样式 */
+        .markdown-body pre.line-numbers {
+            padding-left: 3.8em;
+            counter-reset: linenumber;
+        }
+
+        .markdown-body pre.line-numbers > code {
+            position: relative;
+            white-space: inherit;
+        }
+
+        .line-numbers .line-numbers-rows {
+            position: absolute;
+            pointer-events: none;
+            top: 0;
+            font-size: 100%;
+            left: -3.8em;
+            width: 3em;
+            letter-spacing: -1px;
+            border-right: 1px solid #999;
+            user-select: none;
+        }
+
+        .line-numbers-rows > span {
+            display: block;
+            counter-increment: linenumber;
+        }
+
+        .line-numbers-rows > span:before {
+            content: counter(linenumber);
+            color: #999;
+            display: block;
+            padding-right: 0.8em;
+            text-align: right;
+        }
+
+        /* Mermaid 流程图样式 */
+        .mermaid-container {
+            text-align: center;
+            margin: 16px 0;
+            padding: 16px;
+            background-color: #fff;
+            border: 1px solid #e1e4e8;
+            border-radius: 6px;
+            overflow-x: auto;
+        }
+
+        .mermaid-container svg {
+            max-width: 100%;
+            height: auto;
+        }
+
+        /* Loading 状态 */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .loading::after {
+            content: "";
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            margin-left: 10px;
+            border: 2px solid #ddd;
+            border-top-color: #333;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* 错误提示 */
+        .error {
+            color: #721c24;
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            padding: 12px 20px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+
+        .debug-info {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+            padding: 12px 20px;
+            border-radius: 4px;
+            margin: 20px 0;
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        /* 文件信息栏 */
+        .file-info {
+            max-width: 1400px;
+            background-color: #f6f8fa;
+            border: 1px solid #e1e4e8;
+            border-radius: 6px;
+            padding: 10px 16px;
+            margin-bottom: 20px;
+            margin-left: -45px;
+            margin-right: -45px;
+            margin-top: -45px;
+            padding-left: 45px;
+            padding-right: 45px;
+            font-size: 14px;
+            color: #586069;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 0;
+        }
+
+        .file-path {
+            font-family: "SF Mono", Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            font-weight: 600;
+            color: #24292e;
+        }
+
+        .view-raw {
+            color: #0366d6;
+            text-decoration: none;
+            font-size: 13px;
+        }
+
+        .view-raw:hover {
+            text-decoration: underline;
+        }
+
+        /* 左侧悬浮目录样式 */
+        .toc-sidebar {
+            position: fixed;
+            left: 300px;
+            top: 130px;
+            width: 240px;
+            max-height: calc(100vh - 150px);
+            overflow-y: auto;
+            background-color: #ffffff;
+            border: 1px solid #e1e4e8;
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), 0 0 1px rgba(0, 0, 0, 0.1);
+            z-index: 100;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-origin: top left;
+        }
+
+        /* 大屏幕下的隐藏动画 */
+        @media (min-width: 1200px) {
+            .toc-sidebar.collapsed {
+                transform: scale(0.95);
+                opacity: 0;
+                pointer-events: none;
+            }
+        }
+
+        /* 小屏幕隐藏大纲 */
+        @media (max-width: 1199px) {
+            .toc-sidebar {
+                display: none;
+            }
+        }
+
+        .toc-toggle {
+            position: absolute;
+            right: 12px;
+            top: 12px;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: #f6f8fa;
+            cursor: pointer;
+            color: #586069;
+            font-size: 14px;
+            line-height: 1;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .toc-toggle:hover {
+            color: #24292e;
+            background: #e1e4e8;
+        }
+
+        .toc-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #24292e;
+            font-size: 13px;
+            padding-right: 35px;
+        }
+
+        .toc-sidebar ul {
+            list-style: none;
+            padding-left: 0;
+            margin: 0;
+        }
+
+        .toc-sidebar ul ul {
+            padding-left: 0;
+            margin-top: 2px;
+            margin-bottom: 4px;
+            border-left: 2px solid #e1e4e8;
+            margin-left: 8px;
+        }
+
+        .toc-sidebar li {
+            margin-bottom: 2px;
+            position: relative;
+        }
+
+        .toc-sidebar ul ul li {
+            padding-left: 12px;
+        }
+
+        .toc-sidebar ul ul ul li {
+            padding-left: 20px;
+        }
+
+        .toc-sidebar ul ul ul ul li {
+            padding-left: 28px;
+        }
+
+        .toc-sidebar a {
+            color: #586069;
+            text-decoration: none;
+            display: block;
+            padding: 3px 8px;
+            font-size: 13px;
+            line-height: 1.4;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        /* 不同层级的字体大小和颜色 */
+        .toc-sidebar > ul > li > a {
+            font-weight: 600;
+            font-size: 14px;
+            color: #24292e;
+            padding: 6px 8px;
+        }
+
+        .toc-sidebar ul ul > li > a {
+            font-size: 13px;
+            color: #586069;
+            padding-left: 16px;
+        }
+
+        .toc-sidebar ul ul ul > li > a {
+            font-size: 12px;
+            color: #6a737d;
+            padding-left: 24px;
+        }
+
+        .toc-sidebar ul ul ul ul > li > a {
+            font-size: 11px;
+            color: #6a737d;
+            padding-left: 32px;
+        }
+
+        /* 添加层级指示器 */
+        .toc-sidebar ul ul > li::before {
+            content: '';
+            position: absolute;
+            left: 4px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 4px;
+            background-color: #d1d5da;
+            border-radius: 50%;
+        }
+
+        .toc-sidebar ul ul ul > li::before {
+            width: 3px;
+            height: 3px;
+            left: 12px;
+            background-color: #e1e4e8;
+        }
+
+        .toc-sidebar ul ul ul ul > li::before {
+            width: 2px;
+            height: 2px;
+            left: 20px;
+            background-color: #f6f8fa;
+        }
+
+        .toc-sidebar a:hover {
+            color: #0366d6;
+            background-color: #f6f8fa;
+        }
+
+        .toc-sidebar > ul > li > a:hover {
+            color: #0366d6;
+            background-color: #e6f3ff;
+        }
+
+        .toc-sidebar a.active {
+            color: #0366d6;
+            font-weight: 600;
+            background-color: #e6f3ff;
+            border-left: 3px solid #0366d6;
+            padding-left: 5px;
+        }
+
+        .toc-sidebar > ul > li > a.active {
+            padding-left: 5px;
+        }
+
+        .toc-sidebar ul ul > li > a.active {
+            padding-left: 13px;
+        }
+
+        .toc-sidebar ul ul ul > li > a.active {
+            padding-left: 21px;
+        }
+
+        .toc-sidebar ul ul ul ul > li > a.active {
+            padding-left: 29px;
+        }
+
+        /* 浮动大纲按钮 */
+        .toc-float-btn {
+            position: fixed;
+            left: 300px;
+            top: 80px;
+            width: 40px;
+            height: 40px;
+            background-color: #0366d6;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            cursor: pointer;
+            font-size: 18px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 101;
+            transition: all 0.3s ease;
+        }
+
+        /* 当目录树收起时，调整大纲位置 */
+        .file-tree.collapsed ~ .toc-sidebar {
+            left: 60px;
+        }
+        
+        .file-tree.collapsed ~ .toc-float-btn {
+            left: 60px;
+        }
+
+        /* 在小屏幕显示浮动按钮 */
+        @media (max-width: 1199px) {
+            .toc-float-btn {
+                display: flex;
+                left: 20px;
+            }
+            
+            .toc-sidebar {
+                left: 20px;
+            }
+        }
+
+        /* 中等屏幕下大纲收起时显示浮动按钮 */
+        @media (min-width: 1200px) and (max-width: 1599px) {
+            .toc-float-btn.show {
+                display: flex;
+            }
+        }
+
+
+        .toc-float-btn:hover {
+            background-color: #0256c7;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        /* 移动端大纲覆盖层 */
+        .toc-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 199;
+            display: none;
+        }
+
+        /* 小屏幕的响应式处理 */
+        @media (max-width: 1199px) {
+            .toc-sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                height: 100vh;
+                width: 300px;
+                max-width: 80vw;
+                max-height: 100vh;
+                border-radius: 0;
+                z-index: 200;
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+                display: block !important;
+            }
+
+            .toc-sidebar.show {
+                transform: translateX(0);
+            }
+
+            .toc-sidebar .toc-toggle {
+                right: 16px;
+                top: 16px;
+            }
+
+            body {
+                padding-left: 45px;
+            }
+
+            .file-info {
+                margin-left: -45px;
+                padding-left: 45px;
+            }
+        }
+
+        /* 内容区域基础样式 */
+        .markdown-body {
+            max-width: 1400px;
+        }
+
+        /* 中等屏幕下使用弹层显示 */
+        @media (min-width: 1200px) and (max-width: 1599px) {
+            body {
+                padding-left: 45px;
+            }
+            
+            .file-info {
+                margin-left: -45px;
+                padding-left: 45px;
+            }
+        }
+
+        /* 超宽屏幕下也使用弹层模式 */
+        @media (min-width: 1600px) {
+            body {
+                padding-left: 45px;
+            }
+            
+            .file-info {
+                margin-left: -45px;
+                padding-left: 45px;
+            }
+            
+            .toc-float-btn.show {
+                display: flex;
+            }
+        }
+
+        /* 滚动条样式 */
+        .toc-sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .toc-sidebar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .toc-sidebar::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 3px;
+        }
+
+        .toc-sidebar::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        /* 顶部主区块 Tab 快速切换栏 */
+        .section-tabs {
+            position: sticky;
+            top: 0;
+            z-index: 90;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-bottom: 20px;
+            padding: 8px 0 8px 24px;
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: saturate(180%) blur(6px);
+            -webkit-backdrop-filter: saturate(180%) blur(6px);
+            border-bottom: 1px solid #e1e4e8;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+            overflow-x: auto;
+            overflow-y: hidden;
+            white-space: nowrap;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .section-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .section-tab {
+            flex: 0 0 auto;
+            display: inline-block;
+            padding: 5px 14px;
+            font-size: 13px;
+            line-height: 1.4;
+            color: #586069;
+            text-decoration: none;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
+            max-width: 220px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .section-tab:hover {
+            color: #0366d6;
+            background-color: #f6f8fa;
+        }
+
+        .section-tab.active {
+            color: #0366d6;
+            font-weight: 600;
+            background-color: #e6f3ff;
+            border-color: #cce3ff;
+        }
+
+        /* 点击 Tab 跳转时，目标标题闪动高亮一下（用 box-shadow 做高亮药丸，不改外边距/内边距，避免布局抖动） */
+        @keyframes section-heading-flash {
+            0%   { background-color: #ffe08a; box-shadow: 0 0 0 4px #ffe08a; }
+            70%  { background-color: #ffe08a; box-shadow: 0 0 0 4px #ffe08a; }
+            100% { background-color: transparent; box-shadow: 0 0 0 4px transparent; }
+        }
+
+        .markdown-body .section-flash {
+            animation: section-heading-flash 1s ease-out;
+            border-radius: 6px;
+        }
+
+        /* 移动端浮动 ☰ 按钮更靠左，Tab 栏左侧留更宽空位以避开 */
+        @media (max-width: 1199px) {
+            .section-tabs {
+                padding-left: 52px;
+            }
+        }
+
+        /* 锚点跳转时标题不被吸顶 Tab 栏遮挡（对大纲跳转同样生效） */
+        .markdown-body h1,
+        .markdown-body h2,
+        .markdown-body h3,
+        .markdown-body h4,
+        .markdown-body h5,
+        .markdown-body h6 {
+            scroll-margin-top: 64px;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 767px) {
+            body {
+                padding: 15px;
+            }
+
+            .file-info {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+        }
+
+        /* 文件目录树样式 */
+        .file-tree {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background-color: #f6f8fa;
+            border-right: 1px solid #e1e4e8;
+            z-index: 1000;
+            transition: transform 0.3s ease;
+            overflow: hidden;
+        }
+
+        .file-tree.collapsed {
+            transform: translateX(-240px);
+        }
+
+        .tree-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background-color: #fff;
+            border-bottom: 1px solid #e1e4e8;
+            position: sticky;
+            top: 0;
+            z-index: 1001;
+        }
+
+        .tree-header h3 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 600;
+            color: #24292e;
+        }
+
+        .tree-toggle {
+            background: none;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 3px;
+            color: #586069;
+            transition: all 0.2s ease;
+        }
+
+        .tree-toggle:hover {
+            background-color: #e1e4e8;
+            color: #24292e;
+        }
+
+        .tree-content {
+            height: calc(100vh - 70px);
+            overflow-y: auto;
+            padding: 10px 0;
+        }
+
+        /* 目录树节点样式 */
+        .tree-node {
+            display: block;
+            width: 100%;
+        }
+
+        .tree-item {
+            display: flex;
+            align-items: center;
+            padding: 6px 20px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            border: none;
+            background: none;
+            text-align: left;
+            width: 100%;
+            color: #24292e;
+            font-size: 14px;
+        }
+
+        .tree-item:hover {
+            background-color: #e1e4e8;
+        }
+
+        .tree-item.active {
+            background-color: #0366d6;
+            color: #fff;
+            position: relative;
+            font-weight: 600;
+            border-left: 4px solid #fff;
+            box-shadow: 0 2px 4px rgba(3, 102, 214, 0.3);
+        }
+        
+        .tree-item.active::before {
+            content: '';
+            position: absolute;
+            left: -4px;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0.8) 100%);
+        }
+
+        .tree-item.directory {
+            font-weight: 500;
+        }
+
+        /* 移除文件的额外缩进，使其与同级目录对齐 */
+        .tree-item.file {
+            padding-left: 20px; /* 与目录项保持一致 */
+        }
+
+        .tree-icon {
+            width: 16px;
+            height: 16px;
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+
+        .tree-children {
+            display: none;
+            padding-left: 15px;
+        }
+
+        .tree-children.expanded {
+            display: block;
+        }
+
+        /* 主内容区域调整 */
+        .main-content {
+            margin-left: 280px;
+            transition: margin-left 0.3s ease;
+            min-height: 100vh;
+        }
+
+        .file-tree.collapsed + .main-content {
+            margin-left: 40px;
+        }
+
+        /* 响应式处理 */
+        @media (max-width: 1024px) {
+            .file-tree {
+                transform: translateX(-100%);
+            }
+
+            /* 移动端：收起状态也完全隐藏 */
+            .file-tree.collapsed {
+                transform: translateX(-100%);
+            }
+
+            .file-tree.show {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .file-tree.collapsed + .main-content {
+                margin-left: 0;
+            }
+
+            /* 移动端大纲位置回归原位 */
+            .toc-sidebar {
+                left: 20px !important;
+            }
+
+            .toc-float-btn {
+                left: 20px !important;
+            }
+        }
+
+        /* 文件信息栏调整 */
+        .file-info {
+            margin-left: -45px;
+            margin-right: -45px;
+            margin-top: -45px;
+            padding-left: 45px;
+            padding-right: 45px;
+        }
+
+        /* 滚动条样式 */
+        .tree-content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .tree-content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .tree-content::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+        }
+
+        .tree-content::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+        /* 搜索提示样式 */
+        .search-tip {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            max-width: 280px;
+            font-size: 14px;
+            line-height: 1.4;
+            animation: slideInRight 0.5s ease-out;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .search-tip:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .search-tip-close {
+            position: absolute;
+            top: 8px;
+            right: 10px;
+            width: 20px;
+            height: 20px;
+            border: none;
+            background: rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s ease;
+        }
+
+        .search-tip-close:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .search-tip-content {
+            padding-right: 25px;
+        }
+
+        .search-tip-title {
+            font-weight: 600;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .search-tip-desc {
+            opacity: 0.9;
+            font-size: 13px;
+        }
+
+        .search-tip-shortcut {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 12px;
+            margin-top: 6px;
+            display: inline-block;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* 搜索对话框样式 */
+        .search-dialog {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            z-index: 2000;
+            width: 600px;
+            max-width: 90vw;
+            max-height: 80vh;
+            display: none;
+            flex-direction: column;
+        }
+
+        .search-dialog.show {
+            display: flex;
+        }
+
+        .search-dialog-header {
+            padding: 20px;
+            border-bottom: 1px solid #e1e4e8;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .search-dialog-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #24292e;
+            margin: 0;
+        }
+
+        .search-dialog-close {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: #586069;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .search-dialog-close:hover {
+            background-color: #f6f8fa;
+            color: #24292e;
+        }
+
+        .search-dialog-body {
+            padding: 20px;
+            flex: 1;
+            overflow-y: auto;
+            min-height: 300px;
+        }
+
+        .search-input-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 40px 10px 12px;
+            border: 1px solid #e1e4e8;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .search-input:focus {
+            border-color: #0366d6;
+            box-shadow: 0 0 0 3px rgba(3, 102, 214, 0.1);
+        }
+
+        .search-clear {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #586069;
+            cursor: pointer;
+            padding: 4px;
+            display: none;
+            border-radius: 3px;
+        }
+
+        .search-clear:hover {
+            background-color: #f6f8fa;
+        }
+
+        .search-clear.show {
+            display: block;
+        }
+
+        .search-results {
+            min-height: 200px;
+        }
+
+        .search-loading {
+            text-align: center;
+            padding: 40px;
+            color: #586069;
+        }
+
+        .search-empty {
+            text-align: center;
+            padding: 40px;
+            color: #6a737d;
+        }
+
+        .search-result-item {
+            padding: 12px;
+            border: 1px solid #e1e4e8;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .search-result-item:hover {
+            background-color: #f6f8fa;
+            border-color: #0366d6;
+        }
+
+        .search-result-name {
+            font-weight: 500;
+            color: #0366d6;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .search-result-path {
+            font-size: 12px;
+            color: #586069;
+            font-family: "SF Mono", Monaco, Consolas, monospace;
+            margin-bottom: 4px;
+        }
+
+        .search-result-info {
+            font-size: 12px;
+            color: #6a737d;
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .search-result-highlight {
+            background-color: #fff3cd;
+            padding: 1px 3px;
+            border-radius: 2px;
+        }
+
+        .search-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1999;
+            display: none;
+        }
+
+        .search-overlay.show {
+            display: block;
+        }
+
+        .search-stats {
+            font-size: 12px;
+            color: #586069;
+            margin-bottom: 16px;
+            padding: 8px 12px;
+            background-color: #f6f8fa;
+            border-radius: 4px;
+        }
+
+        /* 移动端悬浮菜单按钮 */
+        .mobile-fab {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, #0366d6 0%, #0256c7 100%);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            box-shadow: 0 4px 12px rgba(3, 102, 214, 0.4);
+            cursor: pointer;
+            font-size: 24px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1001;
+            transition: all 0.3s ease;
+        }
+
+        .mobile-fab:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 16px rgba(3, 102, 214, 0.5);
+        }
+
+        .mobile-fab:active {
+            transform: scale(0.95);
+        }
+
+        /* 移动端菜单面板 */
+        .mobile-menu {
+            position: fixed;
+            bottom: 90px;
+            right: 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            min-width: 160px;
+            animation: slideUp 0.2s ease-out;
+        }
+
+        .mobile-menu.show {
+            display: flex;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .mobile-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 20px;
+            background: none;
+            border: none;
+            font-size: 15px;
+            color: #24292e;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            text-align: left;
+        }
+
+        .mobile-menu-item:hover {
+            background-color: #f6f8fa;
+        }
+
+        .mobile-menu-item:active {
+            background-color: #e1e4e8;
+        }
+
+        .mobile-menu-item:not(:last-child) {
+            border-bottom: 1px solid #e1e4e8;
+        }
+
+        .mobile-menu-icon {
+            font-size: 20px;
+            width: 24px;
+            text-align: center;
+        }
+
+        /* 移动端目录树遮罩 */
+        .file-tree-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            display: none;
+        }
+
+        .file-tree-overlay.show {
+            display: block;
+        }
+
+        /* 移动端显示悬浮按钮 */
+        @media (max-width: 1024px) {
+            .mobile-fab {
+                display: flex;
+            }
+
+            /* 移动端目录树样式优化 */
+            .file-tree {
+                width: 85%;
+                max-width: 320px;
+                box-shadow: 2px 0 20px rgba(0, 0, 0, 0.15);
+            }
+
+            .file-tree.show {
+                transform: translateX(0);
+            }
+
+            /* 移动端关闭按钮优化 */
+            .file-tree .tree-header {
+                padding: 12px 16px;
+            }
+
+            .file-tree .tree-toggle {
+                width: 36px;
+                height: 36px;
+                font-size: 18px;
+            }
+        }
+
+        /* 小屏幕进一步优化 */
+        @media (max-width: 480px) {
+            .mobile-fab {
+                bottom: 16px;
+                right: 16px;
+                width: 52px;
+                height: 52px;
+            }
+
+            .mobile-menu {
+                bottom: 80px;
+                right: 16px;
+                left: 16px;
+                min-width: auto;
+            }
+
+            .mobile-menu-item {
+                padding: 16px 20px;
+            }
+
+            body {
+                padding: 12px;
+            }
+
+            .file-info {
+                margin-left: -12px;
+                margin-right: -12px;
+                margin-top: -12px;
+                padding-left: 12px;
+                padding-right: 12px;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .file-path {
+                font-size: 13px;
+                word-break: break-all;
+            }
+
+            .markdown-body {
+                font-size: 15px;
+            }
+
+            .markdown-body pre {
+                font-size: 12px;
+                padding: 12px;
+            }
+        }
+
+        /* 打印优化 */
+        @media print {
+            .file-tree {
+                display: none;
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            body {
+                padding: 0;
+                max-width: 100%;
+            }
+
+            .file-info, .toc, .debug-info, .mobile-fab, .mobile-menu {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+<!-- 文件目录树 -->
+<div id="file-tree" class="file-tree">
+    <div class="tree-header">
+        <h3>项目文件</h3>
+        <div style="display: flex; gap: 8px;">
+            <button class="tree-toggle" id="search-tree" title="搜索文档" style="font-size: 14px;">🔍</button>
+            <button class="tree-toggle" id="refresh-tree" title="刷新目录树" style="font-size: 14px;">🔄</button>
+            <button class="tree-toggle" id="rebuild-index" title="重建搜索索引" style="display:none; font-size: 14px;">📑</button>
+            <button class="tree-toggle" id="tree-toggle">◀</button>
+        </div>
+    </div>
+    <div class="tree-content" id="tree-content">
+        <div class="loading">正在加载文件目录...</div>
+    </div>
+</div>
+
+<!-- 搜索对话框 -->
+<div id="search-overlay" class="search-overlay"></div>
+<div id="search-dialog" class="search-dialog">
+    <div class="search-dialog-header">
+        <h3 class="search-dialog-title">搜索接口文档</h3>
+        <button class="search-dialog-close" id="search-close">✕</button>
+    </div>
+    <div class="search-dialog-body">
+        <div class="search-input-wrapper">
+            <input type="text" class="search-input" id="search-input" placeholder="输入关键字搜索文件名、接口名称或接口地址...">
+            <button class="search-clear" id="search-clear">✕</button>
+        </div>
+        <div class="search-results" id="search-results">
+            <div class="search-empty">请输入关键字开始搜索</div>
+        </div>
+    </div>
+</div>
+
+<!-- 搜索功能提示 -->
+<div id="search-tip" class="search-tip" style="display: none;">
+    <button class="search-tip-close" id="search-tip-close">✕</button>
+    <div class="search-tip-content">
+        <div class="search-tip-title">
+            <span>🔍</span>
+            <span>发现搜索功能</span>
+        </div>
+        <div class="search-tip-desc">
+            快速搜索接口文档，支持文件名、接口名称、接口地址等关键词查找
+        </div>
+        <div class="search-tip-shortcut">快捷键：Ctrl+K 或 ⌘+K</div>
+    </div>
+</div>
+
+<!-- 移动端目录树遮罩 -->
+<div id="file-tree-overlay" class="file-tree-overlay"></div>
+
+<!-- 移动端悬浮菜单按钮 -->
+<button id="mobile-fab" class="mobile-fab" title="菜单">☰</button>
+
+<!-- 移动端菜单面板 -->
+<div id="mobile-menu" class="mobile-menu">
+    <button class="mobile-menu-item" id="mobile-menu-tree">
+        <span class="mobile-menu-icon">📁</span>
+        <span>文件目录</span>
+    </button>
+    <button class="mobile-menu-item" id="mobile-menu-search">
+        <span class="mobile-menu-icon">🔍</span>
+        <span>搜索文档</span>
+    </button>
+    <button class="mobile-menu-item" id="mobile-menu-toc">
+        <span class="mobile-menu-icon">📑</span>
+        <span>文档大纲</span>
+    </button>
+</div>
+
+<!-- 主内容区域 -->
+<div class="main-content">
+    <div id="content" class="markdown-body">
+        <div class="loading">正在加载 Markdown 文档</div>
+    </div>
+</div>
+
+<script>
+    window.AIDOC_CONFIG = {"expandAllDirectoriesByDefault":true,"navigationMode":"query","homePath":"/doc/","indexUrl":"/doc/search-index.json","treeStateStorageKey":"open-platform-file-tree-expanded","defaultDocument":"/doc/115开放平台/简介/概述.md","treeIndexUrl":"/doc/tree-index.json","documentRoot":"/doc/"};
+
+    let debugInfo = [];
+
+    const AIDOC_CONFIG = Object.assign({
+        indexUrl: '/doc/search-index.json',
+        treeIndexUrl: '',
+        documentRoot: '/doc/',
+        homePath: '/',
+        navigationMode: 'direct',
+        defaultDocument: '',
+        expandAllDirectoriesByDefault: false,
+        treeStateStorageKey: 'file-tree-expanded'
+    }, window.AIDOC_CONFIG);
+
+    function getDocumentUrl(path) {
+        if (AIDOC_CONFIG.navigationMode === 'query') {
+            return `${AIDOC_CONFIG.homePath}?file=${encodeURIComponent(path)}`;
+        }
+        return path;
+    }
+
+    function getDirectoryUrl(path) {
+        return AIDOC_CONFIG.navigationMode === 'query' ? AIDOC_CONFIG.homePath : path;
+    }
+
+    // 日志级别控制：'debug' | 'info' | 'warn' | 'error' | 'none'
+    // 可通过 URL 参数 ?logLevel=debug 或 localStorage.setItem('logLevel', 'debug') 开启详细日志
+    const LOG_LEVEL = (() => {
+        const urlParams = new URLSearchParams(window.location.search);
+        return urlParams.get('logLevel') || localStorage.getItem('logLevel') || 'warn';
+    })();
+
+    const LOG_LEVELS = { debug: 0, info: 1, warn: 2, error: 3, none: 4 };
+
+    function log(message, level = 'debug') {
+        debugInfo.push(`${new Date().toISOString()}: ${message}`);
+        if (LOG_LEVELS[level] >= LOG_LEVELS[LOG_LEVEL]) {
+            console.log(message);
+        }
+    }
+
+    function logInfo(message) { log(message, 'info'); }
+    function logWarn(message) { log(message, 'warn'); console.warn(message); }
+    function logError(message) { log(message, 'error'); console.error(message); }
+
+    function showError(message) {
+        const debugHtml = debugInfo.map(info => `<div>${info}</div>`).join('');
+        document.getElementById('content').innerHTML = `
+            <div class="error">${message}</div>
+            <div class="debug-info">
+                <strong>调试信息：</strong><br>
+                ${debugHtml}
+            </div>
+        `;
+    }
+
+    // 改进的脚本加载函数，带超时处理
+    function loadScript(src, fallbackSrc, timeout = 10000) {
+        return new Promise((resolve, reject) => {
+            log(`尝试加载: ${src}`);
+
+            const script = document.createElement('script');
+            let resolved = false;
+
+            // 超时处理
+            const timeoutId = setTimeout(() => {
+                if (!resolved) {
+                    resolved = true;
+                    log(`加载超时: ${src}`);
+                    if (fallbackSrc) {
+                        log(`尝试备用地址: ${fallbackSrc}`);
+                        loadScript(fallbackSrc, null, timeout).then(resolve).catch(reject);
+                    } else {
+                        reject(new Error(`Timeout loading ${src}`));
+                    }
+                }
+            }, timeout);
+
+            script.onload = () => {
+                if (!resolved) {
+                    resolved = true;
+                    clearTimeout(timeoutId);
+                    log(`加载成功: ${src}`);
+                    resolve();
+                }
+            };
+
+            script.onerror = () => {
+                if (!resolved) {
+                    resolved = true;
+                    clearTimeout(timeoutId);
+                    log(`加载失败: ${src}`);
+                    if (fallbackSrc) {
+                        log(`尝试备用地址: ${fallbackSrc}`);
+                        loadScript(fallbackSrc, null, timeout).then(resolve).catch(reject);
+                    } else {
+                        reject(new Error(`Failed to load ${src}`));
+                    }
+                }
+            };
+
+            script.src = src;
+            document.head.appendChild(script);
+        });
+    }
+
+    // 目录缓存管理（需要在 initFileTree 之前定义）
+    const directoryCache = {
+        data: new Map(),
+        expireTime: 5 * 60 * 1000, // 5分钟过期
+
+        get(path) {
+            const cached = this.data.get(path);
+            if (cached && Date.now() - cached.timestamp < this.expireTime) {
+                log(`使用缓存数据: ${path}`);
+                return cached.data;
+            }
+            return null;
+        },
+
+        set(path, data) {
+            this.data.set(path, {
+                data: data,
+                timestamp: Date.now()
+            });
+            log(`缓存数据: ${path}`);
+        },
+
+        clear() {
+            this.data.clear();
+            log('清除所有缓存');
+        },
+
+        remove(path) {
+            this.data.delete(path);
+            log(`删除缓存: ${path}`);
+        }
+    };
+
+    logInfo('开始加载依赖库...');
+
+    // 初始化文件目录树
+    initFileTree();
+
+    // 初始化移动端菜单
+    initMobileMenu();
+
+    // 页面加载完成后检查并构建搜索索引
+    setTimeout(() => {
+        initSearchIndex();
+        showSearchTipIfNeeded();
+    }, 1000); // 延迟1秒检查索引状态
+
+    // 使用多个CDN源
+    Promise.all([
+        loadScript(
+            'https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js',
+            'https://unpkg.com/marked@12.0.0/marked.min.js'
+        ),
+        loadScript(
+            'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js',
+            'https://unpkg.com/prismjs@1.29.0/prism.js'
+        )
+    ]).then(() => {
+        log('基础库加载完成，加载语法高亮插件...');
+
+        // 第一批：加载插件和基础语言（无依赖）
+        return Promise.all([
+            loadScript(
+                'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/toolbar/prism-toolbar.min.js',
+                'https://unpkg.com/prismjs@1.29.0/plugins/toolbar/prism-toolbar.min.js'
+            ),
+            loadScript(
+                'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js',
+                'https://unpkg.com/prismjs@1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js'
+            ),
+            // 基础语言（无依赖）
+            loadScript(
+                'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-javascript.min.js',
+                'https://unpkg.com/prismjs@1.29.0/components/prism-javascript.min.js'
+            ),
+            loadScript(
+                'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-css.min.js',
+                'https://unpkg.com/prismjs@1.29.0/components/prism-css.min.js'
+            ),
+            loadScript(
+                'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-json.min.js',
+                'https://unpkg.com/prismjs@1.29.0/components/prism-json.min.js'
+            ),
+            loadScript(
+                'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js',
+                'https://unpkg.com/prismjs@1.29.0/components/prism-python.min.js'
+            ),
+            loadScript(
+                'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-java.min.js',
+                'https://unpkg.com/prismjs@1.29.0/components/prism-java.min.js'
+            ),
+            loadScript(
+                'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-bash.min.js',
+                'https://unpkg.com/prismjs@1.29.0/components/prism-bash.min.js'
+            ),
+            loadScript(
+                'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-yaml.min.js',
+                'https://unpkg.com/prismjs@1.29.0/components/prism-yaml.min.js'
+            ),
+            loadScript(
+                'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-markdown.min.js',
+                'https://unpkg.com/prismjs@1.29.0/components/prism-markdown.min.js'
+            ),
+            loadScript(
+                'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-sql.min.js',
+                'https://unpkg.com/prismjs@1.29.0/components/prism-sql.min.js'
+            )
+        ]);
+    }).then(() => {
+        // 第二批：加载依赖 JavaScript 的语言（TypeScript, JSX）
+        return Promise.all([
+            loadScript(
+                'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-typescript.min.js',
+                'https://unpkg.com/prismjs@1.29.0/components/prism-typescript.min.js'
+            ),
+            loadScript(
+                'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-jsx.min.js',
+                'https://unpkg.com/prismjs@1.29.0/components/prism-jsx.min.js'
+            )
+        ]);
+    }).then(() => {
+        // 第三批：加载依赖 TypeScript 和 JSX 的语言（TSX）
+        return loadScript(
+            'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-tsx.min.js',
+            'https://unpkg.com/prismjs@1.29.0/components/prism-tsx.min.js'
+        );
+    }).then(() => {
+        // 加载 Mermaid 流程图库
+        return loadScript(
+            'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js',
+            'https://unpkg.com/mermaid@11/dist/mermaid.min.js'
+        ).catch(err => {
+            log('Mermaid 加载失败，流程图将以代码形式显示: ' + err.message);
+            return Promise.resolve();
+        });
+    }).catch(err => {
+        log('部分语言插件加载失败，但不影响基础功能: ' + err.message);
+        return Promise.resolve();
+    }).then(() => {
+        // 初始化 Mermaid
+        if (window.mermaid) {
+            mermaid.initialize({
+                startOnLoad: false,
+                theme: 'default',
+                securityLevel: 'loose',
+                fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif'
+            });
+            log('Mermaid 初始化完成');
+        }
+        logInfo('所有依赖加载完成');
+        initMarkdownViewer();
+    }).catch(error => {
+        logError(`依赖库加载失败: ${error.message}`);
+        showError('加载依赖库失败，请检查网络连接或尝试刷新页面');
+    });
+
+    function initMarkdownViewer(filePath = null) {
+        log('初始化Markdown查看器...');
+
+        // 获取要显示的 Markdown 文件路径
+        let mdFile;
+        if (filePath) {
+            mdFile = filePath;
+        } else {
+            // 使用统一的路径获取函数
+            mdFile = getCurrentFilePath() || AIDOC_CONFIG.defaultDocument;
+            
+            // 如果getCurrentFilePath返回null，尝试旧的方法作为备用
+            if (!mdFile) {
+                const urlParams = new URLSearchParams(window.location.search);
+                mdFile = urlParams.get('file') || window.location.pathname.replace('/viewer.html', '');
+                if (mdFile && mdFile !== '/') {
+                    // 确保路径被正确解码
+                    try {
+                        mdFile = decodeURIComponent(mdFile);
+                        if (!mdFile.startsWith('/')) {
+                            mdFile = '/' + mdFile;
+                        }
+                    } catch (e) {
+                        log(`文件路径解码失败: ${e.message}`);
+                    }
+                }
+            }
+        }
+
+        if (!mdFile || mdFile === '/') {
+            showError('未指定 Markdown 文件');
+            return;
+        }
+        
+        const fileName = mdFile.split('/').pop();
+
+        log(`准备加载文件: ${mdFile}`);
+
+        // 获取上级目录路径
+        const parentDir = mdFile.substring(0, mdFile.lastIndexOf('/')) || '/';
+        
+        // 创建文件信息栏
+        const existingFileInfo = document.querySelector('.file-info');
+        if (existingFileInfo) {
+            existingFileInfo.remove();
+        }
+        
+        const fileInfo = document.createElement('div');
+        fileInfo.className = 'file-info';
+        fileInfo.innerHTML = `
+            <span class="file-path">${fileName}</span>
+            <div>
+                <a href="${getDirectoryUrl(parentDir)}" class="view-raw" style="margin-right: 16px;">返回上级目录</a>
+                <a href="${mdFile}?raw=true" class="view-raw" target="_blank">查看原始文件</a>
+            </div>
+        `;
+        document.title = fileName;
+        
+        // 插入到主内容区域的开头
+        const mainContent = document.querySelector('.main-content');
+        const contentDiv = document.getElementById('content');
+        mainContent.insertBefore(fileInfo, contentDiv);
+
+        // 添加 ?raw=true 参数
+        const fetchUrl = mdFile + '?raw=true';
+        log(`发起fetch请求: ${fetchUrl}`);
+
+        // 加载并渲染 Markdown 文件
+        fetch(fetchUrl)
+            .then(response => {
+                log(`收到响应: ${response.status} ${response.statusText}`);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                return response.text();
+            })
+            .then(text => {
+                log(`文件内容长度: ${text.length} 字符`);
+
+                if (!window.marked) {
+                    throw new Error('marked 库未加载');
+                }
+
+                // 配置 marked 以更好地处理代码块
+                marked.setOptions({
+                    breaks: true,
+                    gfm: true,
+                    highlight: function(code, lang) {
+                        // 如果Prism可用，使用它进行语法高亮
+                        if (window.Prism && lang && Prism.languages[lang]) {
+                            try {
+                                return Prism.highlight(code, Prism.languages[lang], lang);
+                            } catch (e) {
+                                console.error('Prism highlight error:', e);
+                            }
+                        }
+                        return code;
+                    }
+                });
+
+                const html = marked.parse(text);
+
+                log('Markdown解析完成，更新页面内容...');
+
+                // 更新内容
+                document.getElementById('content').innerHTML = html;
+                resolveDocumentResources(mdFile);
+
+                // 后处理：添加语言标签
+                document.querySelectorAll('pre code').forEach((block) => {
+                    const pre = block.parentNode;
+                    
+                    // 检测语言
+                    let lang = '';
+                    const classNames = block.className.split(' ');
+                    classNames.forEach(className => {
+                        if (className.startsWith('language-')) {
+                            lang = className.replace('language-', '');
+                        }
+                    });
+                    
+                    if (lang) {
+                        pre.setAttribute('data-language', lang);
+                    }
+                });
+
+                // 如果有 Prism，对未高亮的代码应用高亮
+                if (window.Prism) {
+                    log('应用代码语法高亮...');
+                    Prism.highlightAllUnder(document.getElementById('content'));
+                }
+
+                // 渲染 Mermaid 流程图
+                if (window.mermaid) {
+                    renderMermaidDiagrams();
+                }
+
+                // 生成文档大纲与顶部主区块 Tab 栏
+                setTimeout(() => {
+                    generateTOC();
+                    buildSectionTabs();
+                }, 100);
+
+                log('页面渲染完成');
+                
+                // 页面渲染完成后，确保目录树中的当前文件被正确高亮
+                setTimeout(() => {
+                    ensureCurrentFileHighlighted();
+                }, 300);
+            })
+            .catch(error => {
+                logError(`处理失败: ${error.message}`);
+                showError(`处理文件失败: ${error.message}`);
+            });
+    }
+
+    function resolveDocumentResources(mdFile) {
+        const content = document.getElementById('content');
+        const documentUrl = new URL(mdFile, window.location.origin);
+
+        content.querySelectorAll('img[src]').forEach((image) => {
+            const source = image.getAttribute('src');
+            if (!source || source.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(source)) {
+                return;
+            }
+            image.setAttribute('src', new URL(source, documentUrl).pathname);
+        });
+
+        content.querySelectorAll('a[href]').forEach((link) => {
+            const href = link.getAttribute('href');
+            if (!href || href.startsWith('#') || href.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(href)) {
+                return;
+            }
+
+            const target = new URL(href, documentUrl);
+            if (target.pathname.endsWith('.md')) {
+                let documentPath = target.pathname;
+                try {
+                    documentPath = decodeURIComponent(documentPath);
+                } catch (error) {
+                    log(`文档链接解码失败: ${error.message}`);
+                }
+                link.setAttribute('href', getDocumentUrl(documentPath) + target.hash);
+                return;
+            }
+            link.setAttribute('href', target.pathname + target.search + target.hash);
+        });
+    }
+
+    // 渲染 Mermaid 流程图
+    function renderMermaidDiagrams() {
+        const contentEl = document.getElementById('content');
+        const mermaidBlocks = contentEl.querySelectorAll('pre > code.language-mermaid');
+        if (mermaidBlocks.length === 0) return;
+
+        log(`发现 ${mermaidBlocks.length} 个 Mermaid 图表，开始渲染...`);
+        let renderCount = 0;
+
+        mermaidBlocks.forEach((codeBlock, index) => {
+            const pre = codeBlock.parentNode;
+            const graphDefinition = codeBlock.textContent;
+            const container = document.createElement('div');
+            container.className = 'mermaid-container';
+            const mermaidDiv = document.createElement('div');
+            mermaidDiv.className = 'mermaid';
+            const id = 'mermaid-diagram-' + index;
+
+            mermaid.render(id, graphDefinition).then(({ svg }) => {
+                mermaidDiv.innerHTML = svg;
+                container.appendChild(mermaidDiv);
+                pre.parentNode.replaceChild(container, pre);
+                renderCount++;
+                log(`Mermaid 图表 ${renderCount}/${mermaidBlocks.length} 渲染完成`);
+            }).catch(err => {
+                console.error('Mermaid 渲染失败:', err);
+                // 渲染失败时保留原始代码块
+                log(`Mermaid 图表 ${index + 1} 渲染失败: ${err.message}`);
+            });
+        });
+    }
+
+    // 顶部主区块 Tab 快速切换栏的滚动监听器（重渲染时复用/清理）
+    let sectionTabsScrollHandler = null;
+
+    // 让目标标题闪动高亮一下（点击 Tab 跳转时的视觉反馈）
+    function flashHeading(el) {
+        if (!el) return;
+        el.classList.remove('section-flash');
+        void el.offsetWidth; // 强制重排，确保连续点击也能重新触发动画
+        el.classList.add('section-flash');
+        el.addEventListener('animationend', () => el.classList.remove('section-flash'), { once: true });
+    }
+
+    // 可控时长的平滑滚动（按距离自适应，最长 600ms，大跨度也不拖沓），结束后回调
+    function smoothScrollTo(targetY, done) {
+        const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const endY = Math.max(0, Math.min(targetY, maxY));
+        const startY = window.scrollY;
+        const dist = endY - startY;
+        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduceMotion || Math.abs(dist) < 2) {
+            window.scrollTo(0, endY);
+            if (done) done();
+            return;
+        }
+        const duration = Math.min(600, Math.max(250, Math.abs(dist) * 0.5));
+        const start = performance.now();
+        function step(now) {
+            const t = Math.min(1, (now - start) / duration);
+            const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // easeInOutQuad
+            window.scrollTo(0, startY + dist * ease);
+            if (t < 1) {
+                requestAnimationFrame(step);
+            } else if (done) {
+                done();
+            }
+        }
+        requestAnimationFrame(step);
+    }
+
+    // 生成顶部主区块 Tab 快速切换栏（与文档大纲互补，各自独立）
+    function buildSectionTabs() {
+        const content = document.getElementById('content');
+        const mainContent = document.querySelector('.main-content');
+        if (!content || !mainContent) return;
+
+        // 清理旧的 Tab 栏与滚动监听（重渲染时）
+        const existing = document.querySelector('.section-tabs');
+        if (existing) existing.remove();
+        if (sectionTabsScrollHandler) {
+            window.removeEventListener('scroll', sectionTabsScrollHandler);
+            sectionTabsScrollHandler = null;
+        }
+
+        const headings = Array.from(content.querySelectorAll('h1, h2, h3, h4, h5, h6'));
+        if (headings.length === 0) return;
+
+        // 自动识别主区块层级：取“最浅的、且出现 ≥2 次”的标题层级
+        // （可跳过唯一的文档标题，如接口文档里只有 1 个的 h2）
+        const levelCount = {};
+        headings.forEach(h => {
+            const lv = parseInt(h.tagName.substring(1));
+            levelCount[lv] = (levelCount[lv] || 0) + 1;
+        });
+        let tabLevel = null;
+        for (let lv = 1; lv <= 6; lv++) {
+            if (levelCount[lv] >= 2) { tabLevel = lv; break; }
+        }
+        if (tabLevel === null) return; // 不足 2 个主区块，不显示 Tab 栏
+
+        const sectionHeadings = headings.filter(h => parseInt(h.tagName.substring(1)) === tabLevel);
+        if (sectionHeadings.length < 2) return;
+
+        // 确保标题都有 id（与 generateTOC 同方案；通常已由其赋值）
+        headings.forEach((h, i) => { if (!h.id) h.id = 'heading-' + i; });
+
+        const SCROLL_OFFSET = 64; // 与 CSS scroll-margin-top 保持一致
+
+        // 构建 Tab 栏
+        const tabsBar = document.createElement('nav');
+        tabsBar.className = 'section-tabs';
+        tabsBar.setAttribute('aria-label', '文档主区块导航');
+
+        const tabEls = sectionHeadings.map(h => {
+            const tab = document.createElement('a');
+            tab.className = 'section-tab';
+            tab.href = '#' + h.id;
+            tab.textContent = h.textContent;
+            tab.title = h.textContent;
+            tab.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation(); // 阻止已存在的全局 #锚点处理器对 Tab 再做一次平滑滚动
+                setActive(tab);
+                const target = document.getElementById(h.id);
+                if (!target) return;
+                const targetY = target.getBoundingClientRect().top + window.scrollY - SCROLL_OFFSET;
+                // 滚动到位后再闪动，确保大跨度跳转也能看到特效
+                smoothScrollTo(targetY, () => flashHeading(target));
+            });
+            tabsBar.appendChild(tab);
+            return tab;
+        });
+
+        // 插入到 file-info 之后、#content 之前
+        mainContent.insertBefore(tabsBar, content);
+
+        // 把激活 Tab 横向滚入可视区（仅控制 Tab 栏自身 scrollLeft，不影响页面纵向滚动）
+        function scrollTabIntoView(tab) {
+            const left = tab.offsetLeft;
+            const right = left + tab.offsetWidth;
+            const viewLeft = tabsBar.scrollLeft;
+            const viewRight = viewLeft + tabsBar.clientWidth;
+            if (left < viewLeft) {
+                tabsBar.scrollTo({ left: Math.max(0, left - 16), behavior: 'smooth' });
+            } else if (right > viewRight) {
+                tabsBar.scrollTo({ left: right - tabsBar.clientWidth + 16, behavior: 'smooth' });
+            }
+        }
+
+        function setActive(tab) {
+            tabEls.forEach(t => t.classList.remove('active'));
+            if (tab) {
+                tab.classList.add('active');
+                scrollTabIntoView(tab);
+            }
+        }
+
+        // scroll-spy：根据滚动位置高亮当前主区块（独立于大纲的 scroll-spy）
+        let ticking = false;
+        function updateActiveTab() {
+            let activeIdx = 0;
+            for (let i = 0; i < sectionHeadings.length; i++) {
+                if (sectionHeadings[i].getBoundingClientRect().top <= SCROLL_OFFSET + 8) {
+                    activeIdx = i;
+                } else {
+                    break;
+                }
+            }
+            setActive(tabEls[activeIdx]);
+            ticking = false;
+        }
+
+        sectionTabsScrollHandler = function() {
+            if (!ticking) {
+                window.requestAnimationFrame(updateActiveTab);
+                ticking = true;
+            }
+        };
+        window.addEventListener('scroll', sectionTabsScrollHandler, { passive: true });
+
+        // 初始化激活状态
+        updateActiveTab();
+    }
+
+    // 生成文档大纲
+    function generateTOC() {
+        const content = document.getElementById('content');
+        const headings = content.querySelectorAll('h1, h2, h3, h4, h5, h6');
+        
+        // 清理之前的大纲元素
+        const existingTOC = document.querySelector('.toc-sidebar');
+        const existingFloatBtn = document.querySelector('.toc-float-btn');
+        const existingOverlay = document.querySelector('.toc-overlay');
+        
+        if (existingTOC) existingTOC.remove();
+        if (existingFloatBtn) existingFloatBtn.remove();
+        if (existingOverlay) existingOverlay.remove();
+        
+        if (headings.length === 0) {
+            return;
+        }
+
+        // 创建大纲容器
+        const tocSidebar = document.createElement('div');
+        tocSidebar.className = 'toc-sidebar';
+        
+        // 创建折叠按钮
+        const toggleBtn = document.createElement('button');
+        toggleBtn.className = 'toc-toggle';
+        toggleBtn.innerHTML = window.innerWidth < 1200 ? '✕' : '✕';
+        toggleBtn.onclick = function() {
+            if (window.innerWidth < 1200) {
+                // 移动端点击关闭大纲
+                closeMobileTOC();
+            } else {
+                // 桌面端关闭弹层
+                closeTOC();
+            }
+        };
+        
+        // 关闭大纲弹层
+        function closeTOC() {
+            tocSidebar.classList.add('collapsed');
+            floatBtn.classList.add('show');
+        }
+        
+        // 显示大纲弹层
+        function showTOC() {
+            tocSidebar.classList.remove('collapsed');
+            floatBtn.classList.remove('show');
+        }
+        
+        // 监听窗口大小变化
+        let lastWidth = window.innerWidth;
+        window.addEventListener('resize', function() {
+            const currentWidth = window.innerWidth;
+            
+            // 从小屏幕切换到大屏幕
+            if (lastWidth < 1200 && currentWidth >= 1200) {
+                tocSidebar.classList.remove('show');
+                overlay.style.display = 'none';
+                document.body.style.overflow = '';
+                // 大屏幕默认关闭大纲，显示浮动按钮
+                closeTOC();
+            }
+            // 从大屏幕切换到小屏幕
+            else if (lastWidth >= 1200 && currentWidth < 1200) {
+                tocSidebar.classList.remove('collapsed');
+                floatBtn.classList.remove('show');
+            }
+            
+            lastWidth = currentWidth;
+        });
+        
+        // 创建浮动按钮（移动端使用）
+        const floatBtn = document.createElement('button');
+        floatBtn.className = 'toc-float-btn';
+        floatBtn.innerHTML = '☰';
+        floatBtn.title = '显示文档大纲';
+        floatBtn.onclick = function() {
+            if (window.innerWidth < 1200) {
+                openMobileTOC();
+            } else {
+                showTOC();
+            }
+        };
+        
+        // 创建覆盖层（移动端使用）
+        const overlay = document.createElement('div');
+        overlay.className = 'toc-overlay';
+        overlay.onclick = function() {
+            closeMobileTOC();
+        };
+        
+        // 打开移动端大纲
+        function openMobileTOC() {
+            tocSidebar.classList.add('show');
+            overlay.style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+        
+        // 关闭移动端大纲
+        function closeMobileTOC() {
+            tocSidebar.classList.remove('show');
+            overlay.style.display = 'none';
+            document.body.style.overflow = '';
+        }
+        
+        // 创建大纲内容容器
+        const tocContent = document.createElement('div');
+        tocContent.className = 'toc-content';
+        
+        const tocTitle = document.createElement('div');
+        tocTitle.className = 'toc-title';
+        tocTitle.textContent = '文档大纲';
+        
+        const tocList = document.createElement('ul');
+        let currentLevel = 0;
+        let currentList = tocList;
+        const listStack = [tocList];
+        
+        headings.forEach((heading, index) => {
+            // 确保标题有ID
+            if (!heading.id) {
+                heading.id = 'heading-' + index;
+            }
+            
+            const level = parseInt(heading.tagName.substring(1));
+            const li = document.createElement('li');
+            const a = document.createElement('a');
+            a.href = '#' + heading.id;
+            a.textContent = heading.textContent;
+            a.title = heading.textContent;
+            
+            // 处理层级
+            if (level > currentLevel) {
+                // 深入一级
+                const newList = document.createElement('ul');
+                if (currentList.lastElementChild) {
+                    currentList.lastElementChild.appendChild(newList);
+                } else {
+                    currentList.appendChild(newList);
+                }
+                listStack.push(newList);
+                currentList = newList;
+            } else if (level < currentLevel) {
+                // 返回上级
+                const levelDiff = currentLevel - level;
+                for (let i = 0; i < levelDiff && listStack.length > 1; i++) {
+                    listStack.pop();
+                }
+                currentList = listStack[listStack.length - 1];
+            }
+            
+            currentLevel = level;
+            li.appendChild(a);
+            currentList.appendChild(li);
+        });
+        
+        tocContent.appendChild(tocTitle);
+        tocContent.appendChild(tocList);
+        tocSidebar.appendChild(toggleBtn);
+        tocSidebar.appendChild(tocContent);
+        
+        document.body.appendChild(tocSidebar);
+        document.body.appendChild(floatBtn);
+        document.body.appendChild(overlay);
+        
+        // 初始化状态
+        if (window.innerWidth >= 1200) {
+            // 大屏幕默认关闭大纲，显示浮动按钮
+            closeTOC();
+        }
+        
+        // 移动端点击链接后自动关闭大纲
+        tocList.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth < 1200) {
+                    setTimeout(closeMobileTOC, 100);
+                }
+            });
+        });
+        
+        // 添加点击外部区域自动收起大纲
+        document.addEventListener('click', function(e) {
+            // 如果点击的不是大纲区域、浮动按钮，且大纲是展开状态
+            if (!tocSidebar.contains(e.target) && 
+                !floatBtn.contains(e.target) && 
+                !tocSidebar.classList.contains('collapsed') &&
+                window.innerWidth >= 1200) {
+                // 大屏幕下自动收起大纲
+                closeTOC();
+            }
+        });
+        
+        // 添加滚动监听，高亮当前章节
+        let ticking = false;
+        function updateActiveLink() {
+            const scrollPosition = window.scrollY + 100;
+            let activeHeading = null;
+            
+            headings.forEach(heading => {
+                if (heading.offsetTop <= scrollPosition) {
+                    activeHeading = heading;
+                }
+            });
+            
+            // 更新激活状态
+            tocList.querySelectorAll('a').forEach(link => {
+                link.classList.remove('active');
+                if (activeHeading && link.getAttribute('href') === '#' + activeHeading.id) {
+                    link.classList.add('active');
+                }
+            });
+            
+            ticking = false;
+        }
+        
+        window.addEventListener('scroll', function() {
+            if (!ticking) {
+                window.requestAnimationFrame(updateActiveLink);
+                ticking = true;
+            }
+        });
+        
+        // 初始化激活状态
+        updateActiveLink();
+    }
+
+    // ==================== 预构建搜索索引管理 ====================
+    // 使用 MiniSearch 加载服务端预构建的索引文件
+
+    const searchManager = {
+        miniSearch: null,          // MiniSearch 实例
+        documents: null,           // 原始文档数据
+        indexVersion: null,        // 索引版本
+        loading: false,            // 是否正在加载
+        loaded: false,             // 是否已加载完成
+        error: null,               // 加载错误信息
+
+        // 索引文件路径
+        INDEX_URL: AIDOC_CONFIG.indexUrl,
+
+        // 初始化 MiniSearch
+        initMiniSearch() {
+            this.miniSearch = new MiniSearch({
+                fields: ['apiName', 'fileName', 'apiPath', 'fullApiUrl', 'description', 'dirPath'],
+                storeFields: ['id', 'path', 'fileName', 'dirPath', 'apiName', 'apiPath', 'fullApiUrl', 'apiMethod', 'description', 'maintainer', 'updateTime'],
+                searchOptions: {
+                    boost: { apiName: 3, fileName: 2, apiPath: 1.5, fullApiUrl: 1.5, description: 1 },
+                    fuzzy: 0.2,
+                    prefix: true
+                },
+                // 中文分词处理
+                tokenize: (text) => {
+                    // 简单的中文分词：按字符分割 + 保留完整词
+                    const tokens = [];
+                    if (!text) return tokens;
+
+                    // 添加原始文本（小写）
+                    tokens.push(text.toLowerCase());
+
+                    // 按空格和标点分词
+                    const words = text.toLowerCase().split(/[\s\-_\/\.]+/);
+                    tokens.push(...words.filter(w => w.length > 0));
+
+                    // 对中文进行单字分词
+                    const chineseChars = text.match(/[\u4e00-\u9fa5]/g);
+                    if (chineseChars) {
+                        tokens.push(...chineseChars);
+                    }
+
+                    // 提取连续的中文词（2-4字）
+                    const chineseWords = text.match(/[\u4e00-\u9fa5]{2,4}/g);
+                    if (chineseWords) {
+                        tokens.push(...chineseWords.map(w => w.toLowerCase()));
+                    }
+
+                    return [...new Set(tokens)];
+                }
+            });
+            log('MiniSearch 实例已初始化');
+        },
+
+        // 加载预构建索引
+        async loadIndex() {
+            if (this.loading) {
+                log('索引正在加载中，跳过重复请求');
+                return;
+            }
+
+            if (this.loaded && this.miniSearch) {
+                log('索引已加载，无需重复加载');
+                return;
+            }
+
+            this.loading = true;
+            this.error = null;
+
+            try {
+                log(`开始加载预构建索引: ${this.INDEX_URL}`);
+                const startTime = Date.now();
+
+                const response = await fetch(this.INDEX_URL);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const indexData = await response.json();
+                const fetchTime = Date.now() - startTime;
+                logInfo(`搜索索引加载完成 (${this.documents?.length || indexData.documents?.length || 0}个文档, ${fetchTime}ms)`);
+
+                // 初始化 MiniSearch
+                this.initMiniSearch();
+
+                // 添加文档到索引
+                const indexStartTime = Date.now();
+                this.documents = indexData.documents;
+                this.indexVersion = indexData.version;
+
+                this.miniSearch.addAll(this.documents);
+
+                const indexTime = Date.now() - indexStartTime;
+                log(`文档索引完成，共 ${this.documents.length} 个文档，耗时 ${indexTime}ms`);
+                // 总加载时间日志已在上面合并输出
+
+                this.loaded = true;
+                this.loading = false;
+
+                return true;
+
+            } catch (error) {
+                logWarn(`加载索引失败: ${error.message}`);
+                this.error = error.message;
+                this.loading = false;
+                return false;
+            }
+        },
+
+        // 执行搜索
+        search(query) {
+            if (!this.miniSearch || !this.loaded) {
+                return [];
+            }
+
+            try {
+                // 使用 MiniSearch 搜索
+                const results = this.miniSearch.search(query, {
+                    boost: { apiName: 3, fileName: 2, apiPath: 1.5, fullApiUrl: 1.5 },
+                    fuzzy: 0.2,
+                    prefix: true,
+                    combineWith: 'OR'
+                });
+
+                // 转换结果格式
+                return results.map(result => ({
+                    ...result,
+                    score: result.score,
+                    matches: result.terms || []
+                }));
+
+            } catch (error) {
+                logWarn(`搜索出错: ${error.message}`);
+                return [];
+            }
+        },
+
+        // 获取加载状态
+        getStatus() {
+            return {
+                loading: this.loading,
+                loaded: this.loaded,
+                error: this.error,
+                documentCount: this.documents ? this.documents.length : 0,
+                version: this.indexVersion
+            };
+        }
+    };
+
+    // 移动端菜单功能
+    function initMobileMenu() {
+        const mobileFab = document.getElementById('mobile-fab');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const fileTreeOverlay = document.getElementById('file-tree-overlay');
+        const fileTree = document.getElementById('file-tree');
+
+        let menuOpen = false;
+
+        // 切换菜单显示
+        function toggleMenu() {
+            menuOpen = !menuOpen;
+            if (menuOpen) {
+                mobileMenu.classList.add('show');
+                mobileFab.innerHTML = '✕';
+            } else {
+                mobileMenu.classList.remove('show');
+                mobileFab.innerHTML = '☰';
+            }
+        }
+
+        // 关闭菜单
+        function closeMenu() {
+            menuOpen = false;
+            mobileMenu.classList.remove('show');
+            mobileFab.innerHTML = '☰';
+        }
+
+        // 打开目录树（移动端）
+        function openMobileFileTree() {
+            fileTree.classList.add('show');
+            fileTreeOverlay.classList.add('show');
+            document.body.style.overflow = 'hidden';
+            closeMenu();
+        }
+
+        // 关闭目录树（移动端）
+        function closeMobileFileTree() {
+            fileTree.classList.remove('show');
+            fileTreeOverlay.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        // 悬浮按钮点击
+        mobileFab.addEventListener('click', toggleMenu);
+
+        // 点击页面其他地方关闭菜单
+        document.addEventListener('click', function(e) {
+            if (menuOpen && !mobileMenu.contains(e.target) && !mobileFab.contains(e.target)) {
+                closeMenu();
+            }
+        });
+
+        // 目录树遮罩点击
+        fileTreeOverlay.addEventListener('click', closeMobileFileTree);
+
+        // 菜单项点击事件
+        document.getElementById('mobile-menu-tree').addEventListener('click', openMobileFileTree);
+
+        document.getElementById('mobile-menu-search').addEventListener('click', function() {
+            closeMenu();
+            openSearchDialog();
+        });
+
+        document.getElementById('mobile-menu-toc').addEventListener('click', function() {
+            closeMenu();
+            // 打开文档大纲
+            const tocSidebar = document.querySelector('.toc-sidebar');
+            const tocOverlay = document.querySelector('.toc-overlay');
+            if (tocSidebar) {
+                tocSidebar.classList.add('show');
+                if (tocOverlay) {
+                    tocOverlay.style.display = 'block';
+                }
+                document.body.style.overflow = 'hidden';
+            }
+        });
+
+        // 目录树内部的关闭按钮（移动端）
+        // 修改原有的 tree-toggle 按钮行为
+        const originalTreeToggle = document.getElementById('tree-toggle');
+        if (originalTreeToggle) {
+            originalTreeToggle.addEventListener('click', function(e) {
+                // 在移动端，点击关闭按钮应该完全关闭目录树
+                if (window.innerWidth <= 1024) {
+                    e.stopPropagation();
+                    closeMobileFileTree();
+                }
+            });
+        }
+
+        // 监听窗口大小变化
+        window.addEventListener('resize', function() {
+            if (window.innerWidth > 1024) {
+                // 大屏幕时隐藏移动端元素
+                closeMobileFileTree();
+                closeMenu();
+            }
+        });
+
+        log('移动端菜单初始化完成');  // debug级别
+    }
+
+    // 文件目录树功能
+    function initFileTree() {
+        const fileTree = document.getElementById('file-tree');
+        const treeToggle = document.getElementById('tree-toggle');
+        const searchTree = document.getElementById('search-tree');
+        const refreshTree = document.getElementById('refresh-tree');
+        const rebuildIndex = document.getElementById('rebuild-index');
+        const treeContent = document.getElementById('tree-content');
+        
+        // 目录树折叠/展开
+        treeToggle.addEventListener('click', function() {
+            fileTree.classList.toggle('collapsed');
+            const isCollapsed = fileTree.classList.contains('collapsed');
+            treeToggle.textContent = isCollapsed ? '▶' : '◀';
+            
+            // 保存折叠状态
+            localStorage.setItem('file-tree-collapsed', isCollapsed);
+        });
+        
+        // 搜索按钮
+        searchTree.addEventListener('click', function() {
+            openSearchDialog();
+        });
+        
+        // 刷新目录树
+        refreshTree.addEventListener('click', function() {
+            directoryCache.clear();
+            treeContent.innerHTML = '<div class="loading">正在刷新文件目录...</div>';
+            loadFileTree();
+        });
+
+        // 重建搜索索引按钮（已改用预构建索引，此按钮功能保留用于强制重新加载）
+        rebuildIndex.addEventListener('click', function() {
+            log('用户手动触发搜索索引重新加载');
+            // 重置 searchManager 状态以强制重新加载
+            searchManager.loaded = false;
+            searchManager.miniSearch = null;
+            searchManager.loadIndex();
+        });
+        
+        // 恢复折叠状态
+        const savedCollapsed = localStorage.getItem('file-tree-collapsed');
+        if (savedCollapsed === 'true') {
+            fileTree.classList.add('collapsed');
+            treeToggle.textContent = '▶';
+        } else if (window.innerWidth <= 1024) {
+            // 响应式处理：小屏幕上的显示/隐藏
+            fileTree.classList.add('collapsed');
+            treeToggle.textContent = '▶';
+        }
+        
+        // 加载文件目录结构
+        loadFileTree();
+        
+        // 初始化搜索功能
+        initSearch();
+    }
+    
+    // 加载文件目录结构
+    async function loadFileTree() {
+        const treeContent = document.getElementById('tree-content');
+        const rootPath = AIDOC_CONFIG.documentRoot;
+        
+        try {
+            // 先检查缓存
+            let structure = directoryCache.get(rootPath);
+            
+            if (!structure && AIDOC_CONFIG.treeIndexUrl) {
+                const response = await fetch(AIDOC_CONFIG.treeIndexUrl);
+                if (!response.ok) {
+                    throw new Error(`目录索引加载失败: HTTP ${response.status}`);
+                }
+                structure = await response.json();
+                directoryCache.set(rootPath, structure);
+            }
+
+            if (!structure) {
+                // 缓存未命中，尝试从服务器获取
+                log('缓存未命中，从服务器获取目录结构');
+                log(`请求URL: ${rootPath}`);
+                
+                try {
+                    const response = await fetch(rootPath);
+                    log(`响应状态: ${response.status} ${response.statusText}`);
+                    
+                    if (response.ok) {
+                        const html = await response.text();
+                        log(`响应内容长度: ${html.length} 字符`);
+                        
+                        // 检查是否是nginx autoindex页面
+                        if (html.includes('<title>Index of') || html.includes('nginx')) {
+                            log(`检测到nginx autoindex页面`);
+                            structure = parseDirectoryListing(html, rootPath);
+                        } else {
+                            log(`响应不是autoindex页面，使用静态目录结构`);
+                            structure = getStaticDirectoryStructure();
+                        }
+                        
+                        log(`解析结果: ${JSON.stringify(structure, null, 2)}`);
+                        directoryCache.set(rootPath, structure);
+                    } else {
+                        log(`HTTP请求失败: ${response.status}, 使用静态目录结构`);
+                        structure = getStaticDirectoryStructure();
+                        directoryCache.set(rootPath, structure);
+                    }
+                } catch (fetchError) {
+                    log(`Fetch请求异常: ${fetchError.message}, 使用静态目录结构`);
+                    structure = getStaticDirectoryStructure();
+                    directoryCache.set(rootPath, structure);
+                }
+            } else {
+                log('使用缓存数据加载目录结构');
+            }
+            
+            renderFileTree(structure, treeContent);
+        } catch (error) {
+            logError('加载文件目录失败: ' + error.message);
+            logError('错误详情: ' + error.stack);
+            
+            // 最后的备用方案
+            try {
+                const fallbackStructure = getStaticDirectoryStructure();
+                renderFileTree(fallbackStructure, treeContent);
+                log('使用静态备用目录结构');
+            } catch (fallbackError) {
+                treeContent.innerHTML = `
+                    <div class="error">
+                        <div style="color: #d73a49; padding: 16px; text-align: center;">
+                            <div style="font-weight: bold; margin-bottom: 8px;">目录加载失败</div>
+                            <div style="font-size: 12px; opacity: 0.8;">${error.message}</div>
+                            <button onclick="loadFileTree()" style="margin-top: 12px; padding: 6px 12px; background: #0366d6; color: white; border: none; border-radius: 4px; cursor: pointer;">重试</button>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+    }
+    
+    // 获取静态目录结构（备用方案）
+    function getStaticDirectoryStructure() {
+        return {
+            name: 'doc',
+            type: 'directory',
+            children: [
+                {
+                    name: '115生活',
+                    type: 'directory',
+                    path: '/doc/115生活/'
+                },
+                {
+                    name: '115管理',
+                    type: 'directory', 
+                    path: '/doc/115管理/'
+                },
+                {
+                    name: '后台',
+                    type: 'directory',
+                    path: '/doc/115科技后台/'
+                },
+                {
+                    name: '产品模块规范文档.md',
+                    type: 'file',
+                    path: '/doc/产品模块规范文档.md'
+                }
+            ]
+        };
+    }
+    
+    // 解析nginx autoindex生成的HTML目录列表
+    function parseDirectoryListing(html, basePath) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        const links = doc.querySelectorAll('a[href]');
+        
+        const children = [];
+        
+        links.forEach(link => {
+            const href = link.getAttribute('href');
+            let name = link.textContent.trim();
+            
+            // 跳过父目录链接和空链接
+            if (href === '../' || !href || !name) {
+                return;
+            }
+            
+            // 判断是目录还是文件
+            const isDirectory = href.endsWith('/');
+            
+            // 构建完整路径，确保路径格式正确
+            let fullPath;
+            if (isDirectory) {
+                fullPath = basePath + decodeURIComponent(href);
+                name = decodeURIComponent(name);
+                // 移除目录名末尾的/
+                if (name.endsWith('/')) {
+                    name = name.slice(0, -1);
+                }
+            } else {
+                fullPath = basePath + decodeURIComponent(href);
+                name = decodeURIComponent(name);
+            }
+            
+            // 只显示markdown文件和目录
+            if (isDirectory || name.endsWith('.md')) {
+                children.push({
+                    name: name,
+                    type: isDirectory ? 'directory' : 'file',
+                    path: fullPath
+                });
+            }
+        });
+        
+        // 排序：目录在前，文件在后，同类型按名称排序
+        children.sort((a, b) => {
+            if (a.type !== b.type) {
+                return a.type === 'directory' ? -1 : 1;
+            }
+            return a.name.localeCompare(b.name);
+        });
+        
+        return {
+            name: 'doc',
+            type: 'directory',
+            children: children
+        };
+    }
+    
+    // 渲染文件目录树
+    function renderFileTree(data, container) {
+        container.innerHTML = '';
+        
+        if (data.children) {
+            data.children.forEach(item => {
+                const node = createTreeNode(item);
+                container.appendChild(node);
+            });
+            
+            // 渲染完成后先高亮当前文件（会自动展开路径），然后恢复其他状态
+            setTimeout(() => {
+                highlightCurrentFile().then(() => {
+                    restoreTreeState();
+                    // 再次确认高亮状态（防止状态恢复时被覆盖）
+                    setTimeout(() => {
+                        ensureCurrentFileHighlighted();
+                    }, 200);
+                });
+            }, 100);
+        }
+    }
+    
+    // 创建目录树节点
+    function createTreeNode(item, parentPath = '') {
+        const node = document.createElement('div');
+        node.className = 'tree-node';
+        
+        const treeItem = document.createElement('button');
+        treeItem.className = `tree-item ${item.type}`;
+        
+        // 存储完整路径信息
+        const fullPath = item.path || (parentPath ? `${parentPath}${item.name}` : `/doc/${item.name}`);
+        treeItem.setAttribute('data-path', fullPath);
+        
+        // 添加图标
+        const icon = document.createElement('span');
+        icon.className = 'tree-icon';
+        if (item.type === 'directory') {
+            icon.textContent = '📁';
+        } else if (item.name.endsWith('.md')) {
+            icon.textContent = '📄';
+        } else {
+            icon.textContent = '📋';
+        }
+        
+        // 添加文件名
+        const name = document.createElement('span');
+        name.textContent = item.name;
+        
+        treeItem.appendChild(icon);
+        treeItem.appendChild(name);
+        node.appendChild(treeItem);
+        
+        // 点击事件
+        treeItem.addEventListener('click', function() {
+            if (item.type === 'directory') {
+                toggleDirectory(node, item);
+            } else if (item.name.endsWith('.md')) {
+                // 先设置活动状态
+                setActiveItem(treeItem);
+                // 移动端：关闭目录树后再跳转
+                if (window.innerWidth <= 1024) {
+                    const fileTree = document.getElementById('file-tree');
+                    const fileTreeOverlay = document.getElementById('file-tree-overlay');
+                    fileTree.classList.remove('show');
+                    fileTreeOverlay.classList.remove('show');
+                    document.body.style.overflow = '';
+                }
+                // 直接跳转到文件URL，让nginx处理重定向到viewer.html
+                window.location.href = getDocumentUrl(fullPath);
+            }
+        });
+        
+        // 如果是目录，创建子节点容器
+        if (item.type === 'directory') {
+            const children = document.createElement('div');
+            children.className = 'tree-children';
+            if (item.children) {
+                item.children.forEach((child) => {
+                    children.appendChild(createTreeNode(child, item.path));
+                });
+            }
+            node.appendChild(children);
+        }
+        
+        return node;
+    }
+    
+    // 切换目录展开/收起
+    function toggleDirectory(node, item) {
+        const children = node.querySelector('.tree-children');
+        const icon = node.querySelector('.tree-icon');
+        const isExpanded = children.classList.contains('expanded');
+        
+        if (isExpanded) {
+            children.classList.remove('expanded');
+            icon.textContent = '📁';
+        } else {
+            children.classList.add('expanded');
+            icon.textContent = '📂';
+            
+            // 如果子目录为空，加载子文件
+            if (children.children.length === 0) {
+                loadDirectoryContent(item, children);
+            }
+        }
+        
+        // 保存目录展开状态
+        saveTreeState();
+    }
+    
+    // 保存目录树状态
+    function saveTreeState() {
+        const expandedPaths = [];
+        document.querySelectorAll('.tree-children.expanded').forEach(children => {
+            const node = children.parentNode;
+            const treeItem = node.querySelector('.tree-item');
+            const path = treeItem.getAttribute('data-path');
+            if (path) {
+                expandedPaths.push(path);
+            }
+        });
+        localStorage.setItem(AIDOC_CONFIG.treeStateStorageKey, JSON.stringify(expandedPaths));
+        log(`保存目录状态: ${expandedPaths.join(', ')}`);
+    }
+
+    // 展开当前目录树中已经预加载的全部目录
+    function expandAllDirectories() {
+        document.querySelectorAll('.tree-item.directory').forEach(treeItem => {
+            const node = treeItem.parentNode;
+            const children = Array.from(node.children).find(child => child.classList.contains('tree-children'));
+            const icon = treeItem.querySelector('.tree-icon');
+
+            if (children) {
+                children.classList.add('expanded');
+            }
+            if (icon) {
+                icon.textContent = '📂';
+            }
+        });
+    }
+    
+    // 恢复目录树状态
+    async function restoreTreeState() {
+        const savedExpanded = localStorage.getItem(AIDOC_CONFIG.treeStateStorageKey);
+        if (savedExpanded === null) {
+            if (AIDOC_CONFIG.expandAllDirectoriesByDefault) {
+                expandAllDirectories();
+            }
+            return;
+        }
+        
+        try {
+            const expandedPaths = JSON.parse(savedExpanded);
+            log(`恢复目录状态: ${expandedPaths.join(', ')}`);
+            
+            // 按路径深度排序，先展开浅层目录
+            expandedPaths.sort((a, b) => {
+                const depthA = (a.match(/\//g) || []).length;
+                const depthB = (b.match(/\//g) || []).length;
+                return depthA - depthB;
+            });
+            
+            // 逐个异步展开目录
+            for (const path of expandedPaths) {
+                await expandDirectoryByPath(path);
+            }
+            
+            log('目录状态恢复完成');
+        } catch (error) {
+            logWarn('恢复目录状态失败: ' + error.message);
+        }
+    }
+    
+    // 根据完整路径展开目录
+    async function expandDirectoryByPath(targetPath) {
+        log(`尝试展开目录路径：${targetPath}`);
+        
+        // 查找具有该路径的目录项
+        let treeItem = document.querySelector(`[data-path="${targetPath}"]`);
+        
+        if (!treeItem) {
+            log(`目录项不存在，尝试加载父级目录：${targetPath}`);
+            // 如果目录项不存在，可能需要先加载父级目录
+            const pathParts = targetPath.split('/').filter(part => part);
+            if (pathParts.length > 1) {
+                const parentPath = '/' + pathParts.slice(0, -1).join('/') + '/';
+                await ensureDirectoryLoaded(parentPath);
+                // 重新查找
+                treeItem = document.querySelector(`[data-path="${targetPath}"]`);
+            }
+        }
+        
+        if (!treeItem || !treeItem.classList.contains('directory')) {
+            log(`无法找到目录项或不是目录：${targetPath}`);
+            return;
+        }
+        
+        await expandDirectory(treeItem, targetPath);
+    }
+    
+    // 加载目录内容
+    async function loadDirectoryContent(item, container) {
+        const path = item.path;
+        
+        try {
+            // 先检查缓存
+            let structure = directoryCache.get(path);
+            
+            if (!structure) {
+                // 缓存未命中，从服务器获取
+                log(`加载目录内容（缓存未命中）: ${path}`);
+                const response = await fetch(path);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                
+                const html = await response.text();
+                structure = parseDirectoryListing(html, path);
+                directoryCache.set(path, structure);
+            } else {
+                log(`使用缓存加载目录内容: ${path}`);
+            }
+            
+            if (structure.children && structure.children.length > 0) {
+                structure.children.forEach(child => {
+                    const childNode = createTreeNode(child, path);
+                    container.appendChild(childNode);
+                });
+            } else {
+                // 如果目录为空，显示提示
+                const emptyMsg = document.createElement('div');
+                emptyMsg.className = 'tree-item';
+                emptyMsg.innerHTML = '<span class="tree-icon">📝</span><span style="color: #6a737d; font-style: italic;">目录为空</span>';
+                emptyMsg.style.cursor = 'default';
+                container.appendChild(emptyMsg);
+            }
+        } catch (error) {
+            logWarn('加载目录内容失败: ' + error.message);
+            
+            // 显示错误信息
+            const errorMsg = document.createElement('div');
+            errorMsg.className = 'tree-item';
+            errorMsg.innerHTML = '<span class="tree-icon">❌</span><span style="color: #d73a49; font-style: italic;">加载失败</span>';
+            errorMsg.style.cursor = 'default';
+            container.appendChild(errorMsg);
+        }
+    }
+    
+    // 设置活动项
+    function setActiveItem(item) {
+        // 移除所有活动状态
+        document.querySelectorAll('.tree-item.active').forEach(el => {
+            el.classList.remove('active');
+        });
+        
+        // 设置当前项为活动状态
+        item.classList.add('active');
+    }
+    
+    // 高亮当前文件
+    async function highlightCurrentFile() {
+        const currentFile = getCurrentFilePath();
+        
+        if (!currentFile) {
+            log('没有指定当前文件，跳过高亮');
+            return;
+        }
+        
+        // 使用已解码的文件路径
+        const decodedPath = currentFile;
+        log(`尝试高亮文件：${decodedPath}`);
+        
+        // 先清除所有现有的高亮状态
+        document.querySelectorAll('.tree-item.active').forEach(item => {
+            item.classList.remove('active');
+        });
+        
+        // 先尝试查找文件节点
+        let fileItem = document.querySelector(`[data-path="${decodedPath}"]`);
+        
+        if (!fileItem) {
+            log('文件节点不存在，开始加载路径...');
+            // 文件节点不存在，需要加载路径
+            await loadPathToFile(decodedPath);
+            // 重新查找
+            fileItem = document.querySelector(`[data-path="${decodedPath}"]`);
+        }
+        
+        if (fileItem && fileItem.classList.contains('file')) {
+            // 高亮文件节点
+            setActiveItem(fileItem);
+            
+            // 滚动到文件节点位置
+            scrollToTreeItem(fileItem);
+            
+            log(`文件已高亮并滚动到位置：${decodedPath}`);
+        } else {
+            log(`无法找到文件节点：${decodedPath}`);
+        }
+    }
+    
+    // 滚动到目录树中的指定项
+    function scrollToTreeItem(treeItem) {
+        if (!treeItem) return;
+        
+        const treeContent = document.getElementById('tree-content');
+        const itemRect = treeItem.getBoundingClientRect();
+        const treeRect = treeContent.getBoundingClientRect();
+        
+        // 计算项目相对于树容器的位置
+        const itemTop = itemRect.top - treeRect.top + treeContent.scrollTop;
+        const treeHeight = treeContent.clientHeight;
+        
+        // 如果项目不在可视区域内，滚动到合适位置
+        if (itemTop < treeContent.scrollTop || itemTop > treeContent.scrollTop + treeHeight - 50) {
+            // 滚动到项目位置，留一些边距
+            const scrollTop = Math.max(0, itemTop - treeHeight / 2);
+            treeContent.scrollTo({
+                top: scrollTop,
+                behavior: 'smooth'
+            });
+            log(`滚动目录树到位置：${scrollTop}`);
+        }
+    }
+    
+    // 确保当前文件被高亮（用于状态恢复后的确认）
+    function ensureCurrentFileHighlighted() {
+        const currentFile = getCurrentFilePath();
+        if (!currentFile) return;
+        
+        const fileItem = document.querySelector(`[data-path="${currentFile}"]`);
+        if (fileItem && fileItem.classList.contains('file')) {
+            // 如果找到文件节点但没有高亮，重新高亮
+            if (!fileItem.classList.contains('active')) {
+                setActiveItem(fileItem);
+                log(`重新确认文件高亮：${currentFile}`);
+            }
+        }
+    }
+    
+    // 获取当前文件路径（支持多种方式）
+    function getCurrentFilePath() {
+        // 1. 从URL参数获取
+        const urlParams = new URLSearchParams(window.location.search);
+        let filePath = urlParams.get('file');
+        
+        if (filePath) {
+            return decodeURIComponent(filePath);
+        }
+        
+        // 2. 从URL路径推断（当直接访问文件时）
+        let pathname = window.location.pathname;
+        log(`当前URL路径: ${pathname}`);
+        
+        if (pathname && pathname !== '/' && pathname !== '/viewer.html') {
+            // 先解码URL编码的路径
+            try {
+                pathname = decodeURIComponent(pathname);
+                log(`解码后路径: ${pathname}`);
+            } catch (decodeError) {
+                log(`路径解码失败: ${decodeError.message}`);
+                // 如果解码失败，使用原始路径
+            }
+            
+            // 移除开头的斜杠，确保路径格式正确
+            if (pathname.startsWith('/')) {
+                pathname = pathname.substring(1);
+            }
+            
+            // 如果路径以doc开头并且是.md文件，认为是有效的文档路径
+            if (pathname.startsWith('doc/') && pathname.endsWith('.md')) {
+                const fullPath = '/' + pathname;
+                log(`识别到文档路径: ${fullPath}`);
+                return fullPath;
+            }
+            
+            // 如果是URL编码的路径，再次尝试解码
+            if (pathname.includes('%')) {
+                try {
+                    const doubleDecoded = decodeURIComponent(pathname);
+                    log(`二次解码路径: ${doubleDecoded}`);
+                    if (doubleDecoded.startsWith('doc/') && doubleDecoded.endsWith('.md')) {
+                        const fullPath = '/' + doubleDecoded;
+                        log(`二次解码识别到文档路径: ${fullPath}`);
+                        return fullPath;
+                    }
+                } catch (e) {
+                    log(`二次解码失败: ${e.message}`);
+                }
+            }
+        }
+        
+        log('未能从URL识别到文档路径，使用默认文档');
+        return AIDOC_CONFIG.defaultDocument || null;
+    }
+    
+    // 加载到达文件所需的路径
+    async function loadPathToFile(filePath) {
+        log(`开始加载路径到文件：${filePath}`);
+        
+        // 获取文件所在的目录路径
+        const pathParts = filePath.split('/').filter(part => part); // 移除空字符串
+        
+        // 如果路径不是以 /doc 开头，直接返回
+        if (pathParts.length === 0 || pathParts[0] !== 'doc') {
+            log(`路径不是从doc开始，跳过：${filePath}`);
+            return;
+        }
+        
+        // 移除文件名，保留目录路径
+        const fileName = pathParts.pop();
+        log(`文件名：${fileName}`);
+        
+        // 逐级加载目录
+        let currentPath = '';
+        
+        for (let i = 0; i < pathParts.length; i++) {
+            const part = pathParts[i];
+            currentPath += (i === 0 ? '' : '/') + part;
+            
+            // 跳过根目录doc
+            if (currentPath === 'doc') {
+                continue;
+            }
+            
+            const dirPath = '/' + currentPath + '/';
+            log(`处理目录：${dirPath}`);
+            
+            // 检查目录是否已经存在
+            let dirItem = document.querySelector(`[data-path="${dirPath}"]`);
+            
+            if (!dirItem) {
+                // 目录不存在，需要先加载父级目录
+                log(`目录 ${dirPath} 不存在，需要加载父级目录`);
+                
+                if (i > 1) { // 如果不是第一级子目录
+                    const parentPath = '/' + pathParts.slice(0, i).join('/') + '/';
+                    log(`加载父级目录：${parentPath}`);
+                    await ensureDirectoryLoaded(parentPath);
+                } else {
+                    // 第一级子目录，父级应该是 /doc/，确保根目录已加载
+                    await ensureDirectoryLoaded('/doc/');
+                }
+                
+                // 重新查找目录项
+                dirItem = document.querySelector(`[data-path="${dirPath}"]`);
+            }
+            
+            if (dirItem) {
+                log(`找到目录项：${dirPath}，准备展开`);
+                await expandDirectory(dirItem, dirPath);
+            } else {
+                log(`警告：无法找到目录项：${dirPath}`);
+            }
+        }
+        
+        log(`路径加载完成：${filePath}`);
+    }
+    
+    // 确保目录已加载
+    async function ensureDirectoryLoaded(dirPath) {
+        const dirItem = document.querySelector(`[data-path="${dirPath}"]`);
+        if (!dirItem) {
+            log(`目录项不存在：${dirPath}`);
+            return;
+        }
+        
+        const node = dirItem.parentNode;
+        const children = node.querySelector('.tree-children');
+        
+        // 如果目录还没有加载内容，先加载
+        if (children && children.children.length === 0) {
+            log(`加载目录内容：${dirPath}`);
+            const itemData = {
+                name: dirItem.querySelector('span:last-child').textContent,
+                type: 'directory',
+                path: dirPath
+            };
+            await loadDirectoryContent(itemData, children);
+        }
+    }
+    
+    // 展开目录
+    async function expandDirectory(dirItem, dirPath) {
+        const node = dirItem.parentNode;
+        const children = node.querySelector('.tree-children');
+        const icon = node.querySelector('.tree-icon');
+        
+        if (!children) {
+            log(`目录没有子节点容器：${dirPath}`);
+            return;
+        }
+        
+        // 如果目录还没有加载内容，先加载
+        if (children.children.length === 0) {
+            log(`目录内容为空，开始加载：${dirPath}`);
+            const itemData = {
+                name: dirItem.querySelector('span:last-child').textContent,
+                type: 'directory',
+                path: dirPath
+            };
+            await loadDirectoryContent(itemData, children);
+        }
+        
+        // 展开目录
+        if (!children.classList.contains('expanded')) {
+            log(`展开目录：${dirPath}`);
+            children.classList.add('expanded');
+            icon.textContent = '📂';
+        } else {
+            log(`目录已经展开：${dirPath}`);
+        }
+    }
+    
+    // 这个函数已经不再需要，因为现在直接跳转到文件URL
+
+    // 处理浏览器前进后退
+    window.addEventListener('popstate', function(event) {
+        if (event.state && event.state.file) {
+            initMarkdownViewer(event.state.file);
+        } else {
+            // 从URL参数重新加载
+            initMarkdownViewer();
+        }
+    });
+
+    // 添加平滑滚动行为
+    document.addEventListener('click', function (e) {
+        if (e.target.tagName === 'A' && e.target.getAttribute('href').startsWith('#')) {
+            e.preventDefault();
+            const id = e.target.getAttribute('href').slice(1);
+            const element = document.getElementById(id);
+            if (element) {
+                element.scrollIntoView({behavior: 'smooth'});
+                history.pushState(null, null, '#' + id);
+            }
+        }
+    });
+
+    // 显示搜索功能提示（首次访问）
+    function showSearchTipIfNeeded() {
+        const tipShownKey = 'search-tip-shown';
+        const tipShown = getCookie(tipShownKey);
+        
+        if (!tipShown) {
+            setTimeout(() => {
+                const searchTip = document.getElementById('search-tip');
+                searchTip.style.display = 'block';
+                
+                // 点击提示框打开搜索
+                searchTip.addEventListener('click', function(e) {
+                    if (e.target.id !== 'search-tip-close') {
+                        openSearchDialog();
+                        hideSearchTip();
+                    }
+                });
+                
+                // 关闭按钮
+                document.getElementById('search-tip-close').addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    hideSearchTip();
+                });
+                
+                // 5秒后自动隐藏
+                setTimeout(() => {
+                    if (searchTip.style.display !== 'none') {
+                        hideSearchTip();
+                    }
+                }, 8000);
+                
+            }, 3000); // 3秒后显示提示
+        }
+    }
+    
+    // 隐藏搜索提示并设置Cookie
+    function hideSearchTip() {
+        const searchTip = document.getElementById('search-tip');
+        searchTip.style.display = 'none';
+        setCookie('search-tip-shown', 'true', 30); // 30天有效
+    }
+    
+    // 设置Cookie
+    function setCookie(name, value, days) {
+        const expires = new Date();
+        expires.setTime(expires.getTime() + (days * 24 * 60 * 60 * 1000));
+        document.cookie = `${name}=${value};expires=${expires.toUTCString()};path=/`;
+    }
+    
+    // 获取Cookie
+    function getCookie(name) {
+        const nameEQ = name + "=";
+        const ca = document.cookie.split(';');
+        for(let i = 0; i < ca.length; i++) {
+            let c = ca[i];
+            while (c.charAt(0) == ' ') c = c.substring(1, c.length);
+            if (c.indexOf(nameEQ) == 0) return c.substring(nameEQ.length, c.length);
+        }
+        return null;
+    }
+
+    // ==================== 搜索功能（基于预构建索引） ====================
+
+    // 搜索功能初始化
+    function initSearch() {
+        const searchOverlay = document.getElementById('search-overlay');
+        const searchDialog = document.getElementById('search-dialog');
+        const searchClose = document.getElementById('search-close');
+        const searchInput = document.getElementById('search-input');
+        const searchClear = document.getElementById('search-clear');
+        const searchResults = document.getElementById('search-results');
+
+        let searchTimeout = null;
+
+        // 关闭搜索对话框
+        function closeSearchDialog() {
+            searchDialog.classList.remove('show');
+            searchOverlay.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        // 事件监听
+        searchClose.addEventListener('click', closeSearchDialog);
+        searchOverlay.addEventListener('click', closeSearchDialog);
+
+        // 清除按钮
+        searchClear.addEventListener('click', function() {
+            searchInput.value = '';
+            searchClear.classList.remove('show');
+            searchResults.innerHTML = '<div class="search-empty">请输入关键字开始搜索</div>';
+            searchInput.focus();
+        });
+
+        // 输入框事件
+        searchInput.addEventListener('input', function() {
+            const query = this.value.trim();
+
+            if (query) {
+                searchClear.classList.add('show');
+            } else {
+                searchClear.classList.remove('show');
+                searchResults.innerHTML = '<div class="search-empty">请输入关键字开始搜索</div>';
+                return;
+            }
+
+            // 防抖搜索
+            if (searchTimeout) {
+                clearTimeout(searchTimeout);
+            }
+
+            searchTimeout = setTimeout(() => {
+                performSearch(query);
+            }, 150); // 减少防抖时间，因为搜索现在很快
+        });
+
+        // 键盘事件
+        searchInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeSearchDialog();
+            } else if (e.key === 'Enter') {
+                const firstResult = searchResults.querySelector('.search-result-item');
+                if (firstResult) {
+                    firstResult.click();
+                }
+            }
+        });
+
+        // 快捷键支持
+        document.addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                openSearchDialog();
+            }
+        });
+    }
+
+    // 打开搜索对话框
+    function openSearchDialog() {
+        const searchOverlay = document.getElementById('search-overlay');
+        const searchDialog = document.getElementById('search-dialog');
+        const searchInput = document.getElementById('search-input');
+        const searchResults = document.getElementById('search-results');
+
+        searchDialog.classList.add('show');
+        searchOverlay.classList.add('show');
+        document.body.style.overflow = 'hidden';
+
+        // 延迟聚焦，确保对话框已显示
+        setTimeout(() => {
+            searchInput.focus();
+        }, 100);
+
+        // 如果索引还没有加载，开始加载
+        if (!searchManager.loaded && !searchManager.loading) {
+            searchResults.innerHTML = '<div class="search-loading">正在加载搜索索引...</div>';
+            searchManager.loadIndex().then(success => {
+                if (success) {
+                    searchResults.innerHTML = '<div class="search-empty">请输入关键字开始搜索</div>';
+                } else {
+                    searchResults.innerHTML = `<div class="search-empty" style="color: #d73a49;">
+                        索引加载失败: ${searchManager.error || '未知错误'}
+                        <br><br>
+                        <button onclick="searchManager.loadIndex().then(() => location.reload())"
+                                style="padding: 8px 16px; background: #0366d6; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                            重试
+                        </button>
+                    </div>`;
+                }
+            });
+        }
+    }
+
+    // 初始化搜索索引（页面加载时预加载）
+    function initSearchIndex() {
+        // 延迟预加载索引，不阻塞页面渲染
+        setTimeout(() => {
+            if (!searchManager.loaded && !searchManager.loading) {
+                log('预加载搜索索引...');
+                searchManager.loadIndex();
+            }
+        }, 2000);
+    }
+
+    // 执行搜索
+    function performSearch(query) {
+        const searchResults = document.getElementById('search-results');
+
+        // 检查索引是否已加载
+        if (!searchManager.loaded) {
+            if (searchManager.loading) {
+                searchResults.innerHTML = '<div class="search-loading">索引加载中，请稍候...</div>';
+            } else {
+                searchResults.innerHTML = '<div class="search-loading">正在加载搜索索引...</div>';
+                searchManager.loadIndex().then(() => {
+                    // 索引加载完成后重新搜索
+                    if (document.getElementById('search-input').value.trim() === query) {
+                        performSearch(query);
+                    }
+                });
+            }
+            return;
+        }
+
+        // 执行搜索
+        const startTime = Date.now();
+        const results = searchManager.search(query);
+        const searchTime = Date.now() - startTime;
+
+        // 搜索结果统计已在UI中显示，无需输出到console
+
+        // 渲染结果
+        renderSearchResults(results, query, searchTime);
+    }
+
+    // 渲染搜索结果
+    function renderSearchResults(results, query, searchTime) {
+        const searchResults = document.getElementById('search-results');
+
+        if (results.length === 0) {
+            searchResults.innerHTML = `
+                <div class="search-empty">
+                    没有找到包含 "<strong>${escapeHtml(query)}</strong>" 的文档
+                </div>
+            `;
+            return;
+        }
+
+        // 限制显示数量，提高渲染性能
+        const maxResults = 50;
+        const displayResults = results.slice(0, maxResults);
+        const hasMore = results.length > maxResults;
+
+        const statsHtml = `
+            <div class="search-stats">
+                找到 ${results.length} 个相关文档
+                ${hasMore ? `（显示前 ${maxResults} 个）` : ''}
+                <span style="opacity: 0.6; font-size: 11px; margin-left: 8px;">耗时 ${searchTime}ms</span>
+            </div>
+        `;
+
+        const resultsHtml = displayResults.map(doc => {
+            const displayName = doc.apiName || doc.fileName;
+            const highlightedName = highlightText(displayName, query);
+            const displayUrl = doc.fullApiUrl || doc.apiPath || '';
+            const highlightedPath = highlightText(displayUrl, query);
+            const dirPath = doc.dirPath || '';
+
+            return `
+                <div class="search-result-item" onclick="openDocument('${doc.path}')">
+                    <div class="search-result-name">
+                        <span>📄</span>
+                        <span>${highlightedName}</span>
+                    </div>
+                    <div class="search-result-path">${doc.path}</div>
+                    <div class="search-result-info">
+                        ${displayUrl ? `<span>接口: ${highlightedPath}</span>` : ''}
+                        ${doc.apiMethod ? `<span>方法: ${doc.apiMethod}</span>` : ''}
+                        ${dirPath ? `<span>目录: ${dirPath}</span>` : ''}
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        searchResults.innerHTML = statsHtml + resultsHtml;
+    }
+
+    // 高亮文本
+    function highlightText(text, query) {
+        if (!text || !query) return escapeHtml(text || '');
+
+        const regex = new RegExp(`(${escapeRegex(query)})`, 'gi');
+        return escapeHtml(text).replace(regex, '<span class="search-result-highlight">$1</span>');
+    }
+
+    // HTML转义
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // 正则表达式转义
+    function escapeRegex(string) {
+        return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    // 打开文档
+    function openDocument(path) {
+        // 关闭搜索对话框
+        document.getElementById('search-dialog').classList.remove('show');
+        document.getElementById('search-overlay').classList.remove('show');
+        document.body.style.overflow = '';
+
+        // 跳转到文档
+        window.location.href = getDocumentUrl(path);
+    }
+</script>
+</body>
+</html>

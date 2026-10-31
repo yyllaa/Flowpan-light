@@ -1,0 +1,19 @@
+import { render, staticRenderFns } from "./fake.vue?vue&type=template&id=a582ea16&scoped=true&"
+import script from "./fake.vue?vue&type=script&lang=js&"
+export * from "./fake.vue?vue&type=script&lang=js&"
+
+
+/* normalize component */
+import normalizer from "!../../../../../node_modules/vue-loader/lib/runtime/componentNormalizer.js"
+var component = normalizer(
+  script,
+  render,
+  staticRenderFns,
+  false,
+  null,
+  "a582ea16",
+  null
+  
+)
+
+export default component.exports

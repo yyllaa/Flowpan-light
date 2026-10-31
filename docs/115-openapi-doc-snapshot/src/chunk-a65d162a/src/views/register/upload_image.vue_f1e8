@@ -1,0 +1,4 @@
+var render = function () {var _vm=this;var _h=_vm.$createElement;var _c=_vm._self._c||_h;return _c('upload-safe-img',{attrs:{"accept":"image/jpeg,image/jpg,image/png","oss-api":"images","slot-component":"li"},on:{"success":_vm.handleUploadSuccess},scopedSlots:_vm._u([{key:"default",fn:function(scope){return _c('a',{attrs:{"href":"javascript:;"},on:{"click":function($event){$event.stopPropagation();return scope.action.startUpload($event)}}},[(_vm.uploading)?_c('div',{staticClass:"loading"},[_c('s',[_vm._v("正在上传")])]):[(_vm.isNotUpload)?_c('div',{staticClass:"txt-prepare"},[_c('span',[_vm._v("+ "+_vm._s(_vm.label))])]):[_c('div',{staticClass:"txt-achieve"},[_c('span',[_vm._v("+ 重新上传")])]),_c('div',{staticClass:"upload-pic"},[_c('img',{attrs:{"src":_vm.imgData.thumb_url,"alt":""}})])]]],2)}}])})}
+var staticRenderFns = []
+
+export { render, staticRenderFns }

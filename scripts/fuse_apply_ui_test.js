@@ -1,0 +1,24 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const ctx = { console, window: { FlowpanPanelUtils: { responseOK(p) { if(p.code!==200) throw Error(p.msg);return p.data; } } } };
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync('web/assets/vendor/vue.global.prod.js','utf8'),ctx);
+vm.runInContext(fs.readFileSync('web/assets/features/fuse/panel.js','utf8'),ctx);
+const p=ctx.window.FlowpanFusePanel;
+assert.equal(typeof ctx.Vue.compile(p.sectionTemplate.replace('v-else-if=','v-if='),{decodeEntities:t=>t}),'function');
+assert.match(p.sectionTemplate,/保存并应用/);
+assert.doesNotMatch(p.sectionTemplate,/保存后重启|目录修改后需重启/);
+const s=Object.assign(p.data(),p.methods,{showNotice(){}});const calls=[];
+s.fuseLoaded=true;s.fuseForm.enabled=true;s.fuseForm.pan_path='/fixture-b';
+s.requestJSON=async(url,options)=>{calls.push({url,options});return {code:200,msg:'挂载配置已保存并立即生效',data:url==='/api/config/fuse'?{config:{...s.fuseForm},mounted:true,restart_required:false,apply_required:false}:{uploads:[],health:{baseline_ready:true}}};};
+(async()=>{
+ await s.saveFuseConfig();
+ assert.equal(calls.filter(c=>c.options?.method==='POST').length,1);
+ assert.equal(calls[0].options.timeoutMs,660000);
+ assert.equal(s.fuseInfo.mounted,true);assert.equal(s.fuseInfo.apply_required,false);assert.equal(s.fuseBusy,false);
+ const original=s.fuseOriginal;s.fuseForm.pan_path='/fixture-c';
+ s.requestJSON=async()=>({code:400,msg:'原挂载已保留'});
+ await s.saveFuseConfig();assert.equal(s.fuseMessage,'原挂载已保留');assert.equal(s.fuseOriginal,original);assert.equal(s.fuseForm.pan_path,'/fixture-c');assert.equal(s.fuseBusy,false);
+ console.log('APPLY_UI Vue_template=compiled save_POSTs=1 timeout=660000 active_status=PASS error_edits_retained=PASS busy_reset=PASS');
+})().catch(e=>{console.error(e);process.exitCode=1});

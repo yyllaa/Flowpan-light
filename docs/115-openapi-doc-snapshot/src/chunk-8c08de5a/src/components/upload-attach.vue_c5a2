@@ -1,0 +1,4 @@
+var render = function () {var _vm=this;var _h=_vm.$createElement;var _c=_vm._self._c||_h;return (_vm.dialogMode)?_c('dialog-box',{ref:"dialog",attrs:{"title":"上传材料","width":550}},[_c('div',{staticClass:"attachment-upload",attrs:{"slot":"body"},slot:"body"},[_c('div',{staticClass:"note-warp"},[_c('span',[_vm._v("单个文件最大1G")])]),_c('div',{staticClass:"at-btn-row"},[_c('a',{staticClass:"button btn-at-local",attrs:{"href":"javascript:;"},on:{"click":_vm.startUpload}},[_c('u',{staticClass:"icon-upload iup-local"}),_c('span',[_vm._v("电脑文件")])]),_c('a',{staticClass:"button btn-at-cloud",staticStyle:{"width":"160px"},attrs:{"href":"javascript:;"},on:{"click":_vm.selectFrom115}},[_c('u',{staticClass:"icon-upload iup-cloud"}),_c('span',[_vm._v("115生活文件")])])])])]):_c(_vm.slotComponent,{tag:"component"},[_vm._t("default",null,{"action":{ startUpload: _vm.startUpload }})],2)}
+var staticRenderFns = []
+
+export { render, staticRenderFns }

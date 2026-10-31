@@ -1,0 +1,135 @@
+.nav-icon.fuse {
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M3 5h6l2 2h10v13H3zM12 10v7m-3-3 3 3 3-3'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M3 5h6l2 2h10v13H3zM12 10v7m-3-3 3 3 3-3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.fuse-panel { display: grid; align-content: start; gap: 14px; max-width: none; }
+.fuse-status-card, .fuse-config-card { min-width: 0; padding: 18px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 3px 12px #0f172a04; }
+.fuse-status-head, .fuse-card-head, .fuse-save-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+.fuse-panel h2, .fuse-panel h3 { margin: 0; color: #1e293b; font-size: 15px; }
+.fuse-status-head p, .fuse-status-meta, .fuse-panel small, .fuse-save-row > span { color: #64748b; font-size: 12px; line-height: 1.7; }
+.fuse-status-head p { margin: 8px 0 0; }
+.fuse-status-badge { flex-shrink: 0; padding: 5px 10px; border-radius: 20px; font-size: 12px; color: #475569; background: #f1f5f9; }
+.fuse-status-badge.mounted { color: #047857; background: #ecfdf5; }
+.fuse-status-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 10px; }
+.fuse-status-meta > span { display: inline-flex; align-items: center; gap: 10px; }
+.fuse-status-meta > span + span::before { content: "·"; color: #94a3b8; }
+.fuse-status-meta strong { margin-left: 0; color: #334155; font-weight: 600; }
+.fuse-platform-note, .fuse-write-note { padding: 11px 13px; margin: 16px 0 0; border-radius: 8px; background: #eff6ff; color: #31557a; font-size: 12px; line-height: 1.8; }
+.fuse-write-note { background: #fffbeb; color: #92400e; }
+.fuse-error { margin: 12px 0; color: #b91c1c; font-size: 13px; overflow-wrap: anywhere; }
+.fuse-active-path { font-size: 12px; overflow-wrap: anywhere; }
+.fuse-panel fieldset { margin: 16px 0; padding: 0; min-width: 0; border: 0; }
+.fuse-panel fieldset:disabled { opacity: .65; }
+.fuse-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 16px 0; }
+.fuse-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fuse-field > label { font-size: 13px; font-weight: 600; color: #475569; }
+.fuse-field input, .fuse-field select { width: 100%; min-width: 0; height: 36px; padding: 7px 10px; border: 1px solid #dce3ed; border-radius: 8px; background: #f8fafc; color: #1e293b; font: inherit; font-size: 13px; }
+.fuse-field input:focus, .fuse-field select:focus { outline: 2px solid #bfdbfe; border-color: #3b82f6; }
+.fuse-path-input { display: flex; gap: 8px; }
+.fuse-path-input .button { flex-shrink: 0; white-space: nowrap; }
+.fuse-option-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.fuse-toggle { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; min-width: 0; }
+.fuse-toggle input[type="checkbox"] { appearance: auto; width: 16px; height: 16px; min-width: 16px; min-height: 16px; padding: 0; margin: 3px 0 0; accent-color: #2563eb; }
+.fuse-toggle strong, .fuse-toggle small { display: block; }
+.fuse-toggle strong { font-size: 13px; color: #334155; }
+.fuse-toggle small { margin-top: 4px; }
+.fuse-advanced { padding: 14px 0 0; margin-top: 18px; border-top: 1px solid #edf1f5; }
+.fuse-panel summary { cursor: pointer; color: #475569; font-size: 13px; font-weight: 600; }
+.fuse-tuning { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0; }
+.fuse-save-row { padding-top: 18px; border-top: 1px solid #edf1f5; }
+.fuse-save-row > div { display: flex; flex-shrink: 0; gap: 10px; }
+@media (max-width: 860px) {
+  .main > section.fuse-panel { gap: 12px; overscroll-behavior-y: auto; }
+  .fuse-status-card, .fuse-config-card { padding: 16px; border-radius: 13px; }
+  .fuse-status-head { align-items: flex-start; }
+  .fuse-card-head { flex-wrap: wrap; gap: 10px; }
+  .fuse-card-head > h3 { min-width: 0; }
+  .fuse-card-head > .fuse-upload-actions { flex: 1 1 100%; min-width: 0; }
+  .fuse-panel .button { white-space: nowrap; }
+  .fuse-upload-item strong { overflow-wrap: anywhere; }
+  .fuse-status-head h2 { font-size: 16px; }
+  .fuse-status-badge { font-size: 11px; padding: 4px 8px; }
+  .fuse-fields, .fuse-option-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .fuse-panel .button { min-height: 36px; height: 36px; padding: 7px 12px; font-size: 12px; }
+  .fuse-save-row { align-items: stretch; flex-direction: column; gap: 12px; }
+  .fuse-save-row > div { display: grid; grid-template-columns: 1fr 1fr; }
+}
+
+.fuse-upload-item { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-top:1px solid #e2e8f0; min-width:0; }
+.fuse-upload-item > div { min-width:0; }
+.fuse-upload-item p { margin:6px 0; overflow-wrap:anywhere; font-size:12px; color:#64748b; }
+.fuse-upload-actions { display:flex; flex-wrap:wrap; gap:8px; flex-shrink:0; }
+@media (max-width:600px) { .fuse-upload-item { align-items:flex-start; flex-direction:column; } .fuse-upload-actions { width:100%; } .fuse-upload-actions .button { flex:1; min-height:34px; padding:6px 10px; font-size:12px; } }
+
+.fuse-media-toggle { margin-top: 16px; }
+.fuse-cache-caption { margin: 12px 0 0; color: #64748b; font-size: 12px; line-height: 1.7; }
+.fuse-cache-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.fuse-cache-metrics > div { min-width: 0; padding: 14px; background: #f8fafb; border: 1px solid #e6edef; border-radius: 10px; }
+.fuse-cache-metrics span, .fuse-cache-metrics small { display: block; }
+.fuse-cache-metrics span { color: #64748b; font-size: 12px; }
+.fuse-cache-metrics strong { display: block; margin: 7px 0 3px; color: #263e44; font-size: 22px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fuse-cache-summary { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 14px; color: #64748b; font-size: 12px; }
+.fuse-cache-summary strong { color: #334155; margin-left: 5px; font-weight: 600; }
+.fuse-cache-details { margin-top: 18px; padding-top: 16px; border-top: 1px solid #edf1f5; }
+.fuse-cache-file { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 14px 0; border-bottom: 1px solid #edf1f5; }
+.fuse-cache-file:last-child { border-bottom: 0; padding-bottom: 0; }
+.fuse-cache-file-name { min-width: 0; }
+.fuse-cache-file-name strong { font-size: 13px; color: #334155; overflow-wrap: anywhere; }
+.fuse-cache-file-name small { display: block; margin-top: 3px; overflow-wrap: anywhere; }
+.fuse-cache-state { align-self: start; padding: 3px 8px; border-radius: 6px; background: #f1f5f9; color: #64748b; font-size: 11px; white-space: nowrap; }
+.fuse-cache-state.complete { color: #386b60; background: #edf5f2; }
+.fuse-cache-file-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 16px; color: #64748b; font-size: 12px; }
+@media (max-width: 600px) {
+  .fuse-cache-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .fuse-cache-metrics > div { padding: 11px; }
+  .fuse-cache-metrics strong { font-size: 20px; }
+  .fuse-cache-metrics small { font-size: 11px; }
+  .fuse-cache-summary { gap: 8px 14px; }
+}
+
+/* The desktop shell is fixed-height; this page owns its vertical scroll. */
+@media (min-width: 861px) {
+  .main > section.fuse-panel {
+    flex: 1 1 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+  .fuse-cache-files {
+    max-height: 360px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+}
+/* Details stay out of the settings layout and scroll inside the dialog. */
+.fuse-detail-buttons, .fuse-dialog-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.fuse-detail-buttons { margin-top: 14px; }
+.fuse-detail-buttons .button { width: auto; min-height: 34px; padding: 6px 12px; font-size: 12px; }
+.fuse-upload-count { margin-left: 6px; padding: 1px 6px; border-radius: 10px; background: #e8efed; color: #386b60; }
+.fuse-dialog-mask { z-index: 1100; padding: 20px; }
+.fuse-dialog { display: block; width: min(960px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; margin: auto; }
+.fuse-dialog.fuse-runtime-card { width: min(800px, 100%); }
+.fuse-dialog:focus { outline: none; }
+.fuse-dialog .fuse-card-head { position: sticky; top: -18px; z-index: 1; padding: 8px 0 12px; background: #fff; }
+.fuse-dialog .fuse-cache-files { max-height: none; overflow: visible; }
+.fuse-dialog .modal-close { width: 30px; height: 30px; flex: none; }
+.fuse-panel .fuse-dialog-controls { flex: none; }
+.fuse-panel .fuse-card-head > .fuse-dialog-controls { flex: none; }
+.fuse-panel .fuse-sync-card .fuse-card-head { flex-wrap: wrap; }
+.fuse-tuning { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 860px) {
+  .fuse-dialog-mask { padding: 12px; }
+  .fuse-dialog { max-height: calc(100dvh - 24px); }
+  .fuse-dialog .fuse-card-head { top: -16px; }
+  .fuse-tuning { grid-template-columns: minmax(0, 1fr); }
+  .fuse-panel .fuse-dialog-controls .button { flex: none; }
+  .fuse-detail-buttons { gap: 8px; }
+  .fuse-detail-buttons .button { flex: 0 1 auto; }
+}
+
+.fuse-discard-mask { z-index: 1120; }
+.fuse-discard-dialog { max-height: calc(100dvh - 48px); overflow-y: auto; }
+.fuse-discard-dialog:focus { outline: none; }
+.fuse-discard-name { overflow-wrap: anywhere; font-weight: 600; }
+.fuse-discard-name small { display: block; margin-top: 4px; font-weight: 400; }

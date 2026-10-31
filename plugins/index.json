@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "name": "Flowpan 官方插件",
+  "plugins": [
+    {
+      "id": "115-recycle",
+      "version": "builtin-v1",
+      "name": "115 回收站清理",
+      "description": "清理 115 回收站，支持多账号和定时执行。",
+      "category": "115",
+      "min_host_version": "2026.08.25",
+      "runtime": { "kind": "builtin" },
+      "permissions": ["storage.115.recycle.clean", "schedule", "notification.send"],
+      "actions": [{ "id": "run", "label": "立即运行", "kind": "run", "danger": true }]
+    },
+    {
+      "id": "115-sign",
+      "version": "builtin-v1",
+      "name": "115 签到",
+      "description": "按配置账号执行签到，完成后推送积分和累计天数。",
+      "category": "115",
+      "min_host_version": "2026.08.25",
+      "runtime": { "kind": "builtin" },
+      "permissions": ["storage.115.sign", "schedule", "notification.send"],
+      "actions": [{ "id": "run", "label": "立即运行", "kind": "run" }]
+    },
+    {
+      "id": "login-wallpaper",
+      "version": "builtin-v1",
+      "name": "登录壁纸",
+      "description": "轮换 TMDB 与 Bing 登录壁纸，并统一走核心 HTTP 代理。",
+      "category": "界面",
+      "min_host_version": "2026.08.25",
+      "runtime": { "kind": "builtin" },
+      "permissions": ["http.fetch"],
+      "actions": [{ "id": "refresh", "label": "立即换图", "kind": "run" }]
+    },
+    {
+      "id": "115-folder-clean",
+      "version": "builtin-v1",
+      "name": "115 文件夹清理",
+      "description": "只清理配置目录里的文件，保留目录本身。",
+      "category": "115",
+      "min_host_version": "2026.08.25",
+      "runtime": { "kind": "builtin" },
+      "permissions": ["storage.115.delete", "notification.send"],
+      "actions": [{ "id": "run", "label": "立即运行", "kind": "run", "danger": true }]
+    },
+    {
+      "id": "strm-url",
+      "version": "builtin-v1",
+      "name": "STRM 地址检查",
+      "description": "检查 Flowpan 生成的 STRM 地址，并通过宿主能力修复旧地址。",
+      "category": "media",
+      "min_host_version": "2026.08.25",
+      "config_schema_version": 1,
+      "data_schema_version": 1,
+      "runtime": {
+        "kind": "builtin"
+      },
+      "permissions": [
+        "strm.inspect",
+        "strm.write"
+      ],
+      "actions": [
+        {
+          "id": "inspect",
+          "label": "检测",
+          "kind": "probe"
+        },
+        {
+          "id": "repair",
+          "label": "修复",
+          "kind": "run",
+          "danger": true
+        }
+      ]
+    }
+  ]
+}
