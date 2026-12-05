@@ -2177,6 +2177,89 @@
         "title": "OpenList 0.1.1",
         "notes": "修复未开启代理的存储下载返回 403：下载和播放改用 OpenList 下载入口，沿用存储自身的直链或代理设置，保留签名、Range 读取及账号隔离。"
       }
+    },
+    {
+      "schema_version": 1,
+      "id": "hongguo-scraper",
+      "version": "0.1.0",
+      "name": "红果短剧刮削",
+      "description": "按红果官网公开榜单或手动维护的剧名目录匹配短剧，读取简介、海报和公开演职员。",
+      "category": "媒体刮削",
+      "config_schema_version": 1,
+      "data_schema_version": 1,
+      "min_host_version": "1",
+      "runtime": {
+        "kind": "wasm",
+        "module": "plugin.wasm"
+      },
+      "package": {
+        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.06-hongguo-0.1.0/hongguo-scraper-0.1.0.zip",
+        "sha256": "4293cb3a774b3317ef1402c0b292e4e6df7bbf31f3990a77db1e7ab7f4307776",
+        "commit_sha": "55eb146b82afe82f26e278c386db9901908408dc"
+      },
+      "permissions": [
+        "http.fetch",
+        "data.read",
+        "data.write"
+      ],
+      "requires": {
+        "api_version": "1",
+        "features": {
+          "manifest.requirements": 1,
+          "media.scrape-provider": 1
+        },
+        "tools": [
+          "http.fetch",
+          "kv.get",
+          "kv.set"
+        ]
+      },
+      "definition": {
+        "schema_version": 2,
+        "api_version": "1",
+        "id": "hongguo-scraper",
+        "version": "0.1.0",
+        "name": "红果短剧刮削",
+        "description": "按红果官网公开榜单或手动维护的剧名目录匹配短剧，读取简介、海报和公开演职员。",
+        "category": "媒体刮削",
+        "icon": "file",
+        "runtime": "wasm",
+        "config_version": 1,
+        "permissions": [
+          "http.fetch",
+          "data.read",
+          "data.write"
+        ],
+        "http_hosts": [
+          "hongguoduanju.com",
+          "p3-novel.byteimg.com",
+          "p6-novel.byteimg.com"
+        ],
+        "fields": [
+          {
+            "key": "title_catalog",
+            "label": "标题／红果 ID 目录",
+            "type": "text",
+            "hint": "可选。格式为 标题|红果ID|首播日期，多条用分号分隔，首播日期可省略。"
+          }
+        ],
+        "actions": [],
+        "media_scrape": {
+          "providers": [
+            {
+              "id": "hongguo",
+              "name": "红果短剧",
+              "kinds": [
+                "Series",
+                "Movie"
+              ]
+            }
+          ]
+        }
+      },
+      "release": {
+        "notes": "新增红果短剧刮削源，从官网公开榜单和详情读取元数据，支持从已有 NFO 导入剧名与红果 ID。"
+      }
     }
   ]
 }
