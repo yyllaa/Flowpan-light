@@ -273,13 +273,6 @@ func (c *Client) markRenew(err error) {
 	}
 }
 
-func mask(s string) string {
-	if len(s) <= 8 {
-		return "***"
-	}
-	return s[:8]
-}
-
 func (c *Client) refreshLocked(ctx context.Context) error {
 	err := c.doRefresh(ctx)
 	c.markRenew(err)

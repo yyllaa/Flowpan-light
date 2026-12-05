@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -76,6 +77,14 @@ func (c *Client) QuickTransfer(ctx context.Context, sha, name, parent string, si
 	if err != nil || len(raw) > 65536 {
 		return "", false, errors.New("联通云盘秒传回执无效")
 	}
+	fid, hit, err := parseQuickTransferReceipt(raw)
+	if err != nil {
+		return "", false, err
+	}
+	return fid, hit, nil
+}
+
+func parseQuickTransferReceipt(raw []byte) (string, bool, error) {
 	var v struct {
 		Meta struct {
 			Code string `json:"code"`
@@ -92,13 +101,12 @@ func (c *Client) QuickTransfer(ctx context.Context, sha, name, parent string, si
 	if v.Meta.Code != "0000" {
 		return "", false, &APIError{Code: v.Meta.Code, Desc: "秒传请求未成功"}
 	}
-	var flag any
-	_ = json.Unmarshal(v.Result.HasFile, &flag)
-	if toInt(flag) == 0 && (string(v.Result.HasFile) == "0" || string(v.Result.HasFile) == `"0"`) {
-		return "", false, nil
-	}
-	if toInt(flag) != 1 {
+	hit, err := parseQuickTransferHasFile(v.Result.HasFile)
+	if err != nil {
 		return "", false, errors.New("联通云盘秒传回执无效")
+	}
+	if !hit {
+		return "", false, nil
 	}
 	fid := v.Result.FID
 	if fid == "" {
@@ -108,6 +116,17 @@ func (c *Client) QuickTransfer(ctx context.Context, sha, name, parent string, si
 		return "", false, errors.New("联通云盘秒传已命中，未返回文件标识，请检查远端")
 	}
 	return fid, true, nil
+}
+
+func parseQuickTransferHasFile(raw json.RawMessage) (bool, error) {
+	value := strings.TrimSpace(string(raw))
+	switch strings.ToLower(value) {
+	case "true", `"true"`, "1", `"1"`:
+		return true, nil
+	case "false", `"false"`, "0", `"0"`:
+		return false, nil
+	}
+	return false, errors.New("unexpected hasFile value")
 }
 
 // UploadInfo prepares the encrypted metadata. File bytes are streamed by the

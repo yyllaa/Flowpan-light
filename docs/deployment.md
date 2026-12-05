@@ -22,7 +22,6 @@ flowpan/
     compose.fuse.yaml    # 仅启用 FUSE 时需要
   config/
   logs/
-  media/
 ```
 
 ### 1. 下载部署配置
@@ -32,7 +31,7 @@ mkdir -p flowpan/deploy
 cd flowpan
 curl -fL https://raw.githubusercontent.com/yyllaa/Flowpan-light/main/deploy/compose.yaml -o deploy/compose.yaml
 curl -fL https://raw.githubusercontent.com/yyllaa/Flowpan-light/main/deploy/.env.example -o .env
-mkdir -p config logs media
+mkdir -p config logs
 ```
 
 也可以在 GitHub 分别打开这些文件并下载到相同位置。`.env` 位于部署目录根部，Compose 文件位于 `deploy/` 中。
@@ -52,8 +51,6 @@ docker image ls
 FLOWPAN_IMAGE=flowpan-light-core:实际导入的版本标签
 TZ=Asia/Shanghai
 FLOWPAN_WEB_PORT=8080
-FLOWPAN_EMBY_PORT=8081
-FLOWPAN_FNTV_PORT=8082
 ```
 
 `实际导入的版本标签` 是需要替换的说明文本，不能原样作为镜像名称。`.env.example` 中的 `flowpan-light-core:installed` 同样是本地标签占位值。本示例不指定未经发布的 Docker Hub / GHCR 地址，也不会尝试拉取占位镜像。
@@ -75,22 +72,20 @@ docker compose --env-file .env -f deploy/compose.yaml logs --tail=100
 
 | 容器端口 | 默认宿主机端口 | 用途 |
 | --- | --- | --- |
-| 8080 | 8080 | 管理后台、API、STRM 跳转与回调。 |
-| 8081 | 8081 | Emby 代理，需在页面配置并启用。 |
-| 8082 | 8082 | 飞牛影视代理，需在页面配置并启用。 |
+| 8080 | 8080 | 管理后台、API、内置 Emby 兼容服务和 MoviePilot 通知入口。 |
 
-端口左侧可在 `.env` 中修改；右侧对应服务容器内的监听端口。功能页修改了监听端口时，也要修改映射的容器端口。未使用的代理端口可从 Compose 的 `ports` 中移除。
+在 `.env` 中修改 `FLOWPAN_WEB_PORT` 可更换宿主机端口。内置 Emby 与网页使用同一地址和端口，启用步骤见 [使用指南](使用指南.md#内置-emby)。
 
 | 宿主机目录 | 容器目录 | 内容 |
 | --- | --- | --- |
-| `flowpan/config` | `/config` | 设置、SQLite 数据库、登录状态、插件私有数据、运行组件与更新状态。 |
+| `flowpan/config` | `/config` | 设置、登录状态、索引与媒体库数据库、插件数据、运行组件与更新状态。 |
 | `flowpan/logs` | `/logs` | 项目运行日志。 |
-| `flowpan/media` | `/media` | 本地媒体、STRM 输出及页面设置引用的目录。 |
+| 可选本地目录 | `/media` | 需要访问宿主机本地影视、有声书或 qB 下载文件时挂载。 |
 | 可选共享目录 | `/cloud` | 启用 FUSE 后的统一挂载父目录。 |
 
-相对绑定路径按第一个 Compose 文件所在目录解析。本配置写的是 `../config`、`../logs`、`../media`，因此它们落在 `flowpan/` 下。若把 Compose 文件移动到其他位置，应同步改成正确的绝对路径。
+相对绑定路径按第一个 Compose 文件所在目录解析。`../config` 和 `../logs` 落在 `flowpan/` 下。若把 Compose 文件移动到其他位置，应同步改成正确的绝对路径。
 
-需要使用现有媒体目录时，可将 `../media:/media` 改为宿主机实际媒体目录的绝对路径。页面填写容器内路径，例如 `/media/strm`；其他容器使用这份文件时映射同一个宿主机目录。
+需要读取宿主机文件时，在 `volumes` 添加目录映射，例如 `/srv/flowpan/media:/media`，并在对应功能内选择容器路径。升级已有部署时，凡是仍由本地影视、有声书或 qB 使用的目录映射，都应沿用。
 
 ## NAS / 1Panel 图形界面
 
@@ -100,12 +95,12 @@ docker compose --env-file .env -f deploy/compose.yaml logs --tail=100
 | --- | --- |
 | 镜像 | 已导入的 Flowpan 主程序标签。 |
 | 命令 | 沿用镜像默认启动命令。 |
-| 环境变量 | `FLOWPAN_ROOT=/app`、`FLOWPAN_HOME=/config`、`FLOWPAN_LOGS_DIR=/logs`、`FLOWPAN_MEDIA_DIR=/media`、`TZ=Asia/Shanghai`。 |
-| 目录映射 | 持久化 `/config`、`/logs`、`/media`。 |
-| 端口 | 按需映射 8080 / 8081 / 8082。 |
+| 环境变量 | `FLOWPAN_ROOT=/app`、`FLOWPAN_HOME=/config`、`FLOWPAN_LOGS_DIR=/logs`、`TZ=Asia/Shanghai`。 |
+| 目录映射 | 持久化 `/config` 和 `/logs`。本地媒体目录按需映射。 |
+| 端口 | 将宿主机选定的端口映射到容器 `8080`。 |
 | 重启策略 | `unless-stopped` 或界面对应的自动重启选项。 |
 
-普通文件管理、STRM、转存和插件不要求 FUSE 设备权限。使用挂载功能时再追加下一节配置。
+文件管理、转存、网盘数据索引、内置 Emby 和插件可直接使用普通部署。需要将网盘文件提供给宿主机或其他容器时，再添加下一节的 FUSE 配置。
 
 <a id="fuse"></a>
 
@@ -177,4 +172,4 @@ volumes:
 
 ## 部署后检查
 
-完成管理员初始化和账号登录后，按需下载 FFmpeg / 浏览器，检查 STRM、文件浏览、插件和播放入口。配置顺序见 [使用指南](使用指南.md)，备份、升级和故障排查见 [升级与维护](maintenance.md)。
+完成管理员初始化和账号登录后，按需下载 FFmpeg 或浏览器，检查文件浏览、数据索引、插件和播放入口。 [使用指南](使用指南.md) · [升级与维护](maintenance.md)

@@ -17,7 +17,7 @@
 
 ## 持久化与备份
 
-`/config` 是首要备份目录，包含数据库、登录状态、插件配置与数据、下载的 FFmpeg / 浏览器、更新状态等。升级镜像时沿用原来的目录映射。`/media` 中的本地文件和 STRM 输出按自身备份策略保留；`/logs` 用于排障。
+`/config` 是首要备份目录，包含索引和媒体库数据库、登录状态、插件配置与数据、下载的 FFmpeg 和浏览器、更新状态等。升级镜像时沿用原来的目录映射。按需挂载的本地影视、有声书和下载文件使用各自的备份策略。`/logs` 用于排障。
 
 SQLite 数据库在运行中会有写入。以下示例先停止服务，再备份整个配置目录和部署文件：
 
@@ -74,7 +74,7 @@ docker compose --env-file .env -f deploy/compose.yaml restart flowpan-core
 docker compose --env-file .env -f deploy/compose.yaml ps
 docker compose --env-file .env -f deploy/compose.yaml logs --tail=200 flowpan-core
 docker compose --env-file .env -f deploy/compose.yaml exec flowpan-core flowpan version
-docker compose --env-file .env -f deploy/compose.yaml exec flowpan-core df -h /config /media
+docker compose --env-file .env -f deploy/compose.yaml exec flowpan-core df -h /config /logs
 ```
 
 后台日志、传输回执、插件运行记录及书库扫描状态分别对应不同任务。排查时先确定网盘账号、目录、任务时间和具体错误，再查看相关记录。
@@ -92,9 +92,9 @@ docker compose --env-file .env -f deploy/compose.yaml exec flowpan-core df -h /c
 | 音频探测失败 | 检查 FFprobe 就绪状态、文件可读性、音频格式和相应扫描日志；失败本身不代表正在上传。 |
 | 书库等待目录稳定 | 查看该账号绑定目录的变更、实际传输和复核状态；未完成任务、探测错误分别排查。 |
 | 转存 / 复制未完成 | 查看任务回执和目标目录；分享转存还需确认分享可访问及审核状态，115 跨账号秒传使用独立链路。 |
-| STRM 有文件但不能播放 | 检查文件内地址是否可由播放器访问、对应账号状态及代理模式。 |
+| 媒体库缺少新文件 | 查看网盘索引任务和媒体库绑定，确认对应目录的索引已更新。使用 MoviePilot 时再检查通知绑定和任务日志。 |
 | 挂载仅容器内可见 | 检查宿主机父目录是否共享、Flowpan 是否使用 `rshared`、其他容器是否使用 `rslave`，以及目录权限。 |
-| Emby / 飞牛影视无法访问 | 检查功能已启用、目标服务地址可由容器访问，以及监听端口与映射一致。 |
+| Emby 客户端无法连接 | 检查内置 Emby 服务开关、播放账号权限，以及客户端填写的 Flowpan 地址和端口。 |
 
 ## 插件数据维护
 

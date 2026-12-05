@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "storage-wopan",
-  "version": "0.2.5",
+  "version": "0.2.7",
   "requires": {
     "api_version": "1",
     "features": {
@@ -12,7 +12,7 @@
     ]
   },
   "name": "联通云盘",
-  "description": "将联通云盘个人空间接入账号中心、文件浏览、STRM 和上传任务。",
+  "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引和上传任务。",
   "category": "网盘",
   "config_schema_version": 1,
   "data_schema_version": 1,
@@ -31,9 +31,9 @@
     "schema_version": 2,
     "api_version": "1",
     "id": "storage-wopan",
-    "version": "0.2.5",
+    "version": "0.2.7",
     "name": "联通云盘",
-    "description": "将联通云盘个人空间接入账号中心、文件浏览、STRM 和上传任务。",
+    "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引和上传任务。",
     "category": "网盘",
     "icon": "folder",
     "runtime": "wasm",
@@ -95,8 +95,7 @@
     }
   },
   "release": {
-    "title": "联通云盘 0.2.5",
-    "notes": "保留联通云盘业务错误码和 HTTP 状态，修复错误解释后及 WASM 返回时丢失错误类型的问题；保留原有批量目录复用优化、扫码登录与续期流程。",
-    "url": "https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.11.22-wopan-sdk"
+    "title": "联通云盘 0.2.7",
+    "notes": "修复秒传回执解析，兼容布尔、数字和字符串形式的 hasFile。未知回执继续停止上传，避免重复创建文件。"
   }
 }

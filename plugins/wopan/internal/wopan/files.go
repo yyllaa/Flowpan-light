@@ -731,17 +731,17 @@ func debugRaw(tag string, b []byte) {
 func (c *Client) parseFiles(raw json.RawMessage) ([]Entry, bool, error) {
 	var r struct {
 		Files []struct {
-			ID          string `json:"id"`
-			FID         string `json:"fid"`
-			Name        string `json:"name"`
-			FileName    string `json:"fileName"`
-			Type        int    `json:"type"`
-			Size        any    `json:"size"`
-			FileSize    any    `json:"fileSize"`
-			CreateTime  string `json:"createTime"`
-			UpdateTime  string `json:"updateTime"`
-			FileVersion any    `json:"fileVersion"`
-			SpaceType   any    `json:"spaceType"`
+			ID          string          `json:"id"`
+			FID         string          `json:"fid"`
+			Name        string          `json:"name"`
+			FileName    string          `json:"fileName"`
+			Type        int             `json:"type"`
+			Size        json.RawMessage `json:"size"`
+			FileSize    json.RawMessage `json:"fileSize"`
+			CreateTime  string          `json:"createTime"`
+			UpdateTime  string          `json:"updateTime"`
+			FileVersion any             `json:"fileVersion"`
+			SpaceType   any             `json:"spaceType"`
 		} `json:"files"`
 		HasNext bool `json:"hasNext"`
 	}
@@ -758,17 +758,28 @@ func (c *Client) parseFiles(raw json.RawMessage) ([]Entry, bool, error) {
 		if name == "" {
 			name = f.FileName
 		}
-		sz := f.Size
-		if sz == nil {
-			sz = f.FileSize
+		size := listedFileSize(f.Size, f.FileSize)
+		if f.Type == 0 && size < 0 {
+			size = 0
 		}
 		out = append(out, Entry{
-			ID: f.ID, FID: f.FID, Name: name, Size: toInt(sz),
+			ID: f.ID, FID: f.FID, Name: name, Size: size,
 			IsDir: f.Type == 0, ModTime: mod,
 			FileVersion: toString(f.FileVersion), SpaceType: toString(f.SpaceType),
 		})
 	}
 	return out, r.HasNext, nil
+}
+
+// Dispatcher and PC responses use different fields and numeric encodings.
+func listedFileSize(primary, fallback json.RawMessage) int64 {
+	for _, value := range []json.RawMessage{primary, fallback} {
+		raw := strings.Trim(strings.TrimSpace(string(value)), `"`)
+		if size, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64); err == nil && size >= 0 {
+			return size
+		}
+	}
+	return -1
 }
 
 // Search 走 /wohome/pc/queryFilesByName（明文 REST，不需要加密）

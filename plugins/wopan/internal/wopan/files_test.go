@@ -33,4 +33,14 @@ func TestParseFilesBothShapes(t *testing.T) {
 	if got2[0].ModTime != "20260101000000" {
 		t.Fatalf("createTime 未回填: %+v", got2[0])
 	}
+
+	mixed := []byte(`{"files":[
+	  {"name":"movie.mkv","size":"","fileSize":"9007199254740993","type":1},
+	  {"name":"empty.mkv","size":0,"type":1},
+	  {"name":"unknown.mkv","type":1}
+	]}`)
+	items, _, err := c.parseFiles(mixed)
+	if err != nil || len(items) != 3 || items[0].Size != 9007199254740993 || items[1].Size != 0 || items[2].Size != -1 {
+		t.Fatalf("媒体大小解析错: %+v %v", items, err)
+	}
 }
