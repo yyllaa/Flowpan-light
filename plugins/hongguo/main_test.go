@@ -131,6 +131,38 @@ func TestDetailCacheUsesFixedSlotsAndExpiry(t *testing.T) {
 	}
 }
 
+func TestExactTitleSeparatesChineseSeasonNumbers(t *testing.T) {
+	entries := []catalogEntry{
+		{Title: "全球死考：刚下刑场你让我去考试第4季", ID: sampleID},
+		{Title: "全球死考：刚下刑场你让我去考试第一季", ID: secondID},
+	}
+	match, ambiguous := exactTitle(entries, "全球死考：刚下刑场你让我去考试第四季", 0)
+	if ambiguous || match.ID != sampleID {
+		t.Fatalf("wrong season match %+v, ambiguous=%v", match, ambiguous)
+	}
+	match, ambiguous = exactTitle(entries, "全球死考：刚下刑场你让我去考试第二季", 0)
+	if ambiguous || match.ID != "" {
+		t.Fatalf("unexpected other season match %+v, ambiguous=%v", match, ambiguous)
+	}
+}
+
+func TestSplitChineseSeasonVariants(t *testing.T) {
+	for _, tc := range []struct {
+		input, name string
+		season      int
+	}{
+		{"全球死考：刚下刑场你让我去考试第四季", "全球死考：刚下刑场你让我去考试", 4},
+		{"剧名 第 １２ 季", "剧名", 12},
+		{"剧名（第二十三季）", "剧名", 23},
+		{"剧名第两百零一季", "剧名", 201},
+	} {
+		name, season, ok := splitChineseSeason(tc.input)
+		if !ok || name != tc.name || season != tc.season {
+			t.Errorf("splitChineseSeason(%q) = %q, %d, %t", tc.input, name, season, ok)
+		}
+	}
+}
+
 const testDetail = `<script data-script-src="modern-inline">
 _ROUTER_DATA = {"loaderData":{"detail_page":{
   "seriesDetail":{"series_id":"7710503618658454553","series_name":"短剧新名字","series_intro":"官方简介",
