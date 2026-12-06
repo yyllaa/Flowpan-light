@@ -2258,7 +2258,7 @@
         }
       },
       "release": {
-        "notes": "Fix Chinese season-number matching and keep same-title seasons separate."
+        "notes": "修复中文季号匹配，支持‘第四季’等写法并区分同名剧集的不同季。"
       }
     }
   ]
