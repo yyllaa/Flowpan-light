@@ -2181,7 +2181,7 @@
     {
       "schema_version": 1,
       "id": "hongguo-scraper",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "name": "红果短剧刮削",
       "description": "按红果官网公开榜单或手动维护的剧名目录匹配短剧，读取简介、海报和公开演职员。",
       "category": "媒体刮削",
@@ -2193,9 +2193,9 @@
         "module": "plugin.wasm"
       },
       "package": {
-        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.06-hongguo-0.1.0/hongguo-scraper-0.1.0.zip",
-        "sha256": "4293cb3a774b3317ef1402c0b292e4e6df7bbf31f3990a77db1e7ab7f4307776",
-        "commit_sha": "55eb146b82afe82f26e278c386db9901908408dc"
+        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.06-hongguo-0.1.1/hongguo-scraper-0.1.1.zip",
+        "sha256": "4f32e70d230f39325a6039934c7202c5434b732a3c666597f02a9f32323e9437",
+        "commit_sha": "e652ea1abc591028d36de24f01db34e5ac032647"
       },
       "permissions": [
         "http.fetch",
@@ -2218,7 +2218,7 @@
         "schema_version": 2,
         "api_version": "1",
         "id": "hongguo-scraper",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "name": "红果短剧刮削",
         "description": "按红果官网公开榜单或手动维护的剧名目录匹配短剧，读取简介、海报和公开演职员。",
         "category": "媒体刮削",
@@ -2258,7 +2258,7 @@
         }
       },
       "release": {
-        "notes": "新增红果短剧刮削源，从官网公开榜单和详情读取元数据，支持从已有 NFO 导入剧名与红果 ID。"
+        "notes": "Fix Chinese season-number matching and keep same-title seasons separate."
       }
     }
   ]
