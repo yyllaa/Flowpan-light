@@ -123,6 +123,38 @@ func readPublicCatalog(fetch fetchPage) ([]catalogEntry, error) {
 	return entries, nil
 }
 
+func readSearchCatalog(body string) ([]catalogEntry, error) {
+	var payload struct {
+		SearchList json.RawMessage `json:"searchList"`
+	}
+	if err := json.Unmarshal([]byte(body), &payload); err != nil {
+		return nil, fmt.Errorf("红果搜索响应格式无效：%w", err)
+	}
+	if len(payload.SearchList) == 0 || string(payload.SearchList) == "null" {
+		return nil, fmt.Errorf("红果搜索响应缺少 searchList")
+	}
+	var rows []struct {
+		VideoData struct {
+			Title string `json:"series_title"`
+			ID    string `json:"series_id"`
+		} `json:"video_data"`
+	}
+	if err := json.Unmarshal(payload.SearchList, &rows); err != nil {
+		return nil, fmt.Errorf("红果搜索结果格式无效：%w", err)
+	}
+	entries := make([]catalogEntry, 0, len(rows))
+	seen := make(map[catalogEntry]bool, len(rows))
+	for _, row := range rows {
+		entry := catalogEntry{Title: strings.TrimSpace(row.VideoData.Title), ID: strings.TrimSpace(row.VideoData.ID)}
+		if entry.Title == "" || !validID(entry.ID) || seen[entry] {
+			continue
+		}
+		seen[entry] = true
+		entries = append(entries, entry)
+	}
+	return entries, nil
+}
+
 func detailURLID(raw string) string {
 	ref, err := url.Parse(raw)
 	if err != nil || ref.Path != "/detail" ||

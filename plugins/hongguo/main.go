@@ -7,12 +7,12 @@ import (
 	"hash/fnv"
 	"net/http"
 	"net/url"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
 	"unicode"
 
+	"flowpan/app/mediatitle"
 	"flowpan/app/pluginapi"
 	"flowpan/sdk/pluginwasm"
 	"golang.org/x/text/unicode/norm"
@@ -22,6 +22,7 @@ const website = "https://hongguoduanju.com"
 const catalogKey = "public-catalog-v1"
 const catalogTTL = 20 * time.Minute
 const detailCacheSlots = 16
+const searchCacheSlots = 32
 
 type catalogEntry struct {
 	Title       string `json:"title"`
@@ -39,14 +40,27 @@ type cachedMetadata struct {
 	Metadata pluginapi.MediaScrapeMetadata `json:"metadata"`
 }
 
+type searchCacheEntry struct {
+	Fetched time.Time      `json:"fetched"`
+	Query   string         `json:"query"`
+	Entries []catalogEntry `json:"entries"`
+}
+
 type fetchPage func(path string) (string, error)
 type loadCatalog func() ([]catalogEntry, error)
 type loadDetail func(id string) (pluginapi.MediaScrapeMetadata, error)
+type loadSearch func(query string) ([]catalogEntry, error)
 
 var errPageNotFound = errors.New("红果官网未找到该页面")
 
 func main() {
-	pluginwasm.Serve(pluginwasm.Handlers{MediaScrape: scrape})
+	pluginwasm.Serve(pluginwasm.Handlers{MediaScrape: scrape, ConfigValidate: validateConfig})
+}
+
+func validateConfig(invocation pluginwasm.Invocation) (pluginapi.Result, error) {
+	raw, _ := invocation.Request.Config["title_catalog"].(string)
+	_, err := parseTitleCatalog(raw)
+	return pluginapi.Result{}, err
 }
 
 func scrape(invocation pluginwasm.Invocation) (pluginapi.Result, error) {
@@ -59,7 +73,7 @@ func scrape(invocation pluginwasm.Invocation) (pluginapi.Result, error) {
 	if err != nil {
 		return pluginapi.Result{}, err
 	}
-	result, err := resolve(call, entries, cachedCatalog, cachedDetail)
+	result, err := resolve(call, entries, cachedCatalog, cachedDetail, cachedSearch)
 	if err != nil {
 		return pluginapi.Result{}, err
 	}
@@ -130,6 +144,54 @@ func cachedDetail(id string) (pluginapi.MediaScrapeMetadata, error) {
 	return metadata, nil
 }
 
+func searchCacheKey(query string) string {
+	hash := fnv.New32a()
+	_, _ = hash.Write([]byte(query))
+	return "public-search-v1-" + strconv.Itoa(int(hash.Sum32()%searchCacheSlots))
+}
+
+func searchQuery(name string) string {
+	query := []rune(strings.TrimSpace(name))
+	if len(query) > 30 {
+		query = query[:30]
+	}
+	return string(query)
+}
+
+func cachedSearch(query string) ([]catalogEntry, error) {
+	query = searchQuery(query)
+	key := searchCacheKey(query)
+	var cached searchCacheEntry
+	if err := pluginwasm.Get(key, &cached); err == nil && cached.Query == query && cacheCurrent(cached.Fetched) {
+		return cached.Entries, nil
+	}
+	entries, err := getSearch(query)
+	if err != nil {
+		return nil, err
+	}
+	_ = pluginwasm.Set(key, searchCacheEntry{Fetched: time.Now().UTC(), Query: query, Entries: entries})
+	return entries, nil
+}
+
+func getSearch(query string) ([]catalogEntry, error) {
+	query = searchQuery(query)
+	if query == "" {
+		return nil, fmt.Errorf("红果搜索标题为空")
+	}
+	values := url.Values{"query": []string{query}}
+	result, err := pluginwasm.Fetch(pluginwasm.HTTPRequest{
+		URL: website + "/api/search/result/?" + values.Encode(), Method: http.MethodGet,
+		Headers: map[string]string{"Accept": "application/json", "Referer": website + "/search/" + url.PathEscape(query)},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("红果公开搜索请求失败：%w", err)
+	}
+	if result.Status != http.StatusOK {
+		return nil, fmt.Errorf("红果公开搜索返回 HTTP %d", result.Status)
+	}
+	return readSearchCatalog(result.Body)
+}
+
 func getDetail(fetch fetchPage, id string) (pluginapi.MediaScrapeMetadata, error) {
 	body, err := fetch("/detail?series_id=" + url.QueryEscape(id))
 	if err != nil {
@@ -138,7 +200,7 @@ func getDetail(fetch fetchPage, id string) (pluginapi.MediaScrapeMetadata, error
 	return readDetail(body, id)
 }
 
-func resolve(call pluginapi.MediaScrapeCall, configured []catalogEntry, catalog loadCatalog, details loadDetail) (pluginapi.MediaScrapeResult, error) {
+func resolve(call pluginapi.MediaScrapeCall, configured []catalogEntry, catalog loadCatalog, details loadDetail, searches ...loadSearch) (pluginapi.MediaScrapeResult, error) {
 	if call.Provider != "hongguo" {
 		return pluginapi.MediaScrapeResult{}, fmt.Errorf("未声明的红果刮削源")
 	}
@@ -167,7 +229,15 @@ func resolve(call pluginapi.MediaScrapeCall, configured []catalogEntry, catalog 
 				return pluginapi.MediaScrapeResult{}, err
 			}
 			entry, ambiguous = exactTitle(entries, call.Name, call.Year)
-			public = true
+			public = entry.ID != ""
+			if entry.ID == "" && !ambiguous && len(searches) > 0 && normalizeTitle(call.Name) != "" {
+				searchEntries, searchErr := searches[0](call.Name)
+				if searchErr != nil {
+					return pluginapi.MediaScrapeResult{}, searchErr
+				}
+				entry, ambiguous = exactTitle(searchEntries, call.Name, call.Year)
+				public = entry.ID != ""
+			}
 		}
 	}
 	if ambiguous {
@@ -205,7 +275,7 @@ func parseTitleCatalog(raw string) ([]catalogEntry, error) {
 		}
 		values := strings.Split(line, "|")
 		if len(values) < 2 || len(values) > 3 {
-			return nil, fmt.Errorf("红果标题目录第 %d 条格式无效", i+1)
+			return nil, fmt.Errorf("红果标题目录第 %d 条格式无效，请填写 标题|红果ID，多条用分号分隔", i+1)
 		}
 		entry := catalogEntry{Title: strings.TrimSpace(values[0]), ID: strings.TrimSpace(values[1])}
 		if len(values) == 3 {
@@ -246,7 +316,7 @@ func exactTitle(entries []catalogEntry, name string, year int) (catalogEntry, bo
 }
 
 func normalizeTitle(value string) string {
-	if base, season, ok := splitChineseSeason(value); ok {
+	if base, season, ok := mediatitle.SplitChineseSeason(value); ok {
 		value = base + "第" + strconv.Itoa(season) + "季"
 	}
 	return strings.Map(func(r rune) rune {
@@ -255,62 +325,6 @@ func normalizeTitle(value string) string {
 		}
 		return unicode.ToLower(r)
 	}, norm.NFKC.String(value))
-}
-
-var chineseSeasonSuffix = regexp.MustCompile(`[\s\p{Zs}]*[（(\[【]?第[\s\p{Zs}]*([0-9０-９]{1,3}|[零〇一二两兩三四五六七八九十百]{1,6})[\s\p{Zs}]*季[）)\]】]?[\s\p{Zs}]*$`)
-
-// splitChineseSeason normalizes the Chinese and full-width season suffixes
-// used by directory names and public catalog titles. Keeping it in the
-// standalone plugin avoids a dependency on the Flowpan application module.
-func splitChineseSeason(title string) (name string, season int, ok bool) {
-	match := chineseSeasonSuffix.FindStringSubmatchIndex(title)
-	if match == nil {
-		return title, 0, false
-	}
-	numeral := strings.Map(func(r rune) rune {
-		if r >= '０' && r <= '９' {
-			return r - '０' + '0'
-		}
-		return r
-	}, title[match[2]:match[3]])
-	season, err := strconv.Atoi(numeral)
-	if err != nil {
-		digits := map[rune]int{'零': 0, '〇': 0, '一': 1, '二': 2, '两': 2, '兩': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9}
-		if !strings.ContainsAny(numeral, "十百") {
-			for _, r := range numeral {
-				season = season*10 + digits[r]
-			}
-		} else {
-			digit, lastUnit := 0, 1000
-			for _, r := range numeral {
-				unit := 0
-				switch r {
-				case '百':
-					unit = 100
-				case '十':
-					unit = 10
-				default:
-					digit = digits[r]
-				}
-				if unit == 0 {
-					continue
-				}
-				if unit >= lastUnit {
-					return title, 0, false
-				}
-				if digit == 0 {
-					digit = 1
-				}
-				season += digit * unit
-				digit, lastUnit = 0, unit
-			}
-			season += digit
-		}
-	}
-	if season < 1 || season > 999 {
-		return title, 0, false
-	}
-	return strings.TrimRight(title[:match[0]], " \t-_.—–"), season, true
 }
 
 func validID(id string) bool {

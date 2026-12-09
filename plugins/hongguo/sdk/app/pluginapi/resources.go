@@ -23,15 +23,15 @@ type ResourceProvider struct {
 }
 
 type Resource struct {
-	ID      string   `json:"id"`
-	Title   string   `json:"title"`
-	Description string `json:"description,omitempty"`
-	Size    string   `json:"size,omitempty"`
-	Points  int      `json:"points"`
-	Owned   bool     `json:"owned"`
-	PanType string   `json:"pan_type"`
-	Files   []string `json:"files,omitempty"`
-	Tags    []string `json:"tags,omitempty"`
+	ID          string   `json:"id"`
+	Title       string   `json:"title"`
+	Description string   `json:"description,omitempty"`
+	Size        string   `json:"size,omitempty"`
+	Points      int      `json:"points"`
+	Owned       bool     `json:"owned"`
+	PanType     string   `json:"pan_type"`
+	Files       []string `json:"files,omitempty"`
+	Tags        []string `json:"tags,omitempty"`
 }
 
 type ResourceLinks struct {

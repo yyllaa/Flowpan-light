@@ -11,7 +11,7 @@ import (
 )
 
 type Handler func(Invocation) (pluginapi.Result, error)
-type Handlers struct{ Run, Health, Migrate, Storage, Recognition, MediaScrape Handler }
+type Handlers struct{ Run, Health, Migrate, Storage, Recognition, MediaScrape, ConfigValidate Handler }
 
 // Serve owns command decoding and JSON output. Health/migrate never invoke Run.
 func Serve(handlers Handlers) {
@@ -47,6 +47,8 @@ func serve(input io.Reader, output io.Writer, handlers Handlers) error {
 			handler = handlers.Migrate
 		case "run":
 			handler = handlers.Run
+		case pluginapi.ConfigValidationMode:
+			handler = handlers.ConfigValidate
 		case "recognition":
 			if invocation.Request.Recognition == nil {
 				return pluginapi.Result{Failed: true, Message: "缺少识别调用上下文"}
@@ -66,7 +68,7 @@ func serve(input io.Reader, output io.Writer, handlers Handlers) error {
 			return pluginapi.Result{Failed: true, Message: "插件调用模式无效"}
 		}
 		if handler == nil {
-			if invocation.Mode == "run" || invocation.Mode == "storage" || invocation.Mode == "recognition" || invocation.Mode == pluginapi.MediaScrapeMode {
+			if invocation.Mode == "run" || invocation.Mode == "storage" || invocation.Mode == "recognition" || invocation.Mode == pluginapi.MediaScrapeMode || invocation.Mode == pluginapi.ConfigValidationMode {
 				return pluginapi.Result{Failed: true, Message: "插件缺少运行处理函数"}
 			}
 			return pluginapi.Result{Message: "ready"}

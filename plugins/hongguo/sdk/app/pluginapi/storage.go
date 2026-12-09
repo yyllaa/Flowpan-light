@@ -47,7 +47,7 @@ func (d StorageDefinition) Validate() error {
 	seen := map[string]bool{}
 	for _, c := range d.Capabilities {
 		switch c {
-		case "list", "stat", "read", "link", "upload", "mkdir", "rename", "delete", "copy", "move", "refresh", "share", "changes":
+		case "list", "stat", "read", "link", "upload", "mkdir", "rename", "delete", "copy", "move", "refresh", "share", "offline", "changes":
 		default:
 			return fmt.Errorf("网盘能力未注册：%s", c)
 		}
@@ -118,25 +118,26 @@ type StorageCall struct {
 	Params       StorageParams   `json:"params"`
 }
 type StorageParams struct {
-	ID                string               `json:"id,omitempty"`
-	ParentID          string               `json:"parent_id,omitempty"`
-	IDs               []string             `json:"ids,omitempty"`
-	Name              string               `json:"name,omitempty"`
-	Cursor            string               `json:"cursor,omitempty"`
-	Offset            int                  `json:"offset,omitempty"`
-	Limit             int                  `json:"limit,omitempty"`
-	Order             string               `json:"order,omitempty"`
-	Asc               bool                 `json:"asc,omitempty"`
-	Keyword           string               `json:"keyword,omitempty"`
-	ReadOffset        int64                `json:"read_offset,omitempty"`
-	ReadLength        int64                `json:"read_length,omitempty"`
-	UserAgent         string               `json:"user_agent,omitempty"`
-	Method            string               `json:"method,omitempty"`
-	Refresh           bool                 `json:"refresh,omitempty"`
-	IndexListReadOnly bool                 `json:"index_list_read_only,omitempty"`
-	Upload            *StorageUpload       `json:"upload,omitempty"`
-	Field             string               `json:"field,omitempty"`
-	Share             *StorageShareRequest `json:"share,omitempty"`
+	ID                string                 `json:"id,omitempty"`
+	ParentID          string                 `json:"parent_id,omitempty"`
+	IDs               []string               `json:"ids,omitempty"`
+	Name              string                 `json:"name,omitempty"`
+	Cursor            string                 `json:"cursor,omitempty"`
+	Offset            int                    `json:"offset,omitempty"`
+	Limit             int                    `json:"limit,omitempty"`
+	Order             string                 `json:"order,omitempty"`
+	Asc               bool                   `json:"asc,omitempty"`
+	Keyword           string                 `json:"keyword,omitempty"`
+	ReadOffset        int64                  `json:"read_offset,omitempty"`
+	ReadLength        int64                  `json:"read_length,omitempty"`
+	UserAgent         string                 `json:"user_agent,omitempty"`
+	Method            string                 `json:"method,omitempty"`
+	Refresh           bool                   `json:"refresh,omitempty"`
+	IndexListReadOnly bool                   `json:"index_list_read_only,omitempty"`
+	Upload            *StorageUpload         `json:"upload,omitempty"`
+	Field             string                 `json:"field,omitempty"`
+	Share             *StorageShareRequest   `json:"share,omitempty"`
+	Offline           *StorageOfflineRequest `json:"offline,omitempty"`
 }
 type StorageHash struct {
 	Algorithm string `json:"algorithm"`

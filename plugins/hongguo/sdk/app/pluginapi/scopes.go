@@ -60,7 +60,7 @@ func IntersectScope(frozen, current Scope) Scope {
 	if frozen.AccountDirectoryIDs != nil && current.AccountDirectoryIDs != nil {
 		out.AccountDirectoryIDs = map[string][]string{}
 		for _, account := range out.Accounts {
-			for _, id := range frozen.AccountDirectoryIDs[account] {
+			for _, id := range frozen.DirectoryIDs(account) {
 				if current.AllowsDirectoryID(account, id) {
 					out.AccountDirectoryIDs[account] = append(out.AccountDirectoryIDs[account], id)
 				}

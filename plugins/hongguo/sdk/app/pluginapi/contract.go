@@ -42,6 +42,9 @@ type CompatibilityReport struct {
 
 type CompatibilityError struct{ Report CompatibilityReport }
 
+const ConfigValidationFeature = "plugin.config-validation"
+const ConfigValidationMode = "config_validate"
+
 func (e *CompatibilityError) Error() string {
 	parts := make([]string, 0, len(e.Report.Missing))
 	for _, issue := range e.Report.Missing {
@@ -63,8 +66,9 @@ func CurrentHostContract(hostVersion string) HostContract {
 			"manifest.requirements": 1, "manifest.extensions": 1, "plugins.capabilities": 1,
 			"jobs.continuation": 1, "http.response.base64": 1,
 			"media.cover-artifact": 1, "media.lyrics": 1,
-			MediaScrapeFeature:  1,
-			"state.indexed-get": 1, "files.verified-publish": 1,
+			MediaScrapeFeature:      1,
+			ConfigValidationFeature: 1,
+			"state.indexed-get":     1, "files.verified-publish": 1,
 			"ui.pages": 1, "ui.file-picker": 1, "actions.dynamic-options": 1, "tasks.activity": 1,
 			"interaction.menus":        1,
 			"storage.account-endpoint": 1, "storage.path-refs": 1,

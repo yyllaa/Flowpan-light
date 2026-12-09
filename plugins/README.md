@@ -13,7 +13,7 @@ https://github.com/yyllaa/Flowpan-light/tree/main/plugins
 | [联通云盘](wopan/README.md) | storage-wopan | 0.2.8 | [下载](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.12.09-wopan-0.2.8) |
 | [ED2K 工具](ed2k/README.md) | ed2k | 1.0.4 | [下载](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.12.09-ed2k-1.0.4) |
 | [OpenList](openlist/README.md) | storage-openlist | 0.1.1 | [下载](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.11.24-openlist-0.1.1) |
-| [红果短剧刮削](hongguo/README.md) | hongguo-scraper | 0.1.0 | [下载](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.12.06-hongguo-0.1.0) |
+| [红果短剧刮削](hongguo/README.md) | hongguo-scraper | 0.1.2 | [下载](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.12.09-hongguo-0.1.2) |
 
 插件市场以 [index.json](index.json) 为准。各插件目录说明配置、网络和配套主程序要求。其他版本及当时的验收记录见[发布归档](../docs/archive/README.md)。
 

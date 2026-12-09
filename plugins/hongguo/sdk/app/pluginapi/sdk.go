@@ -59,7 +59,9 @@ func validateActionInputs(a Action) error {
 		default:
 			return fmt.Errorf("插件动作参数类型无效：%s", f.Key)
 		}
-		if f.OptionsSource != "" && (f.Type != "multi-select" || !identifier.MatchString(f.OptionsSource) || len(f.Options)>0) { return fmt.Errorf("插件动态选项无效：%s", f.Key) }
+		if f.OptionsSource != "" && (f.Type != "multi-select" || !identifier.MatchString(f.OptionsSource) || len(f.Options) > 0) {
+			return fmt.Errorf("插件动态选项无效：%s", f.Key)
+		}
 		seen[f.Key] = true
 	}
 	groups := map[string]bool{}
