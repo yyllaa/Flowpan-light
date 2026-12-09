@@ -310,10 +310,11 @@ func (c *Client) batch(ctx context.Context, req batchReq) error {
 		}
 		var r struct {
 			Success     *bool  `json:"success"`
-			Finish      bool   `json:"finish"`
+			Finish      *bool  `json:"finish"`
+			TaskID      string `json:"taskId"`
 			FailMessage string `json:"failMessage"`
 		}
-		if json.Unmarshal(data, &r) != nil || r.Success == nil {
+		if json.Unmarshal(data, &r) != nil || r.Success == nil || r.Finish == nil {
 			return errors.New("联通云盘写入回执未确认，请检查远端后重试")
 		}
 		if !*r.Success {
@@ -321,6 +322,13 @@ func (c *Client) batch(ctx context.Context, req batchReq) error {
 				r.FailMessage = "服务端返回 success=false"
 			}
 			return errors.New("wopan: " + r.FailMessage)
+		}
+		if !*r.Finish {
+			message := "联通云盘写入任务尚未完成，请稍后检查远端"
+			if r.TaskID != "" {
+				message += "（任务 " + r.TaskID + "）"
+			}
+			return errors.New("wopan: " + message)
 		}
 		return nil
 	}

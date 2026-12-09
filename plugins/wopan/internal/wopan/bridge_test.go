@@ -56,10 +56,28 @@ func TestParseQuickTransferReceiptRejectsAmbiguousOrIncompleteReceipts(t *testin
 	}
 }
 
+func TestParseQuickTransferReceiptAcceptsWCFileID(t *testing.T) {
+	wire := `{"meta":{"code":"0000"},"result":{"hasFile":1,"wcFileId":"wc-file"}}`
+	fid, hit, err := parseQuickTransferReceipt([]byte(wire))
+	if err != nil || !hit || fid != "wc-file" {
+		t.Fatalf("parseQuickTransferReceipt() = (%q, %t, %v)", fid, hit, err)
+	}
+}
+
 func TestParseQuickTransferReceiptPreservesProviderErrorCode(t *testing.T) {
-	_, _, err := parseQuickTransferReceipt([]byte(`{"meta":{"code":"2001"},"result":{"hasFile":false}}`))
-	var apiErr *APIError
-	if !errors.As(err, &apiErr) || apiErr.Code != "2001" {
-		t.Fatalf("expected APIError code 2001, got %v", err)
+	for _, test := range []struct {
+		name, wire, code, desc string
+	}{
+		{"quota with flag", `{"meta":{"code":"2001"},"result":{"hasFile":false}}`, "2001", "云盘容量不足"},
+		{"quota without result", `{"meta":{"code":"2001"}}`, "2001", "云盘容量不足"},
+		{"provider error with scalar result", `{"meta":{"code":"9999"},"result":false}`, "9999", "秒传请求未成功"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			_, _, err := parseQuickTransferReceipt([]byte(test.wire))
+			var apiErr *APIError
+			if !errors.As(err, &apiErr) || apiErr.Code != test.code || apiErr.Desc != test.desc {
+				t.Fatalf("expected APIError code %s and description %q, got %v", test.code, test.desc, err)
+			}
+		})
 	}
 }

@@ -22,7 +22,7 @@ func (a *adapter) mutate(ctx context.Context, op string, p pluginapi.StoragePara
 			return err
 		}
 		if ref.ID == "0" {
-			return errors.New("根目录不支持删除或移动")
+			return errors.New("根目录不支持删除、移动或复制")
 		}
 		if !seen[ref.ID] {
 			seen[ref.ID] = true
@@ -30,7 +30,7 @@ func (a *adapter) mutate(ctx context.Context, op string, p pluginapi.StoragePara
 		}
 	}
 	var target objectRef
-	if op == "move" {
+	if op == "move" || op == "copy" {
 		var err error
 		target, err = decodeRef(p.ParentID)
 		if err != nil || !target.Dir {
@@ -41,11 +41,11 @@ func (a *adapter) mutate(ctx context.Context, op string, p pluginapi.StoragePara
 				continue
 			}
 			if target.ID == ref.ID {
-				return errors.New("目录不能移动到自身或子目录")
+				return errors.New("目录不能复制或移动到自身或子目录")
 			}
 			for _, id := range target.Ancestors {
 				if id == ref.ID {
-					return errors.New("目录不能移动到自身或子目录")
+					return errors.New("目录不能复制或移动到自身或子目录")
 				}
 			}
 		}
@@ -107,6 +107,9 @@ func (a *adapter) mutate(ctx context.Context, op string, p pluginapi.StoragePara
 	}
 	if op == "move" {
 		return a.client.Move(ctx, wopan.SpacePersonal, files, dirs, target.ID, "", "", version)
+	}
+	if op == "copy" {
+		return a.client.Copy(ctx, wopan.SpacePersonal, files, dirs, target.ID, "", "")
 	}
 	return a.client.Delete(ctx, wopan.SpacePersonal, files, dirs)
 }

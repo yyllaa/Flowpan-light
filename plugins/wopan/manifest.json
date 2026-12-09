@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "storage-wopan",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "requires": {
     "api_version": "1",
     "features": {
@@ -31,7 +31,7 @@
     "schema_version": 2,
     "api_version": "1",
     "id": "storage-wopan",
-    "version": "0.2.7",
+    "version": "0.2.8",
     "name": "联通云盘",
     "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引和上传任务。",
     "category": "网盘",
@@ -89,13 +89,14 @@
         "rename",
         "delete",
         "move",
+        "copy",
         "refresh",
         "share"
       ]
     }
   },
   "release": {
-    "title": "联通云盘 0.2.7",
-    "notes": "修复秒传回执解析，兼容布尔、数字和字符串形式的 hasFile。未知回执继续停止上传，避免重复创建文件。"
+    "title": "联通云盘 0.2.8",
+    "notes": "接入联通云盘个人空间文件和目录复制；修复秒传错误码与文件标识解析。"
   }
 }

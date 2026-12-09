@@ -41,6 +41,43 @@ func TestWopanMoveFileVersionAndDuplicateSelection(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestWopanCopyFilePreservesSource(t *testing.T) {
+	s := wopanfixture.New()
+	defer s.Close()
+	s.Files["a:0"] = append(s.Files["a:0"], wopanfixture.File{ID: "target", Name: "目标", Type: 0})
+	file := mutationRef("media-a", "0", false, "0")
+	target := mutationRef("target", "0", true, "0")
+	res := mutationCall(t, s, context.Background(), "copy", []string{file}, target)
+	if res.Failed || s.Count(batchPath) != 1 {
+		t.Fatalf("copy failed: %+v", res)
+	}
+	if len(s.Files["a:0"]) != 3 || len(s.Files["a:target"]) != 1 || s.Files["a:target"][0].Name != "测试影片.mkv" {
+		t.Fatalf("copy did not preserve source and create target copy: root=%+v target=%+v", s.Files["a:0"], s.Files["a:target"])
+	}
+	if err := s.Check(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestWopanCopyDirectoryPreservesSourceTree(t *testing.T) {
+	s := wopanfixture.New()
+	defer s.Close()
+	dir := mutationRef("dir-a", "0", true, "0")
+	res := mutationCall(t, s, context.Background(), "copy", []string{dir}, rootID)
+	if res.Failed || s.Count(batchPath) != 1 {
+		t.Fatalf("directory copy failed: %+v", res)
+	}
+	if len(s.Files["a:0"]) != 3 || len(s.Files["a:dir-a"]) != 1 || len(s.Files["a:dir-a-copy-1"]) != 1 {
+		t.Fatalf("copy did not preserve source tree: root=%+v source=%+v copied=%+v", s.Files["a:0"], s.Files["a:dir-a"], s.Files["a:dir-a-copy-1"])
+	}
+	if s.Files["a:dir-a-copy-1"][0].Name != "01.测试.m4a" {
+		t.Fatal("directory copy lost nested file")
+	}
+	if err := s.Check(); err != nil {
+		t.Fatal(err)
+	}
+}
 func TestWopanDeleteFileAndRecursiveDirectory(t *testing.T) {
 	s := wopanfixture.New()
 	defer s.Close()
@@ -92,8 +129,12 @@ func TestWopanMutationSelectionValidation(t *testing.T) {
 		{"wrong-type", "delete", []string{mutationRef("media-a", "0", true, "0")}, ""},
 		{"self", "move", []string{dir}, dir},
 		{"descendant", "move", []string{dir}, mutationRef("child", "dir-a", true, "0", "dir-a")},
+		{"self-copy", "copy", []string{dir}, dir},
+		{"descendant-copy", "copy", []string{dir}, mutationRef("child", "dir-a", true, "0", "dir-a")},
 		{"file-target", "move", []string{dir}, file},
+		{"file-copy-target", "copy", []string{dir}, file},
 		{"stale-target", "move", []string{file}, mutationRef("gone", "0", true, "0")},
+		{"stale-copy-target", "copy", []string{file}, mutationRef("gone", "0", true, "0")},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			s := wopanfixture.New()
@@ -108,6 +149,7 @@ func TestWopanMutationSelectionValidation(t *testing.T) {
 func TestWopanMutationErrorsDoNotReplayUnknownWrites(t *testing.T) {
 	for _, c := range []struct{ name, code, reply string }{
 		{"system-error", "9999", "{}"}, {"refused", "", `{"success":false,"failMessage":"denied"}`},
+		{"pending", "", `{"success":true,"finish":false,"taskId":"pending-copy"}`},
 		{"unknown", "", "{}"}, {"invalid", "", `"bad-receipt"`},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -118,9 +160,31 @@ func TestWopanMutationErrorsDoNotReplayUnknownWrites(t *testing.T) {
 			if !res.Failed || s.Count(batchPath) != 1 || len(s.Files["a:0"]) != 2 || strings.Contains(res.Message, wopanfixture.TokenA) {
 				t.Fatalf("write error lost/replayed: %+v requests=%d", res, s.Count(batchPath))
 			}
+			if c.name == "pending" && !strings.Contains(res.Message, "pending-copy") {
+				t.Fatalf("pending task id missing from error: %+v", res)
+			}
 		})
 	}
 }
+
+func TestWopanCopyPendingReceiptDoesNotReplay(t *testing.T) {
+	s := wopanfixture.New()
+	defer s.Close()
+	s.SetBatchReply("", `{"success":true,"finish":false,"taskId":"pending-copy"}`)
+	file := mutationRef("media-a", "0", false, "0")
+	target := mutationRef("dir-a", "0", true, "0")
+	res := mutationCall(t, s, context.Background(), "copy", []string{file}, target)
+	if !res.Failed || s.Count(batchPath) != 1 {
+		t.Fatalf("pending copy was not rejected exactly once: %+v requests=%d", res, s.Count(batchPath))
+	}
+	if !strings.Contains(res.Message, "pending-copy") {
+		t.Fatalf("pending copy task id missing from error: %+v", res)
+	}
+	if len(s.Files["a:0"]) != 2 || len(s.Files["a:dir-a"]) != 1 {
+		t.Fatalf("pending copy changed remote state: root=%+v target=%+v", s.Files["a:0"], s.Files["a:dir-a"])
+	}
+}
+
 func TestWopanMutationCancellation(t *testing.T) {
 	s := wopanfixture.New()
 	defer s.Close()

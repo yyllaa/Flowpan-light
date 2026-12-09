@@ -89,28 +89,39 @@ func parseQuickTransferReceipt(raw []byte) (string, bool, error) {
 		Meta struct {
 			Code string `json:"code"`
 		} `json:"meta"`
-		Result struct {
-			HasFile json.RawMessage `json:"hasFile"`
-			FID     string          `json:"fid"`
-			FileID  string          `json:"fileId"`
-		} `json:"result"`
+		Result json.RawMessage `json:"result"`
 	}
-	if json.Unmarshal(raw, &v) != nil || v.Meta.Code == "" || len(v.Result.HasFile) == 0 {
+	if json.Unmarshal(raw, &v) != nil || v.Meta.Code == "" {
 		return "", false, errors.New("联通云盘秒传回执无效")
+	}
+	if v.Meta.Code == "2001" {
+		return "", false, &APIError{Code: v.Meta.Code, Desc: "云盘容量不足"}
 	}
 	if v.Meta.Code != "0000" {
 		return "", false, &APIError{Code: v.Meta.Code, Desc: "秒传请求未成功"}
 	}
-	hit, err := parseQuickTransferHasFile(v.Result.HasFile)
+	var result struct {
+		HasFile  json.RawMessage `json:"hasFile"`
+		FID      string          `json:"fid"`
+		FileID   string          `json:"fileId"`
+		WCFileID string          `json:"wcFileId"`
+	}
+	if json.Unmarshal(v.Result, &result) != nil {
+		return "", false, errors.New("联通云盘秒传回执无效")
+	}
+	hit, err := parseQuickTransferHasFile(result.HasFile)
 	if err != nil {
 		return "", false, errors.New("联通云盘秒传回执无效")
 	}
 	if !hit {
 		return "", false, nil
 	}
-	fid := v.Result.FID
+	fid := result.FID
 	if fid == "" {
-		fid = v.Result.FileID
+		fid = result.FileID
+	}
+	if fid == "" {
+		fid = result.WCFileID
 	}
 	if fid == "" {
 		return "", false, errors.New("联通云盘秒传已命中，未返回文件标识，请检查远端")

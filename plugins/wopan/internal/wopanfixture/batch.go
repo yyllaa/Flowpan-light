@@ -27,7 +27,7 @@ func (s *Server) batch(w http.ResponseWriter, r *http.Request, owner string) {
 		Version     string   `json:"fileVersion"`
 		Device      string   `json:"deviceNo"`
 	}
-	if r.Method != "POST" || json.NewDecoder(r.Body).Decode(&p) != nil || p.Space != "0" || p.Files == nil || p.Dirs == nil || p.Device == "" || len(p.Files)+len(p.Dirs) == 0 || (p.Task != "MOVE" && p.Task != "DELETE") {
+	if r.Method != "POST" || json.NewDecoder(r.Body).Decode(&p) != nil || p.Space != "0" || p.Files == nil || p.Dirs == nil || p.Device == "" || len(p.Files)+len(p.Dirs) == 0 || (p.Task != "MOVE" && p.Task != "COPY" && p.Task != "DELETE") {
 		fail("batch request shape")
 		return
 	}
@@ -60,7 +60,7 @@ func (s *Server) batch(w http.ResponseWriter, r *http.Request, owner string) {
 		}
 		return "", File{}, false
 	}
-	if p.Task == "MOVE" {
+	if p.Task == "MOVE" || p.Task == "COPY" {
 		if p.TargetSpace != "0" || p.Target == "" {
 			fail("move target space")
 			return
@@ -93,6 +93,42 @@ func (s *Server) batch(w http.ResponseWriter, r *http.Request, owner string) {
 	}
 	if (len(p.Files) != 1 || len(p.Dirs) > 0 || p.Task != "MOVE") && p.Version != "" {
 		fail("unexpected move version")
+		return
+	}
+	if p.Task == "COPY" {
+		batchNumber := s.Calls[r.URL.Path]
+		copyID := func(id string) string { return fmt.Sprintf("%s-copy-%d", id, batchNumber) }
+		var copyDirectory func(string, string)
+		copyDirectory = func(sourceID, targetID string) {
+			for _, item := range s.Files[owner+":"+sourceID] {
+				sourceChildID := item.ID
+				item.ID = copyID(sourceChildID)
+				if item.FID != "" {
+					item.FID = copyID(item.FID)
+				}
+				s.Files[owner+":"+targetID] = append(s.Files[owner+":"+targetID], item)
+				if item.Type == 0 {
+					copyDirectory(sourceChildID, item.ID)
+				}
+			}
+		}
+		for id, parent := range selected {
+			for _, item := range s.Files[parent] {
+				if item.ID != id {
+					continue
+				}
+				item.ID = copyID(item.ID)
+				if item.FID != "" {
+					item.FID = copyID(item.FID)
+				}
+				s.Files[owner+":"+p.Target] = append(s.Files[owner+":"+p.Target], item)
+				if item.Type == 0 {
+					copyDirectory(id, item.ID)
+				}
+				break
+			}
+		}
+		rest(w, map[string]any{"success": true, "finish": true, "taskId": fmt.Sprintf("batch-%d", batchNumber)})
 		return
 	}
 	for id, parent := range selected {
