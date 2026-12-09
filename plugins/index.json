@@ -2184,9 +2184,9 @@
     {
       "schema_version": 1,
       "id": "hongguo-scraper",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "name": "红果短剧刮削",
-      "description": "按红果官网公开榜单或手动维护的剧名目录匹配短剧，读取简介、海报和公开演职员。",
+      "description": "通过红果官网公开目录和搜索匹配短剧，读取简介、海报和公开演职员，支持手动标题映射。",
       "category": "媒体刮削",
       "config_schema_version": 1,
       "data_schema_version": 1,
@@ -2196,9 +2196,9 @@
         "module": "plugin.wasm"
       },
       "package": {
-        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.06-hongguo-0.1.1/hongguo-scraper-0.1.1.zip",
-        "sha256": "4f32e70d230f39325a6039934c7202c5434b732a3c666597f02a9f32323e9437",
-        "commit_sha": "e652ea1abc591028d36de24f01db34e5ac032647"
+        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.09-hongguo-0.1.2/hongguo-scraper-0.1.2.zip",
+        "sha256": "38ece0abbd58286fd20ee57f4f8cb9e3e0f695804e5583ea7e33409e0b1f815b",
+        "commit_sha": "230f6a252bc971df4909bbb0c63b24f0e434d987"
       },
       "permissions": [
         "http.fetch",
@@ -2209,7 +2209,8 @@
         "api_version": "1",
         "features": {
           "manifest.requirements": 1,
-          "media.scrape-provider": 1
+          "media.scrape-provider": 1,
+          "plugin.config-validation": 1
         },
         "tools": [
           "http.fetch",
@@ -2221,9 +2222,9 @@
         "schema_version": 2,
         "api_version": "1",
         "id": "hongguo-scraper",
-        "version": "0.1.1",
+        "version": "0.1.2",
         "name": "红果短剧刮削",
-        "description": "按红果官网公开榜单或手动维护的剧名目录匹配短剧，读取简介、海报和公开演职员。",
+        "description": "通过红果官网公开目录和搜索匹配短剧，读取简介、海报和公开演职员，支持手动标题映射。",
         "category": "媒体刮削",
         "icon": "file",
         "runtime": "wasm",
@@ -2243,7 +2244,7 @@
             "key": "title_catalog",
             "label": "标题／红果 ID 目录",
             "type": "text",
-            "hint": "可选。格式为 标题|红果ID|首播日期，多条用分号分隔，首播日期可省略。"
+            "hint": "留空使用官网公开目录和搜索。手动映射格式为 标题|红果ID，可追加 |首播日期，多条用分号分隔。"
           }
         ],
         "actions": [],
@@ -2261,7 +2262,7 @@
         }
       },
       "release": {
-        "notes": "修复中文季号匹配，支持‘第四季’等写法并区分同名剧集的不同季。"
+        "notes": "增加官网公开搜索，目录未匹配时按完整剧名搜索并核验详情，搜索结果缓存 20 分钟。保存前校验标题与红果 ID 目录并提示无效条目，季数参与精确匹配。"
       }
     }
   ]
