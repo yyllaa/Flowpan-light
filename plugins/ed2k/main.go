@@ -8,6 +8,14 @@ import (
 	"flowpan/sdk/pluginwasm"
 )
 
+// ED2K generation uses the host's storage reader, so the plugin only accepts
+// providers that expose the file-browser contract and are intentionally
+// enabled in this plugin. The account value is the host account/source ID
+// returned by accounts.list.
+func supportsED2KProvider(provider string) bool {
+	return provider == "p115" || provider == "guangya"
+}
+
 func main() { pluginwasm.Serve(pluginwasm.Handlers{Run: run}) }
 func run(inv pluginwasm.Invocation) (pluginapi.Result, error) {
 	r := inv.Request
@@ -34,7 +42,7 @@ func run(inv pluginwasm.Invocation) (pluginapi.Result, error) {
 			}
 		}
 		if input.Account == "" || len(input.IDs) == 0 || len(input.IDs) > 50 {
-			return pluginapi.Result{}, fmt.Errorf("请在 115 文件浏览中选择 1–50 个文件")
+			return pluginapi.Result{}, fmt.Errorf("请在支持 ED2K 的网盘文件浏览中选择 1–50 个文件")
 		}
 		var accounts []struct {
 			ID       string `json:"id"`
@@ -45,10 +53,10 @@ func run(inv pluginwasm.Invocation) (pluginapi.Result, error) {
 		}
 		supported := false
 		for _, a := range accounts {
-			supported = supported || a.ID == input.Account && a.Provider == "p115"
+			supported = supported || a.ID == input.Account && supportsED2KProvider(a.Provider)
 		}
 		if !supported {
-			return pluginapi.Result{}, fmt.Errorf("请选择已授权的 115 账号")
+			return pluginapi.Result{}, fmt.Errorf("请选择已授权且支持 ED2K 的网盘账号")
 		}
 		items := []pluginapi.ED2KTask{}
 		failures := []map[string]string{}

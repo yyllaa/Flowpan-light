@@ -36,7 +36,7 @@
   }
   function render() {
     const list=$("list"); list.replaceChildren();
-    if(!state.items.length) { const empty=node("div",undefined,"empty"); empty.append(node("strong",state.total ? "当前页没有记录" : "还没有生成记录"),node("p","在文件浏览中勾选 115 文件，选择“生成 ED2K”。")); list.append(empty); }
+    if(!state.items.length) { const empty=node("div",undefined,"empty"); empty.append(node("strong",state.total ? "当前页没有记录" : "还没有生成记录"),node("p","在 115 或光鸭网盘的文件浏览中选择文件，使用“生成 ED2K”。")); list.append(empty); }
     for(const item of state.items) {
       if(state.selected.has(item.id)) state.selected.set(item.id,item);
       const row=node("article",undefined,"record"); row.classList.toggle("checked",state.selected.has(item.id));
