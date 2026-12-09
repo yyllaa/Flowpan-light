@@ -1769,7 +1769,7 @@
     {
       "schema_version": 1,
       "id": "storage-wopan",
-      "version": "0.2.7",
+      "version": "0.2.8",
       "requires": {
         "api_version": "1",
         "features": {
@@ -1780,7 +1780,7 @@
         ]
       },
       "name": "联通云盘",
-      "description": "将联通云盘个人空间接入账号中心、文件浏览、STRM 和上传任务。",
+      "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引和上传任务。",
       "category": "网盘",
       "config_schema_version": 1,
       "data_schema_version": 1,
@@ -1789,9 +1789,9 @@
         "module": "plugin.wasm"
       },
       "package": {
-        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.05-wopan-0.2.7/storage-wopan-0.2.7.zip",
-        "sha256": "dd67054af52d25f3bd17646aa85b5e6e757cf788867808cd8f6ede08208a576d",
-        "commit_sha": "94e237f77b19a1a74fb7ee996ba4abc2fbd838d1"
+        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.09-wopan-0.2.8/storage-wopan-0.2.8.zip",
+        "sha256": "8e6b5d07a29f0a7035b5088dbe7ba9bb2ffa9b2b017256e685870bb3f1d0687e",
+        "commit_sha": "d24277d0747a6f85d9ffcd76dbf213c33a2b81b5"
       },
       "permissions": [
         "storage.provider",
@@ -1801,9 +1801,9 @@
         "schema_version": 2,
         "api_version": "1",
         "id": "storage-wopan",
-        "version": "0.2.7",
+        "version": "0.2.8",
         "name": "联通云盘",
-        "description": "将联通云盘个人空间接入账号中心、文件浏览、STRM 和上传任务。",
+        "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引和上传任务。",
         "category": "网盘",
         "icon": "folder",
         "runtime": "wasm",
@@ -1859,14 +1859,15 @@
             "rename",
             "delete",
             "move",
+            "copy",
             "refresh",
             "share"
           ]
         }
       },
       "release": {
-        "title": "联通云盘 0.2.7",
-        "notes": "修复秒传回执解析，兼容布尔、数字和字符串形式的 hasFile。未知回执继续停止上传，避免重复创建文件。"
+        "title": "联通云盘 0.2.8",
+        "notes": "接入联通云盘个人空间文件和目录复制；修复秒传错误码与文件标识解析。"
       }
     },
     {
