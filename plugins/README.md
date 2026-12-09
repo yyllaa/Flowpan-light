@@ -11,7 +11,7 @@ https://github.com/yyllaa/Flowpan-light/tree/main/plugins
 | [癫影（浏览器版）](dian/README.md) | resource-dian | 1.1.1 | [下载](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.11.06) |
 | [癫影 OpenAPI](dian-openapi/README.md) | resource-dian-openapi | 1.3.12 | [下载](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.11.19-dian) |
 | [联通云盘](wopan/README.md) | storage-wopan | 0.2.8 | [下载](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.12.09-wopan-0.2.8) |
-| [115 ED2K](ed2k/README.md) | ed2k | 1.0.3 | [下载](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.11.17-fixes) |
+| [ED2K 工具](ed2k/README.md) | ed2k | 1.0.4 | [下载](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.12.09-ed2k-1.0.4) |
 | [OpenList](openlist/README.md) | storage-openlist | 0.1.1 | [下载](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.11.24-openlist-0.1.1) |
 | [红果短剧刮削](hongguo/README.md) | hongguo-scraper | 0.1.0 | [下载](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.12.06-hongguo-0.1.0) |
 

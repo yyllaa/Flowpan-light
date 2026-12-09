@@ -1873,7 +1873,7 @@
     {
       "schema_version": 1,
       "id": "ed2k",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "requires": {
         "api_version": "1",
         "features": {
@@ -1891,8 +1891,8 @@
         ]
       },
       "min_host_version": "1",
-      "name": "115 ED2K",
-      "description": "从文件浏览生成 ED2K，集中管理并供其他插件调用。",
+      "name": "ED2K 工具",
+      "description": "从已授权网盘文件浏览生成 ED2K，集中管理并供其他插件调用。",
       "category": "文件工具",
       "config_schema_version": 1,
       "data_schema_version": 1,
@@ -1901,9 +1901,9 @@
         "module": "plugin.wasm"
       },
       "package": {
-        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.11.17-fixes/ed2k-1.0.3.zip",
-        "sha256": "4f3f3ea28c05e2266712f91bb9d4181f2d354c611b5d5c174d9b1ba44f67afa7",
-        "commit_sha": "0a43cd10fb6c4196960e19bcd7bc5b80e7d6abef"
+        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.09-ed2k-1.0.4/ed2k-1.0.4.zip",
+        "sha256": "8284cd5ad0bebd245d2f47bf2ddf7b568a5bff0b133bf4b3d5440d4d5e4d947f",
+        "commit_sha": "e99fc3d13822a683ac0972f5fb449b77aef18adc"
       },
       "permissions": [
         "ed2k.generate",
@@ -1915,9 +1915,9 @@
         "schema_version": 2,
         "api_version": "1",
         "id": "ed2k",
-        "version": "1.0.3",
-        "name": "115 ED2K",
-        "description": "从文件浏览生成 ED2K，集中管理并供其他插件调用。",
+        "version": "1.0.4",
+        "name": "ED2K 工具",
+        "description": "从已授权网盘文件浏览生成 ED2K，集中管理并供其他插件调用。",
         "category": "文件工具",
         "icon": "link",
         "runtime": "wasm",
@@ -1994,7 +1994,8 @@
               "file"
             ],
             "source_types": [
-              "p115"
+              "p115",
+              "guangya"
             ]
           },
           {
@@ -2005,14 +2006,15 @@
               "file"
             ],
             "source_types": [
-              "p115"
+              "p115",
+              "guangya"
             ]
           }
         ]
       },
       "release": {
-        "title": "115 ED2K 1.0.3",
-        "notes": "补齐 ED2K 与账号工具、独立页面的依赖声明；插件发布在固定主程序上检查，不改变生成和管理流程。"
+        "title": "ED2K 工具 1.0.4",
+        "notes": "支持 115 与光鸭网盘文件生成 ED2K，复用宿主授权、读取和结果管理流程。"
       }
     },
     {
