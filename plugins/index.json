@@ -2267,6 +2267,7 @@
     },
     {
       "id": "115-recycle",
+      "schema_version": 1,
       "version": "builtin-v1",
       "name": "115 回收站清理",
       "description": "清理 115 回收站，支持多账号和定时执行。",
@@ -2324,6 +2325,7 @@
     },
     {
       "id": "115-sign",
+      "schema_version": 1,
       "version": "builtin-v1",
       "name": "115 签到",
       "description": "按配置账号执行签到，完成后推送积分和累计天数。",
@@ -2379,6 +2381,7 @@
     },
     {
       "id": "login-wallpaper",
+      "schema_version": 1,
       "version": "builtin-v1",
       "name": "登录壁纸",
       "description": "轮换 TMDB 与 Bing 登录壁纸，并统一走核心 HTTP 代理。",
@@ -2432,6 +2435,7 @@
     },
     {
       "id": "115-folder-clean",
+      "schema_version": 1,
       "version": "builtin-v1",
       "name": "115 文件夹清理",
       "description": "只清理配置目录里的文件，保留目录本身。",
