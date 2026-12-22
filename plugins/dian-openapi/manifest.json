@@ -1618,7 +1618,442 @@
         "provider": "dian115",
         "credential": "openapi_key"
       }
-    ]
+    ],
+    "extensions": {
+      "flowpan.agent": {
+        "capabilities": [
+          {
+            "id": "action-checkin",
+            "label": "立即签到",
+            "kind": "action",
+            "action_id": "checkin",
+            "entry_tool": "plugin_execute",
+            "read_only": false,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "requires_enabled": true,
+            "cancellable": true,
+            "supports_task_status": true
+          },
+          {
+            "id": "action-status",
+            "label": "检查连接",
+            "kind": "action",
+            "action_id": "status",
+            "entry_tool": "plugin_execute",
+            "read_only": false,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "requires_enabled": true,
+            "cancellable": true,
+            "supports_task_status": true
+          },
+          {
+            "id": "action-search",
+            "label": "查询资源",
+            "kind": "action",
+            "action_id": "search",
+            "entry_tool": "plugin_execute",
+            "read_only": false,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "requires_enabled": true,
+            "cancellable": true,
+            "supports_task_status": true
+          },
+          {
+            "id": "action-unlock",
+            "label": "解锁",
+            "kind": "action",
+            "action_id": "unlock",
+            "entry_tool": "plugin_execute",
+            "read_only": false,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "requires_confirmation": true,
+            "requires_enabled": true,
+            "cancellable": true,
+            "supports_task_status": true
+          },
+          {
+            "id": "action-profile",
+            "label": "账号资料与额度",
+            "kind": "action",
+            "action_id": "profile",
+            "entry_tool": "plugin_execute",
+            "read_only": false,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "description": "查看账号资料、会员状态、积分与接口额度。",
+            "requires_enabled": true,
+            "cancellable": true,
+            "supports_task_status": true
+          },
+          {
+            "id": "action-avatar",
+            "label": "账号头像",
+            "kind": "action",
+            "action_id": "avatar",
+            "entry_tool": "plugin_execute",
+            "read_only": false,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "description": "读取当前账号头像，留空时自动使用账号资料中的头像地址。",
+            "requires_enabled": true,
+            "cancellable": true,
+            "supports_task_status": true
+          },
+          {
+            "id": "action-query",
+            "label": "筛选资源",
+            "kind": "action",
+            "action_id": "query",
+            "entry_tool": "plugin_execute",
+            "read_only": false,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "description": "选择作品后按清晰度、编码和剧集范围筛选资源。",
+            "requires_enabled": true,
+            "cancellable": true,
+            "supports_task_status": true
+          },
+          {
+            "id": "action-virtual-cache",
+            "label": "虚拟缓存",
+            "kind": "action",
+            "action_id": "virtual-cache",
+            "entry_tool": "plugin_execute",
+            "read_only": false,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "description": "查看作品的虚拟缓存文件、SHA1、大小与状态。",
+            "requires_enabled": true,
+            "cancellable": true,
+            "supports_task_status": true
+          },
+          {
+            "id": "action-sha1-query",
+            "label": "SHA1 查重",
+            "kind": "action",
+            "action_id": "sha1-query",
+            "entry_tool": "plugin_execute",
+            "read_only": false,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "description": "核对文件是否已收录；每行填写一个 40 位 SHA1，不需要数组或引号。",
+            "requires_enabled": true,
+            "cancellable": true,
+            "supports_task_status": true
+          },
+          {
+            "id": "action-share-check",
+            "label": "分享链接查重",
+            "kind": "action",
+            "action_id": "share-check",
+            "entry_tool": "plugin_execute",
+            "read_only": false,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "description": "输入完整的 115 分享链接或分享码，检查是否已经发布。",
+            "requires_enabled": true,
+            "cancellable": true,
+            "supports_task_status": true
+          },
+          {
+            "id": "action-rss-options",
+            "label": "RSS 筛选选项",
+            "kind": "action",
+            "action_id": "rss-options",
+            "entry_tool": "plugin_execute",
+            "read_only": false,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "description": "读取当前账号可用的 RSS 分类、地区和资源标签。需要站点授予 RSS 权限。",
+            "requires_enabled": true,
+            "cancellable": true,
+            "supports_task_status": true
+          },
+          {
+            "id": "action-rss",
+            "label": "RSS 更新",
+            "kind": "action",
+            "action_id": "rss",
+            "entry_tool": "plugin_execute",
+            "read_only": false,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "description": "读取最近更新。条件之间取交集，同一组选项取并集；“读取下一批”会沿用本次筛选。需要 RSS 权限。",
+            "requires_enabled": true,
+            "cancellable": true,
+            "supports_task_status": true
+          },
+          {
+            "id": "action-share",
+            "label": "发布分享",
+            "kind": "action",
+            "action_id": "share",
+            "entry_tool": "plugin_execute",
+            "read_only": false,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "description": "选择作品，填写分享内容和资源信息；核对后再发布到癫影。",
+            "requires_confirmation": true,
+            "requires_enabled": true,
+            "cancellable": true,
+            "supports_task_status": true
+          },
+          {
+            "id": "action-developer-usage",
+            "label": "开发者用量",
+            "kind": "action",
+            "action_id": "developer-usage",
+            "entry_tool": "plugin_execute",
+            "read_only": false,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "description": "查询当前账号名下 SDK 的调用用量。站点限制每 12 小时查询一次；其他条件需等待下一轮。",
+            "requires_enabled": true,
+            "cancellable": true,
+            "supports_task_status": true
+          },
+          {
+            "id": "action-signin-lucky",
+            "label": "幸运签到",
+            "kind": "action",
+            "action_id": "signin-lucky",
+            "entry_tool": "plugin_execute",
+            "read_only": false,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "description": "普通签到与幸运签到共享当天次数。提交后显示站点返回的积分结果。",
+            "requires_confirmation": true,
+            "requires_enabled": true,
+            "cancellable": true,
+            "supports_task_status": true
+          },
+          {
+            "id": "action-ed2k-library",
+            "label": "查询 ED2K 结果库",
+            "kind": "action",
+            "action_id": "ed2k-library",
+            "entry_tool": "plugin_execute",
+            "read_only": true,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "requires_enabled": true
+          },
+          {
+            "id": "resource-search",
+            "label": "资源搜索",
+            "kind": "resource",
+            "action_id": "search",
+            "entry_tool": "resource_search",
+            "read_only": true,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "verify",
+              "deliver"
+            ]
+          },
+          {
+            "id": "resource-filter",
+            "label": "资源筛选",
+            "kind": "resource",
+            "action_id": "query",
+            "entry_tool": "resource_search",
+            "read_only": true,
+            "stages": [
+              "inspect",
+              "prepare",
+              "execute",
+              "verify",
+              "deliver"
+            ]
+          },
+          {
+            "id": "resource-transfer",
+            "label": "资源解锁转存",
+            "kind": "resource",
+            "action_id": "unlock",
+            "entry_tool": "resource_transfer",
+            "read_only": false,
+            "requires_confirmation": true,
+            "stages": [
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "deliver"
+            ]
+          }
+        ]
+      }
+    }
   },
   "release": {
     "title": "癫影 OpenAPI 1.3.12",

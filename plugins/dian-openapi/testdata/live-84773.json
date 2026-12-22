@@ -4,11 +4,17 @@
       "episode_count": 8,
       "episodes": "1,2,3,4,5,6,7,8",
       "file_extension": "MKV",
+      "file_list": null,
+      "file_name": "1-2季",
       "has_chinese_subtitle": false,
       "media_type": "tv",
+      "offline_title": "1-2季",
+      "resource_id": 515606,
       "season": 0,
       "seasons": "1,2",
       "seasons_csv": "1,2",
+      "share_id": 621354,
+      "share_kind": "115",
       "subtitle_kind": "",
       "subtitle_label": "",
       "tag_decoded": {
@@ -20,21 +26,26 @@
         "source": "",
         "video_codec": ""
       },
+      "title": "指环王：力量之戒",
+      "title_override": "1-2季",
       "total_size_human": "149.65 GB",
-      "share_id": 101,
-      "resource_id": 201,
-      "title": "Fixture",
-      "file_name": "Fixture.mkv"
+      "unlock_cost": 10
     },
     {
       "episode_count": 4,
       "episodes": "1,2,3,4",
       "file_extension": "MKV",
+      "file_list": null,
+      "file_name": "",
       "has_chinese_subtitle": false,
       "media_type": "tv",
+      "offline_title": "",
+      "resource_id": 515079,
       "season": 3,
       "seasons": "3",
       "seasons_csv": "3",
+      "share_id": 621157,
+      "share_kind": "115",
       "subtitle_kind": "",
       "subtitle_label": "",
       "tag_decoded": {
@@ -46,21 +57,35 @@
         "source": "",
         "video_codec": ""
       },
+      "title": "指环王：力量之戒",
+      "title_override": "",
       "total_size_human": "35.36 GB",
-      "share_id": 102,
-      "resource_id": 202,
-      "title": "Fixture",
-      "file_name": "Fixture.mkv"
+      "unlock_cost": 10
     },
     {
       "episode_count": 8,
       "episodes": "1,2,3,4,5,6,7,8",
       "file_extension": "MKV",
+      "file_list": [
+        "指环王：力量之戒 (2022) - S02E01 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS&ENG.mkv",
+        "指环王：力量之戒 (2022) - S02E02 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS&ENG.mkv",
+        "指环王：力量之戒 (2022) - S02E03 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS&ENG.mkv",
+        "指环王：力量之戒 (2022) - S02E04 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS&ENG.mkv",
+        "指环王：力量之戒 (2022) - S02E05 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS&ENG.mkv",
+        "指环王：力量之戒 (2022) - S02E06 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS&ENG.mkv",
+        "指环王：力量之戒 (2022) - S02E07 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS&ENG.mkv",
+        "指环王：力量之戒 (2022) - S02E08 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS&ENG.mkv"
+      ],
+      "file_name": "指环王：力量之戒 (2022) - S02E01 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS&ENG.mkv etc 8 files",
       "has_chinese_subtitle": true,
       "media_type": "tv",
+      "offline_title": "指环王：力量之戒 (2022) - S02E01 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS&ENG.mkv etc 8 files",
+      "resource_id": 2963,
       "season": 2,
       "seasons": "",
       "seasons_csv": "",
+      "share_id": 622459,
+      "share_kind": "115",
       "subtitle_kind": "embedded_chs",
       "subtitle_label": "内封",
       "tag_decoded": {
@@ -72,21 +97,35 @@
         "source": "WEB-DL",
         "video_codec": "H.265"
       },
+      "title": "指环王：力量之戒",
+      "title_override": "指环王：力量之戒 (2022) - S02E01 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS&ENG.mkv etc 8 files",
       "total_size_human": "72.51 GB",
-      "share_id": 103,
-      "resource_id": 203,
-      "title": "Fixture",
-      "file_name": "Fixture.mkv"
+      "unlock_cost": 4
     },
     {
       "episode_count": 8,
       "episodes": "1,2,3,4,5,6,7,8",
       "file_extension": "MKV",
+      "file_list": [
+        "指环王：力量之戒 (2022) - S01E01 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS.mkv",
+        "指环王：力量之戒 (2022) - S01E02 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS.mkv",
+        "指环王：力量之戒 (2022) - S01E03 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS.mkv",
+        "指环王：力量之戒 (2022) - S01E04 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS.mkv",
+        "指环王：力量之戒 (2022) - S01E05 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS.mkv",
+        "指环王：力量之戒 (2022) - S01E06 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS.mkv",
+        "指环王：力量之戒 (2022) - S01E07 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS.mkv",
+        "指环王：力量之戒 (2022) - S01E08 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS.mkv"
+      ],
+      "file_name": "指环王：力量之戒 (2022) - S01E01 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS.mkv etc 8 files",
       "has_chinese_subtitle": true,
       "media_type": "tv",
+      "offline_title": "指环王：力量之戒 (2022) - S01E01 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS.mkv etc 8 files",
+      "resource_id": 101189,
       "season": 1,
       "seasons": "",
       "seasons_csv": "",
+      "share_id": 622462,
+      "share_kind": "115",
       "subtitle_kind": "embedded_chs",
       "subtitle_label": "内封",
       "tag_decoded": {
@@ -98,11 +137,10 @@
         "source": "WEB-DL",
         "video_codec": "H.265"
       },
+      "title": "指环王：力量之戒",
+      "title_override": "指环王：力量之戒 (2022) - S01E01 - 4K.WEB-DL.Amazon Prime.HEVC.DDP5.1.DV.10BIT.24FPS.CHS.mkv etc 8 files",
       "total_size_human": "75.19 GB",
-      "share_id": 104,
-      "resource_id": 204,
-      "title": "Fixture",
-      "file_name": "Fixture.mkv"
+      "unlock_cost": 4
     }
   ],
   "total": 4

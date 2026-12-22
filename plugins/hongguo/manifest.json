@@ -8,13 +8,30 @@
   "config_schema_version": 1,
   "data_schema_version": 1,
   "min_host_version": "1",
-  "runtime": {"kind": "wasm", "module": "plugin.wasm"},
-  "package": {"local": true},
-  "permissions": ["http.fetch", "data.read", "data.write"],
+  "runtime": {
+    "kind": "wasm",
+    "module": "plugin.wasm"
+  },
+  "package": {
+    "local": true
+  },
+  "permissions": [
+    "http.fetch",
+    "data.read",
+    "data.write"
+  ],
   "requires": {
     "api_version": "1",
-    "features": {"manifest.requirements": 1, "media.scrape-provider": 1, "plugin.config-validation": 1},
-    "tools": ["http.fetch", "kv.get", "kv.set"]
+    "features": {
+      "manifest.requirements": 1,
+      "media.scrape-provider": 1,
+      "plugin.config-validation": 1
+    },
+    "tools": [
+      "http.fetch",
+      "kv.get",
+      "kv.set"
+    ]
   },
   "definition": {
     "schema_version": 2,
@@ -27,8 +44,16 @@
     "icon": "file",
     "runtime": "wasm",
     "config_version": 1,
-    "permissions": ["http.fetch", "data.read", "data.write"],
-    "http_hosts": ["hongguoduanju.com", "p3-novel.byteimg.com", "p6-novel.byteimg.com"],
+    "permissions": [
+      "http.fetch",
+      "data.read",
+      "data.write"
+    ],
+    "http_hosts": [
+      "hongguoduanju.com",
+      "p3-novel.byteimg.com",
+      "p6-novel.byteimg.com"
+    ],
     "fields": [
       {
         "key": "title_catalog",
@@ -39,8 +64,42 @@
     ],
     "actions": [],
     "media_scrape": {
-      "providers": [{"id": "hongguo", "name": "红果短剧", "kinds": ["Series", "Movie"]}]
+      "providers": [
+        {
+          "id": "hongguo",
+          "name": "红果短剧",
+          "kinds": [
+            "Series",
+            "Movie"
+          ]
+        }
+      ]
+    },
+    "extensions": {
+      "flowpan.agent": {
+        "capabilities": [
+          {
+            "id": "media-scrape-hongguo",
+            "label": "红果短剧刮削测试",
+            "description": "直接调用红果 media_scrape provider，测试匹配结果，不启用媒体库来源。",
+            "kind": "media_scrape",
+            "provider_id": "hongguo",
+            "entry_tool": "plugin_scrape_probe",
+            "read_only": true,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "verify",
+              "deliver"
+            ]
+          }
+        ]
+      }
     }
   },
-  "release": {"notes": "增加官网公开搜索，目录未匹配时按完整剧名搜索并核验详情，搜索结果缓存 20 分钟。保存前校验标题与红果 ID 目录并提示无效条目，季数参与精确匹配。"}
+  "release": {
+    "notes": "增加官网公开搜索，目录未匹配时按完整剧名搜索并核验详情，搜索结果缓存 20 分钟。保存前校验标题与红果 ID 目录并提示无效条目，季数参与精确匹配。"
+  }
 }

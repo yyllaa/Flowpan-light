@@ -7,7 +7,7 @@
 官网公开目录和搜索的覆盖取决于上游公开数据。需要补充已核实的剧名映射时，可从本地 `hongguo-go` 目录离线导出剧名和红果 ID。
 
 ```powershell
-python -X utf8 ./export-nfo-catalog.py './hongguo-go'
+python -X utf8 plugins/media/hongguo/export-nfo-catalog.py 'D:\桌面\deepseek-harness\hongguo-go'
 ```
 
 传入项目目录时，脚本读取 `downloads` 下的 `tvshow.nfo` 和 `movie.nfo`，再合并 `cache`、`cache2` 和 `cache-smoke` 中搜索与推荐缓存的剧名和 ID。也可以直接传入 `downloads` 目录，仅从 NFO 导出。相同剧名和 ID 只保留一条，同名的不同 ID 都保留，由插件判定是否需要人工核对。脚本只输出映射，缓存中的搜索词、链接和其他内容留在原目录。

@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "id": "115-sign",
+  "name": "115 签到",
+  "version": "builtin-v1",
+  "min_host_version": "2026.08.25",
+  "description": "按配置账号执行签到，完成后推送积分和累计天数。",
+  "category": "115",
+  "runtime": { "kind": "builtin" },
+  "permissions": ["storage.115.sign", "schedule", "notification.send"],
+  "actions": [{ "id": "run", "label": "立即运行", "kind": "run", "requires_enabled": true }],
+  "extensions": {
+    "flowpan.agent": {
+      "capabilities": [{
+        "id": "checkin",
+        "label": "按指定账号签到",
+        "description": "只调用签到动作，并按本次输入的账号列表执行。",
+        "kind": "action",
+        "action_id": "run",
+        "entry_tool": "plugin_execute",
+        "read_only": false,
+        "requires_enabled": true,
+        "requires_account_selection": true,
+        "account_field": "accounts",
+        "supports_task_status": true,
+        "stages": ["discover", "inspect", "prepare", "execute", "monitor", "verify", "diagnose", "repair", "recheck", "deliver"]
+      }]
+    }
+  }
+}

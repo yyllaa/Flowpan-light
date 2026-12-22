@@ -172,34 +172,6 @@ func dianNumberList(value any) []int {
 	return result
 }
 
-// parseDianDetail resource-detail 的返回 → 有效的分享
-func parseDianDetail(raw []byte) ([]dianShare, error) {
-	var data struct {
-		Resource struct {
-			Title     string `json:"title"`
-			MediaType string `json:"media_type"`
-		} `json:"resource"`
-		Shares []dianShare `json:"shares"`
-	}
-	if err := json.Unmarshal(raw, &data); err != nil {
-		return nil, fmt.Errorf("解析癫影资源列表失败: %v", err)
-	}
-	out := data.Shares[:0]
-	for _, s := range data.Shares {
-		if s.ID <= 0 || (s.Status != "" && s.Status != "active") {
-			continue
-		}
-		if s.ResourceTitle == "" {
-			s.ResourceTitle = data.Resource.Title
-		}
-		if s.MediaType == "" {
-			s.MediaType = data.Resource.MediaType
-		}
-		out = append(out, s)
-	}
-	return out, nil
-}
-
 // dianListShares 按 TMDB 条目列分享。配了账号就登录后再读（才知道哪些已解锁），没配也能读。
 // 缓存在上一层（searchResources 的 resCache），这里每次都真的去问
 func dianRef(s dianShare) string { return strconv.Itoa(s.ID) + ":" + strconv.Itoa(s.ResourceID) }

@@ -93,10 +93,102 @@
         "refresh",
         "share"
       ]
+    },
+    "extensions": {
+      "flowpan.agent": {
+        "capabilities": [
+          {
+            "id": "storage-capacity",
+            "label": "联通云盘 容量",
+            "kind": "storage",
+            "provider_id": "wopan",
+            "entry_tool": "cloud_storage",
+            "read_only": true,
+            "requires_enabled": true,
+            "stages": [
+              "discover",
+              "inspect",
+              "execute",
+              "verify",
+              "deliver"
+            ]
+          },
+          {
+            "id": "storage-file-stats",
+            "label": "联通云盘 文件统计",
+            "kind": "storage",
+            "provider_id": "wopan",
+            "entry_tool": "cloud_file_stats",
+            "read_only": true,
+            "requires_enabled": true,
+            "stages": [
+              "discover",
+              "inspect",
+              "execute",
+              "verify",
+              "deliver"
+            ]
+          },
+          {
+            "id": "storage-files",
+            "label": "联通云盘 文件浏览",
+            "kind": "storage",
+            "provider_id": "wopan",
+            "entry_tool": "cloud_files",
+            "read_only": true,
+            "requires_enabled": true,
+            "stages": [
+              "discover",
+              "inspect",
+              "execute",
+              "verify",
+              "deliver"
+            ]
+          },
+          {
+            "id": "storage-file-action",
+            "label": "联通云盘 文件操作",
+            "kind": "storage",
+            "provider_id": "wopan",
+            "entry_tool": "cloud_file_action",
+            "read_only": false,
+            "requires_enabled": true,
+            "stages": [
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ]
+          },
+          {
+            "id": "storage-transfer",
+            "label": "联通云盘 直存",
+            "kind": "storage",
+            "provider_id": "wopan",
+            "entry_tool": "direct_transfer",
+            "read_only": false,
+            "requires_enabled": true,
+            "stages": [
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "deliver"
+            ]
+          }
+        ]
+      }
     }
   },
   "release": {
     "title": "联通云盘 0.2.8",
-    "notes": "接入联通云盘个人空间文件和目录复制；修复秒传错误码与文件标识解析。"
+    "notes": "接入联通云盘个人空间复制文件和目录，保留源文件并校验目标目录。"
   }
 }

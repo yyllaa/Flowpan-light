@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
-	"time"
 )
 
 type QR struct {
@@ -51,37 +50,4 @@ func (c *Client) QRState(ctx context.Context, uuid string) (int, string, string,
 		return 0, "", "", fmt.Errorf("wopan: 扫码状态解析失败: %w", err)
 	}
 	return int(toInt(r.State)), r.Token, r.RefreshToken, nil
-}
-
-// QRLogin 跑完整扫码流程；二维码通过 onQR 交给调用方展示（终端画/HTTP 返回都行）
-func (c *Client) QRLogin(ctx context.Context, onQR func(QR), timeout time.Duration) error {
-	qr, err := c.QRStart(ctx)
-	if err != nil {
-		return err
-	}
-	if onQR != nil {
-		onQR(qr)
-	}
-	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) {
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(2 * time.Second):
-		}
-		state, tok, rt, err := c.QRState(ctx, qr.UUID)
-		if err != nil {
-			continue // 网络抖动不该中断扫码
-		}
-		switch state {
-		case 3:
-			if tok == "" {
-				return errors.New("wopan: 扫码成功但没拿到 token")
-			}
-			return c.SetTokens(tok, rt)
-		case 4:
-			return errors.New("wopan: 二维码已过期，请重新获取")
-		}
-	}
-	return errors.New("wopan: 扫码超时")
 }

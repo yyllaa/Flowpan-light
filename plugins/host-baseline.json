@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "id": "2026.11.22-plugin-sdk-baseline",
-  "image_id": "sha256:60aa2274371d1be557938bc079f1057c67166e4241169f0fddeaae2383dae56f",
+  "id": "2026.12.20-pt-adapters",
+  "image_id": "sha256:2a664805a8a00df44f00464ff2eda45f91bf19f01623a303fb9ec76f9bfba9de",
   "platform": "linux/amd64",
-  "sdk_sha256": "76ddf27a2bed599fd0a0426e6f0be510d04e07df0f712a6e229d7c4d99b550bc",
+  "sdk_sha256": "108f9c58b00b3b1a1487750cd893655a1d419188bac079da889c79043a60d449",
   "capabilities": {
     "api_version": "1",
     "contract": {
-      "host_version": "2026.11.22-plugin-sdk-baseline",
+      "host_version": "2026.12.20-pt-adapters",
       "api_version": "1",
       "features": {
         "actions.dynamic-options": 1,
@@ -19,8 +19,16 @@
         "manifest.requirements": 1,
         "media.cover-artifact": 1,
         "media.lyrics": 1,
+        "media.scrape-provider": 1,
+        "plugin.config-validation": 1,
         "plugins.capabilities": 1,
+        "pt.adapter": 1,
         "state.indexed-get": 1,
+        "storage.account-endpoint": 1,
+        "storage.index-list-concurrency": 1,
+        "storage.path-refs": 1,
+        "storage.upload-control-body": 1,
+        "storage.upload-gcid-cid": 1,
         "tasks.activity": 1,
         "ui.file-picker": 1,
         "ui.pages": 1
@@ -118,6 +126,7 @@
         "organize.run",
         "organize.status",
         "organize.stop",
+        "pt.http",
         "recognition.identify",
         "recognition.providers",
         "sdk.call",
@@ -126,11 +135,7 @@
         "service.upload",
         "shares.create",
         "shares.revoke",
-        "strm.create",
-        "strm.inspect",
-        "strm.run",
-        "strm.status",
-        "strm.tasks",
+        "storage.paths",
         "task.progress",
         "task.status",
         "transfer.parse",
@@ -421,6 +426,72 @@
           },
           "required": [
             "url"
+          ],
+          "type": "object"
+        }
+      },
+      {
+        "name": "pt.http",
+        "permission": "pt.adapter",
+        "group": "订阅站点",
+        "description": "向当前已授权的 PT 站点发送请求，站点凭据由宿主注入",
+        "business_write": false,
+        "confirmation": false,
+        "input_schema": {
+          "properties": {
+            "body": {},
+            "method": {
+              "type": "string"
+            },
+            "origin": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "query": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "origin",
+            "method",
+            "path"
+          ],
+          "type": "object"
+        }
+      },
+      {
+        "name": "storage.paths",
+        "permission": "storage.provider",
+        "group": "网盘",
+        "description": "维护当前网盘账号的持久路径引用",
+        "business_write": false,
+        "confirmation": false,
+        "input_schema": {
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "namespace": {
+              "type": "string"
+            },
+            "operation": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "paths": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "operation",
+            "namespace"
           ],
           "type": "object"
         }
@@ -1185,60 +1256,10 @@
         }
       },
       {
-        "name": "strm.create",
-        "permission": "artifacts.write",
-        "group": "STRM",
-        "description": "将插件提供的播放 URL 写成独立 STRM 产物，与项目 STRM 任务无关联",
-        "business_write": true,
-        "confirmation": false,
-        "input_schema": {
-          "properties": {
-            "key": {
-              "type": "string"
-            },
-            "name": {
-              "type": "string"
-            },
-            "url": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "key",
-            "name",
-            "url"
-          ],
-          "type": "object"
-        }
-      },
-      {
-        "name": "strm.inspect",
-        "permission": "files.read",
-        "group": "STRM",
-        "description": "读取已授权的外部 STRM 文件并验证其中的播放地址",
-        "business_write": false,
-        "confirmation": false,
-        "input_schema": {
-          "properties": {
-            "account": {
-              "type": "string"
-            },
-            "id": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "account",
-            "id"
-          ],
-          "type": "object"
-        }
-      },
-      {
         "name": "organize.preview",
         "permission": "organize.read",
         "group": "转存与整理",
-        "description": "为插件选择的外部 STRM、本机视频生成整理预览，复用项目识别和命名规则",
+        "description": "为插件选择的本机影视文件生成整理预览，复用项目识别和命名规则",
         "business_write": false,
         "confirmation": false,
         "input_schema": {
@@ -1287,7 +1308,7 @@
         "name": "organize.apply",
         "permission": "organize.write",
         "group": "转存与整理",
-        "description": "执行本插件已预览的本机文件整理计划，保留 STRM 原始链接字节",
+        "description": "执行本插件已预览的本机影视文件整理计划",
         "business_write": true,
         "confirmation": true,
         "input_schema": {
@@ -1955,64 +1976,6 @@
           "required": [
             "key",
             "file_task"
-          ],
-          "type": "object"
-        }
-      },
-      {
-        "name": "strm.tasks",
-        "permission": "strm.read",
-        "group": "STRM",
-        "description": "列出云端和本机范围均已授权的现有 STRM 任务",
-        "business_write": false,
-        "confirmation": false,
-        "input_schema": {
-          "properties": {},
-          "required": [],
-          "type": "object"
-        }
-      },
-      {
-        "name": "strm.run",
-        "permission": "strm.write",
-        "group": "STRM",
-        "description": "按现有 STRM 配置提交宿主后台任务",
-        "business_write": true,
-        "confirmation": true,
-        "input_schema": {
-          "properties": {
-            "id": {
-              "type": "string"
-            },
-            "key": {
-              "type": "string"
-            },
-            "mode": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "id",
-            "key"
-          ],
-          "type": "object"
-        }
-      },
-      {
-        "name": "strm.status",
-        "permission": "strm.read",
-        "group": "STRM",
-        "description": "读取授权 STRM 任务的运行记录",
-        "business_write": false,
-        "confirmation": false,
-        "input_schema": {
-          "properties": {
-            "id": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "id"
           ],
           "type": "object"
         }

@@ -136,7 +136,140 @@
           "guangya"
         ]
       }
-    ]
+    ],
+    "extensions": {
+      "flowpan.agent": {
+        "capabilities": [
+          {
+            "id": "action-generate",
+            "label": "生成 ED2K",
+            "kind": "action",
+            "action_id": "generate",
+            "entry_tool": "plugin_execute",
+            "read_only": false,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "requires_enabled": true
+          },
+          {
+            "id": "action-list",
+            "label": "查询 ED2K",
+            "kind": "action",
+            "action_id": "list",
+            "entry_tool": "plugin_execute",
+            "read_only": true,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "requires_enabled": true
+          },
+          {
+            "id": "action-task",
+            "label": "任务状态",
+            "kind": "action",
+            "action_id": "task",
+            "entry_tool": "plugin_execute",
+            "read_only": true,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "requires_enabled": true
+          },
+          {
+            "id": "action-retry",
+            "label": "继续生成",
+            "kind": "action",
+            "action_id": "retry",
+            "entry_tool": "plugin_execute",
+            "read_only": false,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "requires_enabled": true
+          },
+          {
+            "id": "action-cancel",
+            "label": "停止生成",
+            "kind": "action",
+            "action_id": "cancel",
+            "entry_tool": "plugin_execute",
+            "read_only": false,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "requires_enabled": true
+          },
+          {
+            "id": "action-remove",
+            "label": "删除记录",
+            "kind": "action",
+            "action_id": "remove",
+            "entry_tool": "plugin_execute",
+            "read_only": false,
+            "stages": [
+              "discover",
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ],
+            "requires_confirmation": true,
+            "requires_enabled": true
+          }
+        ]
+      }
+    }
   },
   "release": {
     "title": "ED2K 工具 1.0.4",

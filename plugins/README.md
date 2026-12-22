@@ -1,35 +1,60 @@
-# Flowpan 外部插件目录
+# Flowpan First-Party Plugin Market
 
-在“辅助插件 → 插件管理 → 插件源”添加下列地址。完整步骤见[插件安装和更新](../docs/plugins.md)。
+This directory is the first-party Flowpan plugin market source. Flowpan reads
+`index.json` when a user adds this repository as a plugin source.
+
+The repository is a catalog and package distribution surface. It does not run
+plugin code in the Flowpan process. Each package is declarative and is checked
+by the Flowpan plugin host before it can be installed.
+
+## Layout
 
 ```text
-https://github.com/yyllaa/Flowpan-light/tree/main/plugins
+plugins/
+  index.json
+  <package-dir>/
+    manifest.json
 ```
 
-| 插件 | 稳定 ID | 版本 | 发布 |
-| --- | --- | --- | --- |
-| [癫影（浏览器版）](dian/README.md) | resource-dian | 1.1.1 | [下载](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.11.06) |
-| [癫影 OpenAPI](dian-openapi/README.md) | resource-dian-openapi | 1.3.12 | [下载](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.11.19-dian) |
-| [联通云盘](wopan/README.md) | storage-wopan | 0.2.8 | [下载](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.12.09-wopan-0.2.8) |
-| [ED2K 工具](ed2k/README.md) | ed2k | 1.0.4 | [下载](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.12.09-ed2k-1.0.4) |
-| [OpenList](openlist/README.md) | storage-openlist | 0.1.1 | [下载](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.11.24-openlist-0.1.1) |
-| [红果短剧刮削](hongguo/README.md) | hongguo-scraper | 0.1.2 | [下载](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.12.09-hongguo-0.1.2) |
+`<package-dir>` 只是仓库内的组织目录，目录名可以包含前缀（例如
+`storage/openlist`）；真正的插件 ID 以 `manifest.json` 中的 `id` 为准。
 
-插件市场以 [index.json](index.json) 为准。各插件目录说明配置、网络和配套主程序要求。其他版本及当时的验收记录见[发布归档](../docs/archive/README.md)。
+The host pins every install to a Git commit, validates the manifest and stores
+the installed package under `/config/plugins/packages`. Plugin configuration
+and state are stored separately under `/config/plugins.db` and
+`/config/plugins/data`.
 
-## 开发与构建
+Remote WASM packages use a ZIP with this minimum layout:
 
-各插件有独立目录、`manifest.json` 和 `go.mod`。开发入口见[插件开发指南](../docs/plugin-development.md)和[独立 SDK](../sdk/plugins/README.md)。
-
-- [SDK 开发包](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.11.24-openlist)
-- [能力提供者与调用方示例包](https://github.com/yyllaa/Flowpan-light/releases/tag/plugins-2026.11.17-providers)
-- [固定宿主发布验收](../sdk/plugins/RELEASE.md)
-
-需要 Go 1.25+ 和 Python 3。以下命令在仓库根目录运行，可用 `--plugin` 指定插件目录名。
-
-```bash
-python plugins/build.py --out dist/plugins
-python plugins/build.py --plugin dian-openapi --plugin wopan --out dist/selected
+```text
+package.zip
+  manifest.json
+  bin/plugin.wasm
 ```
 
-此命令用于批量生成 WASM ZIP、SHA-256 和 SDK 开发包。`--host` 使用指定的 Flowpan 可执行文件执行 `pack --release` 和 `check --release`。正式发布按固定宿主流程构建候选包、执行工作流测试和生成索引。参见 [固定宿主发布验收](../sdk/plugins/RELEASE.md)。插件示例在 `plugins/examples/` 使用独立 Go 模块，随模块测试一并检查。
+The catalog manifest must set `runtime.kind` to `wasm`, point `runtime.module`
+at the module path, and include a same-repository HTTPS package URL, its
+SHA-256 and a 40-character commit SHA. The host verifies all three values and
+the archive paths before storing the release; it does not execute the module
+during installation.
+
+## Local development
+
+Use a local HTTP server to inspect the index during development, then publish
+it to GitHub before adding it in Flowpan. The Flowpan host accepts GitHub
+repository URLs and `raw.githubusercontent.com` index URLs; arbitrary
+third-party hosts are rejected by design.
+
+## Shared host tools
+
+External WASM plugins share the [host tool API](../docs/plugin-host-tools.md). The management screen lists the same catalog used by runtime authorization; individual tools, accounts and directories are managed per plugin. Browser downloads and FFmpeg remain project services.
+
+## Agent 能力声明
+
+每个需要由智能助手发现或执行的插件都必须主动声明 `flowpan.agent` 能力。V2 插件把声明放在 `definition.extensions["flowpan.agent"]`，仍使用 V1 清单的内置插件把声明放在顶层 `extensions["flowpan.agent"]`。每项能力必须绑定真实 `action_id`、provider 或宿主入口，写操作声明 `read_only: false`，危险操作与真实动作的确认要求一致，长任务声明 `supports_task_status`，多账号动作声明 `account_field`。刮削探测使用 `plugin_scrape_probe` 直接调用 media provider。未声明的动作不会由 Agent 猜测执行。发布前运行 `npm run check:plugin-contract` 和对应的 Agent 合同测试。
+
+普通资源／动作插件的自动授权覆盖所选账号整个网盘，仅对当前插件生效；明确目录、网盘提供者及本机目录沿用各自范围。插件管理操作不得改写数据索引、FUSE、整理或其他插件配置。完整边界、冻结任务与请求规则见 [通用接入合同](../docs/plugin-integration-contract.md#授权边界)，独立开发包同步提供 `INTEGRATION.md`。
+
+## Standalone development
+
+Use `python tools/plugin-kit.py --out ../my-plugin --id my-plugin` to export a standalone Go/WASI project and the current SDK. Install Go, Python, and Docker on the development machine, import the fixed host image specified in the kit, then run `go test ./sdk/pluginwasm` and `python build.py` from the exported directory. Import the resulting candidate ZIP into Flowpan and test its actions; building does not execute plugin business logic. No GitHub publication is required for a local ZIP. See [the developer guide](../docs/plugin-development.md) and [release workflow](../docs/plugin-release.md).

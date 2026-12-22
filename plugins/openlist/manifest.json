@@ -3,7 +3,7 @@
   "id": "storage-openlist",
   "version": "0.1.1",
   "name": "OpenList",
-  "description": "将 OpenList 及其挂载的存储接入账号中心、文件浏览、播放、STRM、有声书、整理、上传和 FUSE。",
+  "description": "将 OpenList 及其挂载的存储接入账号中心、文件浏览、播放、有声书、整理、上传和 FUSE。",
   "category": "网盘",
   "config_schema_version": 1,
   "data_schema_version": 1,
@@ -40,7 +40,7 @@
     "id": "storage-openlist",
     "version": "0.1.1",
     "name": "OpenList",
-    "description": "将 OpenList 及其挂载的存储接入账号中心、文件浏览、播放、STRM、有声书、整理、上传和 FUSE。",
+    "description": "将 OpenList 及其挂载的存储接入账号中心、文件浏览、播放、有声书、整理、上传和 FUSE。",
     "category": "网盘",
     "icon": "folder",
     "runtime": "wasm",
@@ -153,6 +153,98 @@
         "upload",
         "refresh"
       ]
+    },
+    "extensions": {
+      "flowpan.agent": {
+        "capabilities": [
+          {
+            "id": "storage-capacity",
+            "label": "OpenList 容量",
+            "kind": "storage",
+            "provider_id": "openlist",
+            "entry_tool": "cloud_storage",
+            "read_only": true,
+            "requires_enabled": true,
+            "stages": [
+              "discover",
+              "inspect",
+              "execute",
+              "verify",
+              "deliver"
+            ]
+          },
+          {
+            "id": "storage-file-stats",
+            "label": "OpenList 文件统计",
+            "kind": "storage",
+            "provider_id": "openlist",
+            "entry_tool": "cloud_file_stats",
+            "read_only": true,
+            "requires_enabled": true,
+            "stages": [
+              "discover",
+              "inspect",
+              "execute",
+              "verify",
+              "deliver"
+            ]
+          },
+          {
+            "id": "storage-files",
+            "label": "OpenList 文件浏览",
+            "kind": "storage",
+            "provider_id": "openlist",
+            "entry_tool": "cloud_files",
+            "read_only": true,
+            "requires_enabled": true,
+            "stages": [
+              "discover",
+              "inspect",
+              "execute",
+              "verify",
+              "deliver"
+            ]
+          },
+          {
+            "id": "storage-file-action",
+            "label": "OpenList 文件操作",
+            "kind": "storage",
+            "provider_id": "openlist",
+            "entry_tool": "cloud_file_action",
+            "read_only": false,
+            "requires_enabled": true,
+            "stages": [
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ]
+          },
+          {
+            "id": "storage-transfer",
+            "label": "OpenList 直存",
+            "kind": "storage",
+            "provider_id": "openlist",
+            "entry_tool": "direct_transfer",
+            "read_only": false,
+            "requires_enabled": true,
+            "stages": [
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "deliver"
+            ]
+          }
+        ]
+      }
     }
   },
   "release": {

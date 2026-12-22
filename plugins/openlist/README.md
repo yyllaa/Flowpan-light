@@ -2,9 +2,9 @@
 
 安装 ZIP 并启用后，在账号中心选择 OpenList，填写服务地址、认证方式和根目录。多个 OpenList 实例、多个用户和同名 Flowpan 账号各自保存凭据与引用。根目录相对于 OpenList 用户的 base_path；服务地址保留反代路径前缀。
 
-账号根目录设为 `/` 时，可浏览该用户有权访问的多个挂载目录。STRM 可为不同目录分别创建任务。支持多目录挂载的宿主可在“挂载配置”中选择同一账号，通过“新增目录”添加多个 FUSE 挂载；各目录独立保存配置、索引、缓存和上传暂存，共用原账号登录。重复选择相同目录会切换到已有配置，各挂载可独立启停，停用一个目录不停止其他目录。旧的单目录配置继续使用原配置和缓存。
+账号根目录设为 `/` 时，可浏览该用户有权访问的多个挂载目录。数据索引可按已授权目录扫描。支持多目录挂载的宿主可在“挂载配置”中选择同一账号，通过“新增目录”添加多个 FUSE 挂载；各目录独立保存配置、索引、缓存和上传暂存，共用原账号登录。重复选择相同目录会切换到已有配置，各挂载可独立启停，停用一个目录不停止其他目录。旧的单目录配置继续使用原配置和缓存。
 
-支持：账号密码（含登录时两步验证码）或 Token；分页浏览、文件详情、目录密码；通过 OpenList 下载入口的 Range 读取和播放；原生 STRM、有声书及 FUSE；建目录、改名、移动、复制、删除；流式上传及进度。权限以 OpenList 账号实际权限为准。单次批量改动最多 8 项，目录浏览每页最多 500 项，按上游目录排序显示；暂未接入搜索索引、分享转存和外部事件流。
+支持：账号密码（含登录时两步验证码）或 Token；分页浏览、文件详情、目录密码；通过 OpenList 下载入口的 Range 读取和播放；有声书及 FUSE；建目录、改名、移动、复制、删除；流式上传及进度。权限以 OpenList 账号实际权限为准。单次批量改动最多 8 项，目录浏览每页最多 500 项，按上游目录排序显示；暂未接入搜索索引、分享转存和外部事件流。
 
 要求包含 `storage.account-endpoint: 1` 和 `storage.path-refs: 1` 的 Flowpan 宿主。旧版宿主会在安装检查时提示更新。账号密码登录在服务明确返回 401 时尝试一次重新登录，校验身份后继续；Token 过期需更新 Token。两步验证会限制无人值守续期。
 
@@ -15,8 +15,8 @@
 构建：
 
 ```powershell
-go test ./...  # 在 plugins/openlist 中运行
-python build.py --out ../../storage-openlist-0.1.1.zip --go go
+python plugins/storage/openlist/build.py --out output/storage-openlist-0.1.1.zip --go C:/Users/zztt/tools/go/bin/go.exe
+npm run check:plugin-contract
 ```
 
-最终安装包已完成移动云盘真实完整下载、分段读取及重启后复用测试。0.1.1 沿用 0.1.0 的宿主合同，已安装配套主程序时只需更新插件。完整接入合同见 [网盘插件接入](../../docs/网盘插件接入.md)。
+真实容器验收使用 `FLOWPAN_OPENLIST_URL` 和本地私密夹具文件 `FLOWPAN_OPENLIST_SECRETS`，运行 `go test -v -run ^TestOpenListRealWASMContainer$ ./app/pluginstorage`。夹具文件保存 password/token，测试输出只记录结果，不输出凭据。完整宿主与 SDK 接入合同见项目 `docs/网盘插件接入.md`。

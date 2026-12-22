@@ -39,13 +39,6 @@ func truncateStr(s string, n int) string {
 	}
 	return s
 }
-func re0MaskUser(s string) string {
-	if len(s) < 3 {
-		return "***"
-	}
-	return string([]rune(s)[:1]) + "***"
-}
-func re0Step(_ string, _ ...any) {} // Upstream login helper; progress is reported by the enclosing job.
 func is115ShareLink(s string) bool {
 	u, e := url.Parse(strings.TrimSpace(s))
 	if e != nil || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") {

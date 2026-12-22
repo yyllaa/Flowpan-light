@@ -81,7 +81,6 @@ type Config struct {
 	AccessToken  string
 	RefreshToken string
 	TokenFile    string // 非空则自动读写 {access_token, refresh_token}
-	UploadHost   string
 	HTTP         *http.Client
 	OnTokens     func(access, refresh string, expiresIn int64)
 }
@@ -102,11 +101,6 @@ type Client struct {
 
 	// refreshMu 把续期串行化：并发请求同时拿到 1001 时，只允许一个真正去换 token
 	refreshMu sync.Mutex
-
-	// 续期台账：给 /api/token/status 看，用于确认“真的续了”
-	renewCount int
-	renewAt    time.Time
-	renewErr   string
 }
 
 type tokenFile struct {
@@ -123,9 +117,6 @@ func New(cfg Config) *Client {
 	}
 	if cfg.SecretKey == "" {
 		cfg.SecretKey = DefaultSecretKey
-	}
-	if cfg.UploadHost == "" {
-		cfg.UploadHost = DefaultUploadHost
 	}
 	if cfg.UserAgent == "" {
 		cfg.UserAgent = DefaultUserAgent
@@ -239,43 +230,13 @@ func (c *Client) renew(ctx context.Context, stale string) error {
 	return c.refreshLocked(ctx)
 }
 
-// TokenFile 返回当前 token 文件路径（供状态查询/运维用）
-func (c *Client) TokenFile() string { return c.cfg.TokenFile }
-
-// RenewStat 续期台账：调用方可据此判断“到底有没有续”
-type RenewStat struct {
-	Count     int       `json:"count"`
-	LastAt    time.Time `json:"last_at"`
-	LastOK    bool      `json:"last_ok"`
-	LastError string    `json:"last_error,omitempty"`
-}
-
-func (c *Client) RenewStat() RenewStat {
-	c.mu.RLock()
-	defer c.mu.RUnlock()
-	return RenewStat{Count: c.renewCount, LastAt: c.renewAt, LastOK: c.renewErr == "", LastError: c.renewErr}
-}
-
-func (c *Client) markRenew(err error) {
-	c.mu.Lock()
-	c.renewCount++
-	c.renewAt = time.Now()
-	if err == nil {
-		c.renewErr = ""
-	} else {
-		c.renewErr = err.Error()
-	}
-	c.mu.Unlock()
+func (c *Client) refreshLocked(ctx context.Context) error {
+	err := c.doRefresh(ctx)
 	if err == nil {
 		log.Printf("[wopan] token 续期成功")
 	} else {
 		log.Printf("[wopan] token 续期失败: %v", err)
 	}
-}
-
-func (c *Client) refreshLocked(ctx context.Context) error {
-	err := c.doRefresh(ctx)
-	c.markRenew(err)
 	return err
 }
 

@@ -22,7 +22,7 @@
 ## 安装
 
 1. 使用包含本版网盘宿主扩展的 Flowpan（`StorageUploadStep.hash_algorithm/save_checkpoint`、multipart 上传及业务续期持久化）。旧版主程序需先更新。
-2. 在插件管理导入 `storage-wopan-0.2.8.zip` 并启用。
+2. 在插件管理导入 `storage-wopan-0.2.2.zip` 并启用。
 3. 在原生账号中心选择“联通云盘”，添加账号后点击“生成二维码”扫码登录。账号名称仅为显示名，可单独保存，无需填写 Token。
 4. 在文件浏览选择该账号；数据索引和上传任务按该来源选择目录。
 
@@ -38,15 +38,16 @@
 
 ## 构建和测试
 
-在公开仓库根目录运行：
+在 Flowpan 项目根目录运行：
 
 ```powershell
-go test -C plugins/wopan ./...
-python tools/plugin_release.py check --plugin plugins/wopan
-python tools/plugin_release.py build --plugin plugins/wopan --out output/wopan/storage-wopan-0.2.8.zip
+go test ./plugins/storage/wopan/...
+go test ./app/pluginstorage ./app/pluginruntime -run '^TestWopan' -count=1 -v
+python plugins/storage/wopan/build.py --go C:/实际位置/go.exe --out D:/输出/storage-wopan-0.2.2.zip
 ```
 
-正式发布还需在固定宿主上验证最终 ZIP 的工作流，再由该 ZIP 生成插件源索引。
+`build.py` 临时构建 WASM，只打包 `manifest.json` 与 `plugin.wasm`；不会把本地配置、源码、浏览器或其他运行文件放进插件包。
+
 ## 协议来源和验证
 
 `internal/wopan` 从用户提供的 `wopan-go-src/wopan` 机械复制，原文件哈希见 `upstream-sha256.json`。适配 Token 续期回调、扫码参数编码、只读重试；建目录和重命名保留错误且不重放未知结果，追加单页/账号/上传元数据桥接；原目录保持不变。
