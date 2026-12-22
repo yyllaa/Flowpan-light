@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "id": "hongguo-scraper",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "name": "红果短剧刮削",
-  "description": "通过红果官网公开目录和搜索匹配短剧，读取简介、海报和公开演职员，支持手动标题映射。",
+  "description": "通过红果公开目录和搜索匹配短剧，返回简介、封面、演职员和季集信息，支持手动标题映射。",
   "category": "媒体刮削",
   "config_schema_version": 1,
   "data_schema_version": 1,
@@ -37,9 +37,9 @@
     "schema_version": 2,
     "api_version": "1",
     "id": "hongguo-scraper",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "name": "红果短剧刮削",
-    "description": "通过红果官网公开目录和搜索匹配短剧，读取简介、海报和公开演职员，支持手动标题映射。",
+    "description": "通过红果公开目录和搜索匹配短剧，返回简介、封面、演职员和季集信息，支持手动标题映射。",
     "category": "媒体刮削",
     "icon": "file",
     "runtime": "wasm",
@@ -100,6 +100,7 @@
     }
   },
   "release": {
-    "notes": "增加官网公开搜索，目录未匹配时按完整剧名搜索并核验详情，搜索结果缓存 20 分钟。保存前校验标题与红果 ID 目录并提示无效条目，季数参与精确匹配。"
+    "notes": "同步当前宿主的媒体刮削与 Agent 调用声明，保留公开目录、完整剧名搜索、详情核验和 20 分钟缓存。",
+    "title": "红果短剧刮削 0.1.3"
   }
 }

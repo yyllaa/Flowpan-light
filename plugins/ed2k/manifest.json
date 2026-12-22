@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "ed2k",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "requires": {
     "api_version": "1",
     "features": {
@@ -20,7 +20,7 @@
   },
   "min_host_version": "1",
   "name": "ED2K 工具",
-  "description": "从已授权网盘文件浏览生成 ED2K，集中管理并供其他插件调用。",
+  "description": "从 115 与光鸭已授权文件生成 ED2K，支持查询、重试、取消和历史管理，供其他插件调用。",
   "category": "文件工具",
   "config_schema_version": 1,
   "data_schema_version": 1,
@@ -41,9 +41,9 @@
     "schema_version": 2,
     "api_version": "1",
     "id": "ed2k",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "name": "ED2K 工具",
-    "description": "从已授权网盘文件浏览生成 ED2K，集中管理并供其他插件调用。",
+    "description": "从 115 与光鸭已授权文件生成 ED2K，支持查询、重试、取消和历史管理，供其他插件调用。",
     "category": "文件工具",
     "icon": "link",
     "runtime": "wasm",
@@ -272,7 +272,7 @@
     }
   },
   "release": {
-    "title": "ED2K 工具 1.0.4",
-    "notes": "支持 115 与光鸭网盘文件生成 ED2K，复用宿主授权、读取和结果管理流程。"
+    "title": "ED2K 工具 1.0.5",
+    "notes": "同步当前插件合同与 Agent 能力声明，补齐版本元数据并保持 115、光鸭网盘文件生成、任务查询和重试流程。"
   }
 }

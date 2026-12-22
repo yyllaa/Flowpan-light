@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "storage-wopan",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "requires": {
     "api_version": "1",
     "features": {
@@ -12,7 +12,7 @@
     ]
   },
   "name": "联通云盘",
-  "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引和上传任务。",
+  "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引、上传、分享和任务处理。",
   "category": "网盘",
   "config_schema_version": 1,
   "data_schema_version": 1,
@@ -31,9 +31,9 @@
     "schema_version": 2,
     "api_version": "1",
     "id": "storage-wopan",
-    "version": "0.2.8",
+    "version": "0.2.9",
     "name": "联通云盘",
-    "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引和上传任务。",
+    "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引、上传、分享和任务处理。",
     "category": "网盘",
     "icon": "folder",
     "runtime": "wasm",
@@ -188,7 +188,7 @@
     }
   },
   "release": {
-    "title": "联通云盘 0.2.8",
-    "notes": "接入联通云盘个人空间复制文件和目录，保留源文件并校验目标目录。"
+    "title": "联通云盘 0.2.9",
+    "notes": "同步当前存储插件合同与 Agent 能力声明，保留容量与文件统计、文件操作、直存、上传和分享能力。"
   }
 }

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "storage-openlist",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "name": "OpenList",
   "description": "将 OpenList 及其挂载的存储接入账号中心、文件浏览、播放、有声书、整理、上传和 FUSE。",
   "category": "网盘",
@@ -38,7 +38,7 @@
     "schema_version": 2,
     "api_version": "1",
     "id": "storage-openlist",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "name": "OpenList",
     "description": "将 OpenList 及其挂载的存储接入账号中心、文件浏览、播放、有声书、整理、上传和 FUSE。",
     "category": "网盘",
@@ -248,7 +248,7 @@
     }
   },
   "release": {
-    "title": "OpenList 0.1.1",
-    "notes": "修复未开启代理的存储下载返回 403：下载和播放改用 OpenList 下载入口，沿用存储自身的直链或代理设置，保留签名、Range 读取及账号隔离。"
+    "title": "OpenList 0.1.2",
+    "notes": "同步当前存储插件合同与 Agent 能力声明，保留账号验证、文件统计、文件操作、直存、上传和 OpenList 下载入口。"
   }
 }
