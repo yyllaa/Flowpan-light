@@ -51,7 +51,9 @@ External WASM plugins share the [host tool API](../docs/plugin-host-tools.md). T
 
 ## Agent 能力声明
 
-每个需要由智能助手发现或执行的插件都必须主动声明 `flowpan.agent` 能力。V2 插件把声明放在 `definition.extensions["flowpan.agent"]`，仍使用 V1 清单的内置插件把声明放在顶层 `extensions["flowpan.agent"]`。每项能力必须绑定真实 `action_id`、provider 或宿主入口，写操作声明 `read_only: false`，危险操作与真实动作的确认要求一致，长任务声明 `supports_task_status`，多账号动作声明 `account_field`。刮削探测使用 `plugin_scrape_probe` 直接调用 media provider。未声明的动作不会由 Agent 猜测执行。发布前运行 `npm run check:plugin-contract` 和对应的 Agent 合同测试。
+每个需要由智能助手发现或执行的插件都必须主动声明 `flowpan.agent` 能力。V2 插件把声明放在 `definition.extensions["flowpan.agent"]`，仍使用 V1 清单的内置插件把声明放在顶层 `extensions["flowpan.agent"]`。每项能力必须绑定真实 `action_id`、provider 或宿主入口，写操作声明 `read_only: false`，危险操作与真实动作的确认要求一致，长任务声明 `supports_task_status`，多账号动作声明 `account_field`。刮削探测使用 `plugin_scrape_probe` 直接调用 media provider。未声明的动作不会由 Agent 猜测执行。发布前按[插件发布说明](../sdk/plugins/RELEASE.md)检查清单并验证实际工作流。
+
+网盘插件将文件入口绑定到 `definition.storage.id`。分享转存同时声明 `share` 和 `share_links`，离线下载需要配套 SDK 和驱动提供 `offline` 能力。宿主自动生成 `direct_transfer`，插件实现对应的存储操作。参见[网盘插件接入](../docs/网盘插件接入.md#智能助手与分享链接)和[联通云盘实例](../docs/插件分享接管与防护.md#联通云盘实例)。
 
 普通资源／动作插件的自动授权覆盖所选账号整个网盘，仅对当前插件生效；明确目录、网盘提供者及本机目录沿用各自范围。插件管理操作不得改写数据索引、FUSE、整理或其他插件配置。完整边界、冻结任务与请求规则见 [通用接入合同](../docs/plugin-integration-contract.md#授权边界)，独立开发包同步提供 `INTEGRATION.md`。
 
