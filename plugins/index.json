@@ -140,7 +140,7 @@
     {
       "schema_version": 1,
       "id": "resource-dian-openapi",
-      "version": "1.3.12",
+      "version": "1.3.13",
       "requires": {
         "api_version": "1",
         "features": {
@@ -158,7 +158,7 @@
         ]
       },
       "name": "癫影 OpenAPI",
-      "description": "资源查询、解锁与每日签到。",
+      "description": "查询、筛选、解锁和发布资源，并支持账号资料、签到、RSS 与用量查询。",
       "category": "资源",
       "config_schema_version": 5,
       "data_schema_version": 1,
@@ -167,9 +167,9 @@
         "module": "plugin.wasm"
       },
       "package": {
-        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.11.19-dian/resource-dian-openapi-1.3.12.zip",
-        "sha256": "615bae31f37eafe6527827bd6948308665ce6ccebbbb182dda7bf3a02e5fed1b",
-        "commit_sha": "1910875c53f4c2a9ed38deda4d28f44c212268bf"
+        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.22-dian-openapi-1.3.13/resource-dian-openapi-1.3.13.zip",
+        "sha256": "15f8de28fd1cebcc229aacbe344fb9b8f20fd03a995a82ddb790801941c0acfb",
+        "commit_sha": "f4940861e36af2db37d1d869209cf251a278fc36"
       },
       "permissions": [
         "sdk.call",
@@ -184,9 +184,9 @@
         "schema_version": 2,
         "api_version": "1",
         "id": "resource-dian-openapi",
-        "version": "1.3.12",
+        "version": "1.3.13",
         "name": "癫影 OpenAPI",
-        "description": "资源查询、解锁与每日签到。",
+        "description": "查询、筛选、解锁和发布资源，并支持账号资料、签到、RSS 与用量查询。",
         "category": "资源",
         "icon": "search",
         "runtime": "wasm",
@@ -1759,17 +1759,452 @@
             "provider": "dian115",
             "credential": "openapi_key"
           }
-        ]
+        ],
+        "extensions": {
+          "flowpan.agent": {
+            "capabilities": [
+              {
+                "id": "action-checkin",
+                "label": "立即签到",
+                "kind": "action",
+                "action_id": "checkin",
+                "entry_tool": "plugin_execute",
+                "read_only": false,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "requires_enabled": true,
+                "cancellable": true,
+                "supports_task_status": true
+              },
+              {
+                "id": "action-status",
+                "label": "检查连接",
+                "kind": "action",
+                "action_id": "status",
+                "entry_tool": "plugin_execute",
+                "read_only": false,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "requires_enabled": true,
+                "cancellable": true,
+                "supports_task_status": true
+              },
+              {
+                "id": "action-search",
+                "label": "查询资源",
+                "kind": "action",
+                "action_id": "search",
+                "entry_tool": "plugin_execute",
+                "read_only": false,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "requires_enabled": true,
+                "cancellable": true,
+                "supports_task_status": true
+              },
+              {
+                "id": "action-unlock",
+                "label": "解锁",
+                "kind": "action",
+                "action_id": "unlock",
+                "entry_tool": "plugin_execute",
+                "read_only": false,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "requires_confirmation": true,
+                "requires_enabled": true,
+                "cancellable": true,
+                "supports_task_status": true
+              },
+              {
+                "id": "action-profile",
+                "label": "账号资料与额度",
+                "kind": "action",
+                "action_id": "profile",
+                "entry_tool": "plugin_execute",
+                "read_only": false,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "description": "查看账号资料、会员状态、积分与接口额度。",
+                "requires_enabled": true,
+                "cancellable": true,
+                "supports_task_status": true
+              },
+              {
+                "id": "action-avatar",
+                "label": "账号头像",
+                "kind": "action",
+                "action_id": "avatar",
+                "entry_tool": "plugin_execute",
+                "read_only": false,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "description": "读取当前账号头像，留空时自动使用账号资料中的头像地址。",
+                "requires_enabled": true,
+                "cancellable": true,
+                "supports_task_status": true
+              },
+              {
+                "id": "action-query",
+                "label": "筛选资源",
+                "kind": "action",
+                "action_id": "query",
+                "entry_tool": "plugin_execute",
+                "read_only": false,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "description": "选择作品后按清晰度、编码和剧集范围筛选资源。",
+                "requires_enabled": true,
+                "cancellable": true,
+                "supports_task_status": true
+              },
+              {
+                "id": "action-virtual-cache",
+                "label": "虚拟缓存",
+                "kind": "action",
+                "action_id": "virtual-cache",
+                "entry_tool": "plugin_execute",
+                "read_only": false,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "description": "查看作品的虚拟缓存文件、SHA1、大小与状态。",
+                "requires_enabled": true,
+                "cancellable": true,
+                "supports_task_status": true
+              },
+              {
+                "id": "action-sha1-query",
+                "label": "SHA1 查重",
+                "kind": "action",
+                "action_id": "sha1-query",
+                "entry_tool": "plugin_execute",
+                "read_only": false,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "description": "核对文件是否已收录；每行填写一个 40 位 SHA1，不需要数组或引号。",
+                "requires_enabled": true,
+                "cancellable": true,
+                "supports_task_status": true
+              },
+              {
+                "id": "action-share-check",
+                "label": "分享链接查重",
+                "kind": "action",
+                "action_id": "share-check",
+                "entry_tool": "plugin_execute",
+                "read_only": false,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "description": "输入完整的 115 分享链接或分享码，检查是否已经发布。",
+                "requires_enabled": true,
+                "cancellable": true,
+                "supports_task_status": true
+              },
+              {
+                "id": "action-rss-options",
+                "label": "RSS 筛选选项",
+                "kind": "action",
+                "action_id": "rss-options",
+                "entry_tool": "plugin_execute",
+                "read_only": false,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "description": "读取当前账号可用的 RSS 分类、地区和资源标签。需要站点授予 RSS 权限。",
+                "requires_enabled": true,
+                "cancellable": true,
+                "supports_task_status": true
+              },
+              {
+                "id": "action-rss",
+                "label": "RSS 更新",
+                "kind": "action",
+                "action_id": "rss",
+                "entry_tool": "plugin_execute",
+                "read_only": false,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "description": "读取最近更新。条件之间取交集，同一组选项取并集；“读取下一批”会沿用本次筛选。需要 RSS 权限。",
+                "requires_enabled": true,
+                "cancellable": true,
+                "supports_task_status": true
+              },
+              {
+                "id": "action-share",
+                "label": "发布分享",
+                "kind": "action",
+                "action_id": "share",
+                "entry_tool": "plugin_execute",
+                "read_only": false,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "description": "选择作品，填写分享内容和资源信息；核对后再发布到癫影。",
+                "requires_confirmation": true,
+                "requires_enabled": true,
+                "cancellable": true,
+                "supports_task_status": true
+              },
+              {
+                "id": "action-developer-usage",
+                "label": "开发者用量",
+                "kind": "action",
+                "action_id": "developer-usage",
+                "entry_tool": "plugin_execute",
+                "read_only": false,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "description": "查询当前账号名下 SDK 的调用用量。站点限制每 12 小时查询一次；其他条件需等待下一轮。",
+                "requires_enabled": true,
+                "cancellable": true,
+                "supports_task_status": true
+              },
+              {
+                "id": "action-signin-lucky",
+                "label": "幸运签到",
+                "kind": "action",
+                "action_id": "signin-lucky",
+                "entry_tool": "plugin_execute",
+                "read_only": false,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "description": "普通签到与幸运签到共享当天次数。提交后显示站点返回的积分结果。",
+                "requires_confirmation": true,
+                "requires_enabled": true,
+                "cancellable": true,
+                "supports_task_status": true
+              },
+              {
+                "id": "action-ed2k-library",
+                "label": "查询 ED2K 结果库",
+                "kind": "action",
+                "action_id": "ed2k-library",
+                "entry_tool": "plugin_execute",
+                "read_only": true,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "requires_enabled": true
+              },
+              {
+                "id": "resource-search",
+                "label": "资源搜索",
+                "kind": "resource",
+                "action_id": "search",
+                "entry_tool": "resource_search",
+                "read_only": true,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "verify",
+                  "deliver"
+                ]
+              },
+              {
+                "id": "resource-filter",
+                "label": "资源筛选",
+                "kind": "resource",
+                "action_id": "query",
+                "entry_tool": "resource_search",
+                "read_only": true,
+                "stages": [
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "verify",
+                  "deliver"
+                ]
+              },
+              {
+                "id": "resource-transfer",
+                "label": "资源解锁转存",
+                "kind": "resource",
+                "action_id": "unlock",
+                "entry_tool": "resource_transfer",
+                "read_only": false,
+                "requires_confirmation": true,
+                "stages": [
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "deliver"
+                ]
+              }
+            ]
+          }
+        }
       },
       "release": {
-        "title": "癫影 OpenAPI 1.3.12",
-        "notes": "保留 API 季集、编码、HDR、音轨、帧率、字幕和容器标签；补齐无文件名资源的作品标题。"
+        "title": "癫影 OpenAPI 1.3.13",
+        "notes": "同步当前资源插件能力声明，保留资源搜索、筛选、解锁转存、签到、账号资料、RSS 和 ED2K 结果库操作。"
       }
     },
     {
       "schema_version": 1,
       "id": "storage-wopan",
-      "version": "0.2.8",
+      "version": "0.2.9",
       "requires": {
         "api_version": "1",
         "features": {
@@ -1780,7 +2215,7 @@
         ]
       },
       "name": "联通云盘",
-      "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引和上传任务。",
+      "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引、上传、分享和任务处理。",
       "category": "网盘",
       "config_schema_version": 1,
       "data_schema_version": 1,
@@ -1789,9 +2224,9 @@
         "module": "plugin.wasm"
       },
       "package": {
-        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.09-wopan-0.2.8/storage-wopan-0.2.8.zip",
-        "sha256": "8e6b5d07a29f0a7035b5088dbe7ba9bb2ffa9b2b017256e685870bb3f1d0687e",
-        "commit_sha": "d24277d0747a6f85d9ffcd76dbf213c33a2b81b5"
+        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.22-wopan-0.2.9/storage-wopan-0.2.9.zip",
+        "sha256": "de850fb9d29f68d9bb2c7b0dbfc9133096ab0d92087e9ad240641d038c7853e2",
+        "commit_sha": "f4940861e36af2db37d1d869209cf251a278fc36"
       },
       "permissions": [
         "storage.provider",
@@ -1801,9 +2236,9 @@
         "schema_version": 2,
         "api_version": "1",
         "id": "storage-wopan",
-        "version": "0.2.8",
+        "version": "0.2.9",
         "name": "联通云盘",
-        "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引和上传任务。",
+        "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引、上传、分享和任务处理。",
         "category": "网盘",
         "icon": "folder",
         "runtime": "wasm",
@@ -1863,17 +2298,109 @@
             "refresh",
             "share"
           ]
+        },
+        "extensions": {
+          "flowpan.agent": {
+            "capabilities": [
+              {
+                "id": "storage-capacity",
+                "label": "联通云盘 容量",
+                "kind": "storage",
+                "provider_id": "wopan",
+                "entry_tool": "cloud_storage",
+                "read_only": true,
+                "requires_enabled": true,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "execute",
+                  "verify",
+                  "deliver"
+                ]
+              },
+              {
+                "id": "storage-file-stats",
+                "label": "联通云盘 文件统计",
+                "kind": "storage",
+                "provider_id": "wopan",
+                "entry_tool": "cloud_file_stats",
+                "read_only": true,
+                "requires_enabled": true,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "execute",
+                  "verify",
+                  "deliver"
+                ]
+              },
+              {
+                "id": "storage-files",
+                "label": "联通云盘 文件浏览",
+                "kind": "storage",
+                "provider_id": "wopan",
+                "entry_tool": "cloud_files",
+                "read_only": true,
+                "requires_enabled": true,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "execute",
+                  "verify",
+                  "deliver"
+                ]
+              },
+              {
+                "id": "storage-file-action",
+                "label": "联通云盘 文件操作",
+                "kind": "storage",
+                "provider_id": "wopan",
+                "entry_tool": "cloud_file_action",
+                "read_only": false,
+                "requires_enabled": true,
+                "stages": [
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ]
+              },
+              {
+                "id": "storage-transfer",
+                "label": "联通云盘 直存",
+                "kind": "storage",
+                "provider_id": "wopan",
+                "entry_tool": "direct_transfer",
+                "read_only": false,
+                "requires_enabled": true,
+                "stages": [
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "deliver"
+                ]
+              }
+            ]
+          }
         }
       },
       "release": {
-        "title": "联通云盘 0.2.8",
-        "notes": "接入联通云盘个人空间文件和目录复制；修复秒传错误码与文件标识解析。"
+        "title": "联通云盘 0.2.9",
+        "notes": "同步当前存储插件合同与 Agent 能力声明，保留容量与文件统计、文件操作、直存、上传和分享能力。"
       }
     },
     {
       "schema_version": 1,
       "id": "ed2k",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "requires": {
         "api_version": "1",
         "features": {
@@ -1892,7 +2419,7 @@
       },
       "min_host_version": "1",
       "name": "ED2K 工具",
-      "description": "从已授权网盘文件浏览生成 ED2K，集中管理并供其他插件调用。",
+      "description": "从 115 与光鸭已授权文件生成 ED2K，支持查询、重试、取消和历史管理，供其他插件调用。",
       "category": "文件工具",
       "config_schema_version": 1,
       "data_schema_version": 1,
@@ -1901,9 +2428,9 @@
         "module": "plugin.wasm"
       },
       "package": {
-        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.09-ed2k-1.0.4/ed2k-1.0.4.zip",
-        "sha256": "8284cd5ad0bebd245d2f47bf2ddf7b568a5bff0b133bf4b3d5440d4d5e4d947f",
-        "commit_sha": "e99fc3d13822a683ac0972f5fb449b77aef18adc"
+        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.22-ed2k-1.0.5/ed2k-1.0.5.zip",
+        "sha256": "aba0d1491b190f9ce8b215a45379f614b22e7bd2e8683e76d4915d681c1ccef6",
+        "commit_sha": "f4940861e36af2db37d1d869209cf251a278fc36"
       },
       "permissions": [
         "ed2k.generate",
@@ -1915,9 +2442,9 @@
         "schema_version": 2,
         "api_version": "1",
         "id": "ed2k",
-        "version": "1.0.4",
+        "version": "1.0.5",
         "name": "ED2K 工具",
-        "description": "从已授权网盘文件浏览生成 ED2K，集中管理并供其他插件调用。",
+        "description": "从 115 与光鸭已授权文件生成 ED2K，支持查询、重试、取消和历史管理，供其他插件调用。",
         "category": "文件工具",
         "icon": "link",
         "runtime": "wasm",
@@ -2010,19 +2537,152 @@
               "guangya"
             ]
           }
-        ]
+        ],
+        "extensions": {
+          "flowpan.agent": {
+            "capabilities": [
+              {
+                "id": "action-generate",
+                "label": "生成 ED2K",
+                "kind": "action",
+                "action_id": "generate",
+                "entry_tool": "plugin_execute",
+                "read_only": false,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "requires_enabled": true
+              },
+              {
+                "id": "action-list",
+                "label": "查询 ED2K",
+                "kind": "action",
+                "action_id": "list",
+                "entry_tool": "plugin_execute",
+                "read_only": true,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "requires_enabled": true
+              },
+              {
+                "id": "action-task",
+                "label": "任务状态",
+                "kind": "action",
+                "action_id": "task",
+                "entry_tool": "plugin_execute",
+                "read_only": true,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "requires_enabled": true
+              },
+              {
+                "id": "action-retry",
+                "label": "继续生成",
+                "kind": "action",
+                "action_id": "retry",
+                "entry_tool": "plugin_execute",
+                "read_only": false,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "requires_enabled": true
+              },
+              {
+                "id": "action-cancel",
+                "label": "停止生成",
+                "kind": "action",
+                "action_id": "cancel",
+                "entry_tool": "plugin_execute",
+                "read_only": false,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "requires_enabled": true
+              },
+              {
+                "id": "action-remove",
+                "label": "删除记录",
+                "kind": "action",
+                "action_id": "remove",
+                "entry_tool": "plugin_execute",
+                "read_only": false,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ],
+                "requires_confirmation": true,
+                "requires_enabled": true
+              }
+            ]
+          }
+        }
       },
       "release": {
-        "title": "ED2K 工具 1.0.4",
-        "notes": "支持 115 与光鸭网盘文件生成 ED2K，复用宿主授权、读取和结果管理流程。"
+        "title": "ED2K 工具 1.0.5",
+        "notes": "同步当前插件合同与 Agent 能力声明，补齐版本元数据并保持 115、光鸭网盘文件生成、任务查询和重试流程。"
       }
     },
     {
       "schema_version": 1,
       "id": "storage-openlist",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "name": "OpenList",
-      "description": "将 OpenList 及其挂载的存储接入账号中心、文件浏览、播放、STRM、有声书、整理、上传和 FUSE。",
+      "description": "将 OpenList 及其挂载的存储接入账号中心、文件浏览、播放、有声书、整理、上传和 FUSE。",
       "category": "网盘",
       "config_schema_version": 1,
       "data_schema_version": 1,
@@ -2031,9 +2691,9 @@
         "module": "plugin.wasm"
       },
       "package": {
-        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.11.24-openlist-0.1.1/storage-openlist-0.1.1.zip",
-        "sha256": "2898fba0c64fd569514a8d01c760efd0fe1c6817899ec85d679f03bdcf60f508",
-        "commit_sha": "cf6241feea478fed5e30e04b87a9ddc0baab51d0"
+        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.22-openlist-0.1.2/storage-openlist-0.1.2.zip",
+        "sha256": "9b7b455c9a99a370b03c01b4ace988f572afc57e8be34028f49c46cc6be084aa",
+        "commit_sha": "f4940861e36af2db37d1d869209cf251a278fc36"
       },
       "permissions": [
         "storage.provider",
@@ -2059,9 +2719,9 @@
         "schema_version": 2,
         "api_version": "1",
         "id": "storage-openlist",
-        "version": "0.1.1",
+        "version": "0.1.2",
         "name": "OpenList",
-        "description": "将 OpenList 及其挂载的存储接入账号中心、文件浏览、播放、STRM、有声书、整理、上传和 FUSE。",
+        "description": "将 OpenList 及其挂载的存储接入账号中心、文件浏览、播放、有声书、整理、上传和 FUSE。",
         "category": "网盘",
         "icon": "folder",
         "runtime": "wasm",
@@ -2174,19 +2834,111 @@
             "upload",
             "refresh"
           ]
+        },
+        "extensions": {
+          "flowpan.agent": {
+            "capabilities": [
+              {
+                "id": "storage-capacity",
+                "label": "OpenList 容量",
+                "kind": "storage",
+                "provider_id": "openlist",
+                "entry_tool": "cloud_storage",
+                "read_only": true,
+                "requires_enabled": true,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "execute",
+                  "verify",
+                  "deliver"
+                ]
+              },
+              {
+                "id": "storage-file-stats",
+                "label": "OpenList 文件统计",
+                "kind": "storage",
+                "provider_id": "openlist",
+                "entry_tool": "cloud_file_stats",
+                "read_only": true,
+                "requires_enabled": true,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "execute",
+                  "verify",
+                  "deliver"
+                ]
+              },
+              {
+                "id": "storage-files",
+                "label": "OpenList 文件浏览",
+                "kind": "storage",
+                "provider_id": "openlist",
+                "entry_tool": "cloud_files",
+                "read_only": true,
+                "requires_enabled": true,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "execute",
+                  "verify",
+                  "deliver"
+                ]
+              },
+              {
+                "id": "storage-file-action",
+                "label": "OpenList 文件操作",
+                "kind": "storage",
+                "provider_id": "openlist",
+                "entry_tool": "cloud_file_action",
+                "read_only": false,
+                "requires_enabled": true,
+                "stages": [
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "repair",
+                  "recheck",
+                  "deliver"
+                ]
+              },
+              {
+                "id": "storage-transfer",
+                "label": "OpenList 直存",
+                "kind": "storage",
+                "provider_id": "openlist",
+                "entry_tool": "direct_transfer",
+                "read_only": false,
+                "requires_enabled": true,
+                "stages": [
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "monitor",
+                  "verify",
+                  "diagnose",
+                  "deliver"
+                ]
+              }
+            ]
+          }
         }
       },
       "release": {
-        "title": "OpenList 0.1.1",
-        "notes": "修复未开启代理的存储下载返回 403：下载和播放改用 OpenList 下载入口，沿用存储自身的直链或代理设置，保留签名、Range 读取及账号隔离。"
+        "title": "OpenList 0.1.2",
+        "notes": "同步当前存储插件合同与 Agent 能力声明，保留账号验证、文件统计、文件操作、直存、上传和 OpenList 下载入口。"
       }
     },
     {
       "schema_version": 1,
       "id": "hongguo-scraper",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "name": "红果短剧刮削",
-      "description": "通过红果官网公开目录和搜索匹配短剧，读取简介、海报和公开演职员，支持手动标题映射。",
+      "description": "通过红果公开目录和搜索匹配短剧，返回简介、封面、演职员和季集信息，支持手动标题映射。",
       "category": "媒体刮削",
       "config_schema_version": 1,
       "data_schema_version": 1,
@@ -2196,9 +2948,9 @@
         "module": "plugin.wasm"
       },
       "package": {
-        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.09-hongguo-0.1.2/hongguo-scraper-0.1.2.zip",
-        "sha256": "38ece0abbd58286fd20ee57f4f8cb9e3e0f695804e5583ea7e33409e0b1f815b",
-        "commit_sha": "230f6a252bc971df4909bbb0c63b24f0e434d987"
+        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.22-hongguo-0.1.3/hongguo-scraper-0.1.3.zip",
+        "sha256": "33a857895b6172eada966c5cb93f6b60501fcae5c69f59efc94af87705c8951f",
+        "commit_sha": "f4940861e36af2db37d1d869209cf251a278fc36"
       },
       "permissions": [
         "http.fetch",
@@ -2222,9 +2974,9 @@
         "schema_version": 2,
         "api_version": "1",
         "id": "hongguo-scraper",
-        "version": "0.1.2",
+        "version": "0.1.3",
         "name": "红果短剧刮削",
-        "description": "通过红果官网公开目录和搜索匹配短剧，读取简介、海报和公开演职员，支持手动标题映射。",
+        "description": "通过红果公开目录和搜索匹配短剧，返回简介、封面、演职员和季集信息，支持手动标题映射。",
         "category": "媒体刮削",
         "icon": "file",
         "runtime": "wasm",
@@ -2259,10 +3011,34 @@
               ]
             }
           ]
+        },
+        "extensions": {
+          "flowpan.agent": {
+            "capabilities": [
+              {
+                "id": "media-scrape-hongguo",
+                "label": "红果短剧刮削测试",
+                "description": "直接调用红果 media_scrape provider，测试匹配结果，不启用媒体库来源。",
+                "kind": "media_scrape",
+                "provider_id": "hongguo",
+                "entry_tool": "plugin_scrape_probe",
+                "read_only": true,
+                "stages": [
+                  "discover",
+                  "inspect",
+                  "prepare",
+                  "execute",
+                  "verify",
+                  "deliver"
+                ]
+              }
+            ]
+          }
         }
       },
       "release": {
-        "notes": "增加官网公开搜索，目录未匹配时按完整剧名搜索并核验详情，搜索结果缓存 20 分钟。保存前校验标题与红果 ID 目录并提示无效条目，季数参与精确匹配。"
+        "notes": "同步当前宿主的媒体刮削与 Agent 调用声明，保留公开目录、完整剧名搜索、详情核验和 20 分钟缓存。",
+        "title": "红果短剧刮削 0.1.3"
       }
     }
   ]
