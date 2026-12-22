@@ -130,7 +130,17 @@ if args.storage:
         parser.error('--storage and --schedule use different starter handlers')
     permissions[:] = ['storage.provider', 'http.fetch', 'log.write']
     definition.update(fields=[], actions=[], http_hosts=['storage.example.com'], storage=dict(id=args.provider_id, name=args.name, endpoint_field='endpoint', login_methods=['token'], fields=[dict(key='endpoint',label='接口地址',type='url',required=True,hint='当前账号的 HTTP/HTTPS 服务地址；访问限于该地址和路径前缀'),dict(key='token',label='Token',type='secret',required=True)], capabilities=['list','stat','read','link','upload','mkdir','rename','delete','copy','move','refresh']))
-if args.storage:
+    definition['extensions'] = {'flowpan.agent': {'capabilities': [
+        dict(id='storage-files', label=args.name + ' 文件浏览', kind='storage',
+             provider_id=args.provider_id, entry_tool='cloud_files', read_only=True, requires_enabled=True,
+             stages=['discover', 'inspect', 'execute', 'verify', 'deliver']),
+        dict(id='storage-file-stats', label=args.name + ' 文件统计', kind='storage',
+             provider_id=args.provider_id, entry_tool='cloud_file_stats', read_only=True, requires_enabled=True,
+             stages=['discover', 'inspect', 'execute', 'verify', 'deliver']),
+        dict(id='storage-file-action', label=args.name + ' 文件操作', kind='storage',
+             provider_id=args.provider_id, entry_tool='cloud_file_action', read_only=False, requires_enabled=True,
+             stages=['inspect', 'prepare', 'execute', 'verify', 'deliver']),
+    ]}}
     definition['storage']['fields'].append(dict(key='client_version',label='客户端版本',type='select',default='v1',group='连接设置',options_source='client_versions',hint='驱动返回支持的接口版本；按目标网盘调整。'))
     definition['storage']['task_fields'] = dict(
         upload=[dict(key='parallel',label='上传并发数',type='number',default=0,group='网盘附加设置',hint='0 使用驱动默认值。')],
