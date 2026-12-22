@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"flowpan/app/pluginapi"
-	"flowpan/tests/wopanfixture"
+	"flowpan/plugins/storage/wopan/internal/wopanfixture"
 )
 
 type auditErrorTransport func(*http.Request) (*http.Response, error)

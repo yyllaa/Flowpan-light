@@ -7,7 +7,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--out', required=True)
 args, options = parser.parse_known_args()
 plugin = Path(__file__).resolve().parent
-sys.path.insert(0, str(plugin.parents[2] / 'tools'))
+sys.path.insert(0, str(plugin.parents[1] / 'tools'))
 from plugin_release import main
 
 main(['build', '--plugin', str(plugin), '--out', args.out, *options])

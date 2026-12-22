@@ -1,6 +1,6 @@
 # 联通云盘原生网盘插件
 
-- 插件 ID：`storage-wopan`；网盘提供者：`wopan`；版本：`0.2.8`。
+- 插件 ID 为 `storage-wopan`，网盘提供者为 `wopan`。版本与能力以 [manifest.json](manifest.json) 为准，变更见[更新日志](CHANGELOG.md)。
 - 清单声明 `definition.network.proxy="direct"`，接口与宿主处理的文件传输均直连，不使用项目 HTTP 代理。
 - 独立 WASM ZIP，不需要独立进程或镜像，不注册为默认插件源，也不自动启用。
 - 安装并启用后，通过项目原生账号中心添加联通云盘账号；文件浏览、数据索引、有声书和上传任务使用同一来源及能力目录。
@@ -14,15 +14,23 @@
 | 续期 | 服务端登录失效后续期一次；新凭据持久保存，不改变原来源授权版本 |
 | 文件 | 个人空间分页、文件信息、Range 读取、原始签名直链、建目录、重命名、删除至回收站、复制、移动 |
 | FUSE | 可写挂载所需的删除、复制与移动能力均已接入；主程序需包含移动后引用与 inode 同步修复 |
-| 分享 | 原生转存下载自动识别联通分享文案、账号与目录选择；官方 H5 查询与一次接收，不重复提交未知回执 |
+| 分享 | 转存下载和智能助手共用短链、H5 两条规则。支持指定账号和目录，接收成功后同步返回回执 |
 | 上传 | 宿主计算 SHA256；先秒传、未命中再按 16 MiB 分片流式上传；宿主进度和检查点 |
 
 复制调用联通云盘个人空间的原生批量复制接口，目标为同一联通云盘账号下的目录，源文件和目录会保留。跨网盘复制仍由 Flowpan 的文件传输链路读取源文件并写入目标网盘，不会把联通云盘的原生复制接口当成跨网盘能力。家庭空间、CAS 和批量清理未开放。
 
+## 智能助手转存
+
+助手按 `storage.share_links` 将 `pan.wo.cn/s/…/` 短链和 `panservice.mail.wo.cn/h5/wocloudshare/` 的 H5 分享归到 `wopan`。只询问链接归属时，宿主在本地匹配规则。分享是否有效、提取码是否正确，要到插件查询分享详情时才能确认。
+
+例如，粘贴分享后附上“只保存到联通云盘主号的 /测试，跳过整理”。助手核对账号与目录，经确认后调用 `share.resolve` 和 `share.save`，再查询宿主任务记录。联通的保存接口同步返回结果，回执不明确时先核对原任务和目录。
+
+联通已实现建目录和移动。需要自动整理时，先完成该账号的整理配置，并将转存目录设在整理输出目录之外。磁力、ED2K 等离线任务需另选支持 `offline` 的网盘。接入细节见[插件分享接管与防护](../../docs/插件分享接管与防护.md#联通云盘实例)。
+
 ## 安装
 
 1. 使用包含本版网盘宿主扩展的 Flowpan（`StorageUploadStep.hash_algorithm/save_checkpoint`、multipart 上传及业务续期持久化）。旧版主程序需先更新。
-2. 在插件管理导入 `storage-wopan-0.2.2.zip` 并启用。
+2. 在插件管理导入与清单版本对应的 `storage-wopan-<版本>.zip` 并启用。
 3. 在原生账号中心选择“联通云盘”，添加账号后点击“生成二维码”扫码登录。账号名称仅为显示名，可单独保存，无需填写 Token。
 4. 在文件浏览选择该账号；数据索引和上传任务按该来源选择目录。
 
@@ -38,18 +46,19 @@
 
 ## 构建和测试
 
-在 Flowpan 项目根目录运行：
+在公开仓库根目录运行以下命令，先进入联通插件的独立 Go 模块执行测试，再返回仓库根目录校验插件声明。
 
 ```powershell
-go test ./plugins/storage/wopan/...
-go test ./app/pluginstorage ./app/pluginruntime -run '^TestWopan' -count=1 -v
-python plugins/storage/wopan/build.py --go C:/实际位置/go.exe --out D:/输出/storage-wopan-0.2.2.zip
+go -C plugins/wopan test ./... -count=1
+python tools/plugin_release.py check --plugin plugins/wopan
+$wopanVersion = (Get-Content -Raw -Encoding utf8 plugins/wopan/manifest.json | ConvertFrom-Json).version
+python plugins/wopan/build.py --out "storage-wopan-$wopanVersion.zip"
 ```
 
-`build.py` 临时构建 WASM，只打包 `manifest.json` 与 `plugin.wasm`；不会把本地配置、源码、浏览器或其他运行文件放进插件包。
+构建前按[插件发布说明](../../sdk/plugins/RELEASE.md)准备与 SDK 对应的固定宿主镜像。`build.py` 临时构建 WASM，运行包仅包含 `manifest.json` 与 `plugin.wasm`。
 
-## 协议来源和验证
+## 转存验收
 
-`internal/wopan` 从用户提供的 `wopan-go-src/wopan` 机械复制，原文件哈希见 `upstream-sha256.json`。适配 Token 续期回调、扫码参数编码、只读重试；建目录和重命名保留错误且不重放未知结果，追加单页/账号/上传元数据桥接；原目录保持不变。
-
-回归测试使用本地 TLS 协议服务，实际加载并执行 WASM，校验签名、AES 请求、二维码、双账号、分页、字节 Range、续期、秒传、分片、配额和未知回执。本轮实际联网分享查询已确认返回用户提供的音频；完整验证记录见 `output/plugin-share-protection-20261112/VERIFICATION.txt`，协议模拟测试与真实账号测试分别记录。
+1. 在支持智能助手转存的宿主启用插件。用测试短链与 H5 链接询问归属，检查两者都识别为 `wopan`。
+2. 要求助手将测试分享只保存到指定账号的测试目录。核对确认摘要里的账号和目标，再按原任务回执检查文件是否到达。
+3. 停用插件后重新询问归属，确认链接被标为不可用。多账号测试还应核对其他账号的同名目录。
