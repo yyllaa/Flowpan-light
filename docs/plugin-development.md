@@ -54,6 +54,22 @@ func run(call pluginwasm.Invocation) (pluginapi.Result, error) {
 
 运行记录显示每次动作结果，进度进入任务及插件日志。开发者只需报告关键步骤，避免逐文件打印大批日志。执行过程按原后台队列持久保存，插件无需自行维护重试按钮或轮询页面。
 
+## Agent 能力声明与分段执行
+
+需要被 Agent 主动发现和调用的 V2 插件，必须在 `definition.extensions["flowpan.agent"]` 中声明真实能力。尚未迁移的 V1 内置清单使用顶层 `extensions["flowpan.agent"]` 表达同一合同。能力只绑定清单中存在的动作、媒体刮削 provider、资源合同或网盘 provider，不把凭据、Cookie、Token、密码或 API Key 放进扩展数据。
+
+动作能力使用 `entry_tool: "plugin_execute"`，`action_id` 必须对应 `definition.actions[].id`。`read_only` 由动作类型决定，`probe` 才能声明为只读。`requires_confirmation`、`requires_enabled`、`continuable` 和 `cancellable` 必须与动作合同一致。后台动作设置 `supports_task_status: true`，让宿主按返回的 `task_id` 回查进度和最终结果。
+
+多账号动作需要声明 `requires_account_selection: true` 和 `account_field`。账号字段应是本次动作的输入字段，宿主按用户本轮指定的账号校验和冻结请求，不能用保存配置中的全部账号扩大执行范围。签到类动作尤其要支持“只执行大号，小号不执行”这种单次范围。
+
+媒体刮削 provider 使用 `kind: "media_scrape"`、`provider_id` 和 `entry_tool: "plugin_scrape_probe"`。测试刮削时直接调用 provider 的 `media_scrape` 合同，不启用媒体库来源、不修改媒体库配置、不通过媒体搜索间接判断。
+
+资源插件分别声明 `resource_search` 和 `resource_transfer` 能力。搜索能力只读取候选，转存能力绑定真实解锁动作并保留确认要求。网盘插件按真实 `storage.id` 声明 `cloud_storage`、`cloud_file_stats`、`cloud_files`、`cloud_file_action` 等已实现的入口，读写范围由账号和目录授权继续约束。
+
+网盘插件接入智能助手时，`definition.extensions["flowpan.agent"].capabilities` 至少保留一个真实入口，`provider_id` 填写 `definition.storage.id`。支持分享转存时在 `definition.storage.capabilities` 加入 `share`，同时配置 `storage.share_links` 和 `definition.http_hosts`。离线下载由支持 `offline` 的宿主和驱动处理。本仓库配套 SDK 提供分享接口，缺少 `Params.Offline` 的版本请仅声明已实现的分享能力。宿主按启用状态和网盘能力自动生成 `direct_transfer`。清单示例见[网盘插件接入](网盘插件接入.md#最小清单)，处理器与联通示例见[插件分享接管与防护](插件分享接管与防护.md)。独立开发包可直接查阅 `INTEGRATION.md` 的“网盘分享与智能助手”。
+
+每项能力可列出 `stages`，推荐使用 `discover`、`inspect`、`prepare`、`execute`、`monitor`、`verify`、`diagnose`、`repair`、`recheck`、`deliver`。宿主按阶段保存回执，提交成功不等同于业务完成，后台任务必须经过 `monitor` 和 `verify` 才能交付结果。新插件若未声明能力，只能在目录中展示，Agent 不会猜测不存在的执行入口。
+
 ## 查询宿主能力
 
 清单两层权限均声明 `host.read` 后，插件可查询当前执行的能力：
