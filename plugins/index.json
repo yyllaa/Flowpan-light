@@ -166,11 +166,6 @@
         "kind": "wasm",
         "module": "plugin.wasm"
       },
-      "package": {
-        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.22-dian-openapi-1.3.13/resource-dian-openapi-1.3.13.zip",
-        "sha256": "15f8de28fd1cebcc229aacbe344fb9b8f20fd03a995a82ddb790801941c0acfb",
-        "commit_sha": "f4940861e36af2db37d1d869209cf251a278fc36"
-      },
       "permissions": [
         "sdk.call",
         "data.read",
@@ -2199,6 +2194,11 @@
       "release": {
         "title": "癫影 OpenAPI 1.3.13",
         "notes": "同步当前资源插件能力声明，保留资源搜索、筛选、解锁转存、签到、账号资料、RSS 和 ED2K 结果库操作。"
+      },
+      "package": {
+        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.22/resource-dian-openapi-1.3.13.zip",
+        "sha256": "58b3cbf9b074af0d790f2b3f4a32b32855ba5fa49a61d26e457d341a8a23d0c5",
+        "commit_sha": "c3ac61753de2ddb13ba2102734c6a1d443fd25a5"
       }
     },
     {
@@ -2222,11 +2222,6 @@
       "runtime": {
         "kind": "wasm",
         "module": "plugin.wasm"
-      },
-      "package": {
-        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.22-wopan-0.2.9/storage-wopan-0.2.9.zip",
-        "sha256": "de850fb9d29f68d9bb2c7b0dbfc9133096ab0d92087e9ad240641d038c7853e2",
-        "commit_sha": "f4940861e36af2db37d1d869209cf251a278fc36"
       },
       "permissions": [
         "storage.provider",
@@ -2395,6 +2390,11 @@
       "release": {
         "title": "联通云盘 0.2.9",
         "notes": "同步当前存储插件合同与 Agent 能力声明，保留容量与文件统计、文件操作、直存、上传和分享能力。"
+      },
+      "package": {
+        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.22/storage-wopan-0.2.9.zip",
+        "sha256": "bfafbe0e80470b3948b717efa9eed0046f313ddb65da9cd7a69b7254a20786ef",
+        "commit_sha": "a605fa38fc2290f952dbccf8dfae65221b70d11b"
       }
     },
     {
@@ -2426,11 +2426,6 @@
       "runtime": {
         "kind": "wasm",
         "module": "plugin.wasm"
-      },
-      "package": {
-        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.22-ed2k-1.0.5/ed2k-1.0.5.zip",
-        "sha256": "aba0d1491b190f9ce8b215a45379f614b22e7bd2e8683e76d4915d681c1ccef6",
-        "commit_sha": "f4940861e36af2db37d1d869209cf251a278fc36"
       },
       "permissions": [
         "ed2k.generate",
@@ -2675,6 +2670,11 @@
       "release": {
         "title": "ED2K 工具 1.0.5",
         "notes": "同步当前插件合同与 Agent 能力声明，补齐版本元数据并保持 115、光鸭网盘文件生成、任务查询和重试流程。"
+      },
+      "package": {
+        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.22/ed2k-1.0.5.zip",
+        "sha256": "e041f5f56da72b0fdb05ed4ef5254345e802bdb76b56fd2f06888406106437b2",
+        "commit_sha": "629fc6ea834216d3ff924077ab4783236d29f07a"
       }
     },
     {
@@ -2689,11 +2689,6 @@
       "runtime": {
         "kind": "wasm",
         "module": "plugin.wasm"
-      },
-      "package": {
-        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.22-openlist-0.1.2/storage-openlist-0.1.2.zip",
-        "sha256": "9b7b455c9a99a370b03c01b4ace988f572afc57e8be34028f49c46cc6be084aa",
-        "commit_sha": "f4940861e36af2db37d1d869209cf251a278fc36"
       },
       "permissions": [
         "storage.provider",
@@ -2931,6 +2926,11 @@
       "release": {
         "title": "OpenList 0.1.2",
         "notes": "同步当前存储插件合同与 Agent 能力声明，保留账号验证、文件统计、文件操作、直存、上传和 OpenList 下载入口。"
+      },
+      "package": {
+        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.22/storage-openlist-0.1.2.zip",
+        "sha256": "f4f3aff99c2976ab5fd130da4a7d31543ef3f4e990992dc1b85a4e4971f763d5",
+        "commit_sha": "e5ff6af4791d190e7a433ca1f9b6c0beb59fd60e"
       }
     },
     {
@@ -2946,11 +2946,6 @@
       "runtime": {
         "kind": "wasm",
         "module": "plugin.wasm"
-      },
-      "package": {
-        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.22-hongguo-0.1.3/hongguo-scraper-0.1.3.zip",
-        "sha256": "33a857895b6172eada966c5cb93f6b60501fcae5c69f59efc94af87705c8951f",
-        "commit_sha": "f4940861e36af2db37d1d869209cf251a278fc36"
       },
       "permissions": [
         "http.fetch",
@@ -3039,6 +3034,11 @@
       "release": {
         "notes": "同步当前宿主的媒体刮削与 Agent 调用声明，保留公开目录、完整剧名搜索、详情核验和 20 分钟缓存。",
         "title": "红果短剧刮削 0.1.3"
+      },
+      "package": {
+        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.22/hongguo-scraper-0.1.3.zip",
+        "sha256": "9db1ad84a063dc585772050d355dfd85368f3cc8c91131dcbdac486c86a6383c",
+        "commit_sha": "098cd2af16d023e49656e555420254b67fb93de2"
       }
     }
   ]
