@@ -32,6 +32,7 @@ SDK 同时包含通用运行基础：PutArtifact、ServiceUpload、CompleteAI、
 使用 --interaction 导出通用机器人交互骨架。启用后发送 /plugins 查看入口；/plugin 插件ID 命令 始终定位当前插件，唯一命令也可直接用 /命令。SDK 提供 InteractionContext、ReplyInteraction、WaitInteraction、EndInteraction、StageInteractionAttachment、SendInteractionFile。附件为插件私有产物，可交给 media.probe/submit 的 artifact 输入；Telegram 使用原生按钮，企业微信使用 /reply 回调入口。会话按通道、用户、聊天和话题隔离，危险动作由宿主再次确认。合同见 INTERACTION.md。
 使用 --storage 导出网盘驱动模板：安装启用后在项目账号设置、文件浏览、STRM、上传、整理、挂载和有声书中使用。
 网盘模板通过独立的 Storage 处理函数接收账号上下文；按目标网盘改写协议与 http_hosts。模板的 HTTPS JSON 接口只是示例，默认没有配置任何账号。
+网盘的助手入口按 `storage.id` 绑定。支持分享时配置 `share`、`share_links` 和 `http_hosts`，实现分享解析和接收。参见[网盘分享与智能助手](INTEGRATION.md#网盘分享与智能助手)。
 使用 --recognition 导出新识别来源的合同骨架；实现 Recognition 处理函数，通过 RecognitionReply 返回身份或待确认状态。RECOGNITION.md 说明关键词自动接入原整理链路与分类目录绑定。
 SDK 的 Serve 分开处理 run/health/migrate/storage/recognition。扩展数据结构时填写自己的 Migrate 处理函数。
 外部插件不依赖项目管理员登录信息，也不需要独立服务镜像。资源插件通过项目任务操作网盘；网盘驱动插件实现自身声明的文件协议。

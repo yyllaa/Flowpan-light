@@ -15,6 +15,42 @@
 | `storage.capabilities` | 原生功能按已声明能力启用；可写 FUSE 检查完整写入能力 | 缺失能力在供应商调用前拒绝 |
 | `pluginapi.StorageError` | SDK 保留业务码和 HTTP 状态，FUSE 使用实际提供者标签 | SDK 序列化、宿主恢复、未知提供者、旧适配器 |
 
+## 网盘分享与智能助手
+
+`--storage` 模板在 `definition.extensions["flowpan.agent"].capabilities` 中提供文件浏览、统计和操作入口。发布时至少保留一项已实现的能力，网盘条目使用 `kind: "storage"`，`provider_id` 必须等于 `definition.storage.id`。
+
+支持分享时，将下面的字段合并到现有 `definition` 中。保留已有登录方式、网盘 ID、接口域名和其他能力。示例匹配 `https://share.example.com/s/Ab12/`，其中路径末尾的斜杠由本例规则要求。
+
+```json
+{
+  "http_hosts": ["share.example.com"],
+  "storage": {
+    "capabilities": ["list", "stat", "share"],
+    "share_links": [
+      {"host": "share.example.com", "path_pattern": "^/s/[A-Za-z0-9]+/", "query_keys": ["code"]}
+    ]
+  }
+}
+```
+
+每条规则指定确切的小写域名和以 `^/` 开头的 Go 正则表达式。宿主保留匹配的路径和 `query_keys` 列出的查询参数。短链和 H5 链接可分别配置。若资源标识位于查询参数中，务必列出该参数，并在解析时校验取值。
+
+在 `pluginwasm.Handlers.Storage` 中按 `Operation` 分派，通过 `pluginwasm.StorageResult` 返回结果。
+
+| 业务 | 查询 | 保存与回查 |
+| --- | --- | --- |
+| 分享转存 | `share.resolve` 读取 `Params.Share.URL` 和 `Password`，返回 `StorageShareInfo` | `share.save` 使用 `Params.Share.Info` 和 `Params.ParentID`，返回 `StorageShareReceipt`。异步任务实现 `share.status` |
+
+离线下载由支持 `offline` 的宿主和驱动处理。本仓库配套 SDK 提供分享接口，缺少 `Params.Offline` 的版本请仅声明已实现的分享能力。
+
+同步成功返回 `Done: true`。异步提交返回非空 `TaskID`，查询时使用原任务 ID。写入回执丢失时先核对原任务，避免重复提交。
+
+启用后宿主按上述能力生成 `direct_transfer`，旧清单中同名入口会合并。可用以下步骤验收。
+
+1. 用测试链接询问助手归属。`transfer_links` 应返回对应的网盘 ID、类型和数量。此时供应商请求数为零。
+2. 混合两个网盘的链接，只选其中一个账号和测试目录保存。核对分享提取码、账号和目录，确认后只执行一次保存，按回执查询同一任务。
+3. 停用插件，重新识别其分享链接。预期结果是未匹配或不可用。仅支持分享的网盘收到指定给它的磁力或 ED2K 时也应返回不可用。
+
 ## 授权边界
 
 普通资源／动作插件在管理页勾选网盘账号后，自动目录授权覆盖该账号整个网盘。范围由账号身份确定，默认主号、新增主号、小号及号池分别核对；同名账号不能互换。授权只属于当前插件，不会让其他插件获得访问权，也不要求该账号已配置 STRM、FUSE 或整理目录。
