@@ -2204,7 +2204,7 @@
     {
       "schema_version": 1,
       "id": "storage-wopan",
-      "version": "0.2.9",
+      "version": "0.2.10",
       "requires": {
         "api_version": "1",
         "features": {
@@ -2231,7 +2231,7 @@
         "schema_version": 2,
         "api_version": "1",
         "id": "storage-wopan",
-        "version": "0.2.9",
+        "version": "0.2.10",
         "name": "联通云盘",
         "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引、上传、分享和任务处理。",
         "category": "网盘",
@@ -2388,13 +2388,13 @@
         }
       },
       "release": {
-        "title": "联通云盘 0.2.9",
-        "notes": "同步当前存储插件合同与 Agent 能力声明，保留容量与文件统计、文件操作、直存、上传和分享能力。"
+        "title": "联通云盘 0.2.10",
+        "notes": "修复秒传或分片上传成功后目录暂未同步导致的误报。保存文件回执，恢复任务时只核对目标目录，避免重复上传。"
       },
       "package": {
-        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.22/storage-wopan-0.2.9.zip",
-        "sha256": "bfafbe0e80470b3948b717efa9eed0046f313ddb65da9cd7a69b7254a20786ef",
-        "commit_sha": "a605fa38fc2290f952dbccf8dfae65221b70d11b"
+        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.24-wopan-0.2.10/storage-wopan-0.2.10.zip",
+        "sha256": "79f09cfac51c172b594645e9ec709c4e66ba20cf8e55130ac1dbdedd879f9006",
+        "commit_sha": "da47f98c06ec8b4400781ebcbd4a4b208f136680"
       }
     },
     {
