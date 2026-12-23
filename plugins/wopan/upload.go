@@ -26,8 +26,9 @@ type uploadState struct {
 	Size   int64  `json:"size"`
 	Part   int64  `json:"part"`
 	Total  int64  `json:"total"`
-	Info   string `json:"info"`
-	Access string `json:"access"`
+	Info   string `json:"info,omitempty"`
+	Access string `json:"access,omitempty"`
+	FID    string `json:"fid,omitempty"`
 	SHA256 string `json:"sha256"`
 }
 
@@ -46,7 +47,16 @@ func (a *adapter) upload(ctx context.Context, p pluginapi.StorageParams) (plugin
 	}
 	var s uploadState
 	if len(in.Checkpoint) > 0 {
-		if json.Unmarshal(in.Checkpoint, &s) != nil || s.ID == "" || s.Name != p.Name || s.Size != in.Size || s.Parent != parent.ID || s.Total != (in.Size-1)/chunkSize+1 || s.SHA256 == "" || (s.Phase != "quick" && s.Phase != "part") {
+		if json.Unmarshal(in.Checkpoint, &s) != nil || s.ID == "" || s.Name != p.Name || s.Size != in.Size || s.Parent != parent.ID || s.Total != (in.Size-1)/chunkSize+1 || s.SHA256 == "" {
+			return empty, errors.New("联通云盘上传检查点无效")
+		}
+		if s.Phase == "verify" {
+			if in.Response != nil || strings.TrimSpace(s.FID) == "" || (s.Part != 0 && s.Part != s.Total) {
+				return empty, errors.New("联通云盘上传检查点无效")
+			}
+			return a.confirmUpload(ctx, parent, s)
+		}
+		if s.FID != "" || (s.Phase != "quick" && s.Phase != "part") {
 			return empty, errors.New("联通云盘上传检查点无效")
 		}
 		if s.Phase == "quick" {
@@ -61,7 +71,7 @@ func (a *adapter) upload(ctx context.Context, p pluginapi.StorageParams) (plugin
 				return empty, err
 			}
 			if hit {
-				return a.uploaded(ctx, s.Parent, s.Name, fid, s.Size, true)
+				return saveUploadReceipt(s, fid)
 			}
 			s.Info, err = a.client.UploadInfo(s.Name, s.Parent, s.Batch, s.Size)
 			if err != nil {
@@ -93,7 +103,7 @@ func (a *adapter) upload(ctx context.Context, p pluginapi.StorageParams) (plugin
 			if response.Data.FID == "" {
 				return empty, errors.New("联通云盘上传结束未返回文件标识，请检查远端")
 			}
-			return a.uploaded(ctx, s.Parent, s.Name, response.Data.FID, s.Size, false)
+			return saveUploadReceipt(s, response.Data.FID)
 		}
 		s.Part++
 	} else {
@@ -134,18 +144,48 @@ func uploadPlan(s uploadState) pluginapi.StorageUploadStep {
 	checkpoint, _ := json.Marshal(s)
 	return pluginapi.StorageUploadStep{Checkpoint: checkpoint, Request: &pluginapi.StorageHTTPRequest{URL: wopan.DefaultUploadHost + "/openapi/client/upload2C", Method: "POST", Offset: offset, Length: length, Headers: map[string]string{"User-Agent": wopan.DefaultUserAgent, "Origin": "https://pan.wo.cn", "Referer": "https://pan.wo.cn/", "Access-Token": s.Access, "X-YP-Access-Token": s.Access}, Multipart: &pluginapi.StorageMultipart{FileField: "file", FileName: s.Name, Fields: fields}}}
 }
-func (a *adapter) uploaded(ctx context.Context, parent, name, fid string, size int64, reused bool) (pluginapi.StorageUploadStep, error) {
-	// Completion needs the list ID and FID, which are different identifiers.
-	e, err := a.find(ctx, parent, func(e wopan.Entry) bool {
-		return !e.IsDir && (e.FID == fid || e.ID == fid) && e.Name == name && e.Size == size
-	})
-	if err != nil {
-		return pluginapi.StorageUploadStep{}, errors.New("联通云盘已接收文件，目录尚未确认，请检查远端，勿重复上传")
+
+// Save the receipt before reading the directory. A resumed verification must
+// never issue another quick transfer or send the last part again.
+func saveUploadReceipt(s uploadState, fid string) (pluginapi.StorageUploadStep, error) {
+	s.Phase, s.FID = "verify", fid
+	s.Access, s.Info = "", ""
+	checkpoint, err := json.Marshal(s)
+	return pluginapi.StorageUploadStep{SaveCheckpoint: true, Checkpoint: checkpoint}, err
+}
+
+const uploadPendingMessage = "联通云盘已接收文件，目录尚未确认，请检查远端，勿重复上传"
+
+// Retain provider status and business code without including the HTTP body.
+type uploadDirectoryError struct{ cause error }
+
+func (e *uploadDirectoryError) Error() string { return uploadPendingMessage }
+func (e *uploadDirectoryError) Unwrap() error { return e.cause }
+
+func (a *adapter) confirmUpload(ctx context.Context, parent objectRef, s uploadState) (pluginapi.StorageUploadStep, error) {
+	match := func(e wopan.Entry) bool {
+		return !e.IsDir && e.ID != "" && e.ID != "0" && (e.FID == s.FID || e.ID == s.FID) && e.Name == s.Name && e.Size == s.Size
 	}
-	parentRef, decodeErr := decodeRef(a.call.Params.ParentID)
-	if decodeErr != nil {
-		return pluginapi.StorageUploadStep{}, decodeErr
+	// Check the newest entries first. During propagation only re-read page one,
+	// with a final full lookup in case the file has an older timestamp.
+	delays := [...]time.Duration{0, 500 * time.Millisecond, 1500 * time.Millisecond, 3 * time.Second}
+	for attempt, delay := range delays {
+		if delay > 0 {
+			select {
+			case <-ctx.Done():
+				return pluginapi.StorageUploadStep{}, ctx.Err()
+			case <-time.After(delay):
+			}
+		}
+		firstOnly := attempt > 0 && attempt < len(delays)-1
+		e, err := a.findOrdered(ctx, parent.ID, match, sortRule("mtime", false), firstOnly)
+		if err == nil {
+			result := entry(e, parent)
+			return pluginapi.StorageUploadStep{Entry: &result, Reused: s.Part == 0}, nil
+		}
+		if !errors.Is(err, errEntryNotFound) {
+			return pluginapi.StorageUploadStep{}, &uploadDirectoryError{cause: err}
+		}
 	}
-	result := entry(e, parentRef)
-	return pluginapi.StorageUploadStep{Entry: &result, Reused: reused}, nil
+	return pluginapi.StorageUploadStep{}, &pluginapi.StorageError{Code: "upload_confirmation_pending", Message: uploadPendingMessage}
 }

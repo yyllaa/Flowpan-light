@@ -138,12 +138,19 @@ func (a *adapter) list(ctx context.Context, p pluginapi.StorageParams) (pluginap
 	}
 	return out, nil
 }
+
+var errEntryNotFound = errors.New("联通云盘文件不存在或已移动")
+
 func (a *adapter) find(ctx context.Context, parent string, match func(wopan.Entry) bool) (wopan.Entry, error) {
+	return a.findOrdered(ctx, parent, match, 1, false)
+}
+
+func (a *adapter) findOrdered(ctx context.Context, parent string, match func(wopan.Entry) bool, sort int, firstPageOnly bool) (wopan.Entry, error) {
 	if parent == "" {
 		return wopan.Entry{}, errors.New("联通云盘文件缺少父目录")
 	}
 	for page := 0; page < 1000; page++ {
-		items, more, err := a.client.ListPage(ctx, parent, page, 500, 1)
+		items, more, err := a.client.ListPage(ctx, parent, page, 500, sort)
 		if err != nil {
 			return wopan.Entry{}, err
 		}
@@ -152,8 +159,8 @@ func (a *adapter) find(ctx context.Context, parent string, match func(wopan.Entr
 				return e, nil
 			}
 		}
-		if !more {
-			return wopan.Entry{}, errors.New("联通云盘文件不存在或已移动")
+		if !more || firstPageOnly {
+			return wopan.Entry{}, errEntryNotFound
 		}
 	}
 	return wopan.Entry{}, errors.New("联通云盘目录分页超过上限")
