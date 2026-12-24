@@ -64,6 +64,38 @@ func TestParseQuickTransferReceiptAcceptsWCFileID(t *testing.T) {
 	}
 }
 
+func TestQuickDeclinedRequiresUnambiguous1009(t *testing.T) {
+	for _, tc := range []struct {
+		wire     string
+		declined bool
+	}{
+		{`{"meta":{"code":"1009"}}`, true},
+		{`{"meta":{"code":"1009","message":"private"},"result":null}`, true},
+		{`{"meta":{"code":"1009"},"result":false}`, true},
+		{`{"meta":{"code":"1009"},"result":0}`, true},
+		{`{"meta":{"code":"1009"},"result":{}}`, true},
+		{`{"meta":{"code":"1009"},"result":{"hasFile":0,"fid":""}}`, true},
+		{`{"meta":{"code":"1009"},"result":{"hasFile":"false","fileId":null,"wcFileId":""}}`, true},
+		{`{"meta":{"code":"1009"},"result":{"hasFile":true}}`, false},
+		{`{"meta":{"code":"1009"},"result":{"hasFile":null}}`, false},
+		{`{"meta":{"code":"1009"},"result":{"hasFile":false,"fid":"f"}}`, false},
+		{`{"meta":{"code":"1009"},"result":{"fileId":"f"}}`, false},
+		{`{"meta":{"code":"1009"},"result":{"wcFileId":"f"}}`, false},
+		{`{"meta":{"code":"1009"},"result":{"success":true}}`, false},
+		{`{"meta":{"code":"1009","success":true}}`, false},
+		{`{"meta":{"code":"1009"},"fid":"f"}`, false},
+		{`{"meta":{"code":"1009"},"result":{"other":null}}`, false},
+		{`{"meta":{"code":"1009"},"result":"unknown"}`, false},
+		{`{"meta":{"code":"1009"},"result":[]}`, false},
+	} {
+		fid, hit, err := parseQuickTransferReceipt([]byte(tc.wire))
+		var apiErr *APIError
+		if fid != "" || hit || !errors.As(err, &apiErr) || apiErr.Code != "1009" || errors.Is(err, ErrQuickDeclined) != tc.declined {
+			t.Errorf("%s: fid=%q hit=%v error=%v declined=%v", tc.wire, fid, hit, err, errors.Is(err, ErrQuickDeclined))
+		}
+	}
+}
+
 func TestParseQuickTransferReceiptPreservesProviderErrorCode(t *testing.T) {
 	for _, test := range []struct {
 		name, wire, code, desc string
@@ -75,7 +107,7 @@ func TestParseQuickTransferReceiptPreservesProviderErrorCode(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			_, _, err := parseQuickTransferReceipt([]byte(test.wire))
 			var apiErr *APIError
-			if !errors.As(err, &apiErr) || apiErr.Code != test.code || apiErr.Desc != test.desc {
+			if !errors.As(err, &apiErr) || apiErr.Code != test.code || apiErr.Desc != test.desc || errors.Is(err, ErrQuickDeclined) {
 				t.Fatalf("expected APIError code %s and description %q, got %v", test.code, test.desc, err)
 			}
 		})

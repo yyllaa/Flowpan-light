@@ -67,7 +67,11 @@ func (a *adapter) upload(ctx context.Context, p pluginapi.StorageParams) (plugin
 				return empty, err
 			}
 			fid, hit, err := a.client.QuickTransfer(ctx, s.SHA256, s.Name, s.Parent, s.Size, s.Batch)
-			if err != nil {
+			if errors.Is(err, wopan.ErrQuickDeclined) {
+				if err := a.checkDeclinedTarget(ctx, s); err != nil {
+					return empty, err
+				}
+			} else if err != nil {
 				return empty, err
 			}
 			if hit {
@@ -96,8 +100,19 @@ func (a *adapter) upload(ctx context.Context, p pluginapi.StorageParams) (plugin
 				FID string `json:"fid"`
 			} `json:"data"`
 		}
-		if in.Response.Status != 200 || json.Unmarshal([]byte(in.Response.Body), &response) != nil || response.Code != "0000" {
-			return empty, errors.New("联通云盘上传分片未确认，请检查远端")
+		parsed := json.Unmarshal([]byte(in.Response.Body), &response) == nil
+		if in.Response.Status != 200 || !parsed || response.Code != "0000" {
+			failure := &pluginapi.StorageError{Message: "联通云盘上传分片未确认，请检查远端"}
+			if in.Response.Status != 200 {
+				failure.Status = in.Response.Status
+			}
+			if parsed && response.Code != "0000" {
+				failure.Code = response.Code
+				if failure.Validate() != nil {
+					failure.Code = ""
+				}
+			}
+			return empty, failure
 		}
 		if s.Part == s.Total {
 			if response.Data.FID == "" {
@@ -134,6 +149,54 @@ func (a *adapter) upload(ctx context.Context, p pluginapi.StorageParams) (plugin
 	}
 	return uploadPlan(s), nil
 }
+
+// A 1009 alone does not prove that the quick transfer created nothing.
+// Require two complete, stable listings before planning the first part.
+func (a *adapter) checkDeclinedTarget(ctx context.Context, s uploadState) error {
+	const pageSize = 500
+	var previous map[string]string
+	for pass := 0; pass < 2; pass++ {
+		if pass > 0 {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(2 * time.Second):
+			}
+		}
+		seen := make(map[string]string)
+		for page := 0; ; page++ {
+			if page >= 1000 {
+				return &pluginapi.StorageError{Code: "1009", Message: "联通云盘目录分页超过上限，未上传"}
+			}
+			items, more, err := a.client.ListPageForUpload(ctx, s.Parent, page, pageSize, sortRule("name", true))
+			if err != nil {
+				return &uploadDirectoryError{cause: err, message: "联通云盘秒传返回 1009，目标目录核验失败，未上传"}
+			}
+			if len(items) > pageSize || more && len(items) == 0 {
+				return &pluginapi.StorageError{Code: "1009", Message: "联通云盘目录返回不完整，未上传"}
+			}
+			for _, item := range items {
+				if strings.EqualFold(item.Name, s.Name) {
+					return &pluginapi.StorageError{Code: "1009", Message: "联通云盘秒传返回 1009，目标存在同名项目，未重复上传"}
+				}
+				if item.ID == "" || item.ID == "0" || item.Name == "" || seen[item.ID] != "" ||
+					(previous != nil && previous[item.ID] != item.Name) {
+					return &pluginapi.StorageError{Code: "1009", Message: "联通云盘目录异常或已变化，未上传"}
+				}
+				seen[item.ID] = item.Name
+			}
+			if !more {
+				break
+			}
+		}
+		if previous != nil && len(previous) != len(seen) {
+			return &pluginapi.StorageError{Code: "1009", Message: "联通云盘目录异常或已变化，未上传"}
+		}
+		previous = seen
+	}
+	return ctx.Err()
+}
+
 func uploadPlan(s uploadState) pluginapi.StorageUploadStep {
 	offset := (s.Part - 1) * chunkSize
 	length := chunkSize
@@ -157,9 +220,12 @@ func saveUploadReceipt(s uploadState, fid string) (pluginapi.StorageUploadStep, 
 const uploadPendingMessage = "联通云盘已接收文件，目录尚未确认，请检查远端，勿重复上传"
 
 // Retain provider status and business code without including the HTTP body.
-type uploadDirectoryError struct{ cause error }
+type uploadDirectoryError struct {
+	cause   error
+	message string
+}
 
-func (e *uploadDirectoryError) Error() string { return uploadPendingMessage }
+func (e *uploadDirectoryError) Error() string { return e.message }
 func (e *uploadDirectoryError) Unwrap() error { return e.cause }
 
 func (a *adapter) confirmUpload(ctx context.Context, parent objectRef, s uploadState) (pluginapi.StorageUploadStep, error) {
@@ -184,7 +250,7 @@ func (a *adapter) confirmUpload(ctx context.Context, parent objectRef, s uploadS
 			return pluginapi.StorageUploadStep{Entry: &result, Reused: s.Part == 0}, nil
 		}
 		if !errors.Is(err, errEntryNotFound) {
-			return pluginapi.StorageUploadStep{}, &uploadDirectoryError{cause: err}
+			return pluginapi.StorageUploadStep{}, &uploadDirectoryError{cause: err, message: uploadPendingMessage}
 		}
 	}
 	return pluginapi.StorageUploadStep{}, &pluginapi.StorageError{Code: "upload_confirmation_pending", Message: uploadPendingMessage}

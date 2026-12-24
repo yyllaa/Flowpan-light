@@ -36,6 +36,16 @@ func (c *Client) QueryUser(ctx context.Context) (id, name string, err error) {
 // ListPage makes exactly one provider listing call. No recursive traversal and
 // no automatic all-page aggregation at the ABI boundary.
 func (c *Client) ListPage(ctx context.Context, parent string, page, size, sort int) ([]Entry, bool, error) {
+	return c.listPage(ctx, parent, page, size, sort, false)
+}
+
+// Before a new write, require an explicit array even when the folder is
+// empty. Ordinary browsing also supports the provider's null empty folder.
+func (c *Client) ListPageForUpload(ctx context.Context, parent string, page, size, sort int) ([]Entry, bool, error) {
+	return c.listPage(ctx, parent, page, size, sort, true)
+}
+
+func (c *Client) listPage(ctx context.Context, parent string, page, size, sort int, forUpload bool) ([]Entry, bool, error) {
 	if page < 0 || size < 1 || size > 500 {
 		return nil, false, errors.New("联通云盘分页参数无效")
 	}
@@ -44,12 +54,67 @@ func (c *Client) ListPage(ctx context.Context, parent string, page, size, sort i
 		return nil, false, err
 	}
 	entries, more, err := c.parseFiles(raw)
+	if err != nil {
+		return nil, false, err
+	}
 	var fields map[string]json.RawMessage
-	_ = json.Unmarshal(raw, &fields)
+	if json.Unmarshal(raw, &fields) != nil || len(fields["files"]) == 0 || string(fields["hasNext"]) == "null" ||
+		(string(fields["files"]) == "null" && (forUpload || page != 0 || string(fields["hasNext"]) != "false")) {
+		return nil, false, errors.New("联通云盘目录返回不完整")
+	}
 	if _, explicit := fields["hasNext"]; !explicit {
 		more = len(entries) == size
 	}
-	return entries, more, err
+	return entries, more, nil
+}
+
+// ErrQuickDeclined is a *candidate* for ordinary upload after checking the
+// destination. A 1009 with conflicting or unfamiliar result data stays an error.
+var ErrQuickDeclined = &APIError{Code: "1009", Desc: "秒传请求未成功"}
+
+func quickDeclinedWithoutReceipt(envelope, raw json.RawMessage) bool {
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(envelope, &fields) != nil {
+		return false
+	}
+	for key := range fields {
+		if key != "meta" && key != "result" {
+			return false
+		}
+	}
+	var meta map[string]json.RawMessage
+	if json.Unmarshal(fields["meta"], &meta) != nil {
+		return false
+	}
+	for key := range meta {
+		switch strings.ToLower(key) {
+		case "fid", "fileid", "wcfileid", "hasfile", "success":
+			return false
+		}
+	}
+	switch string(raw) {
+	case "", "null", "false", "0":
+		return true
+	}
+	fields = nil
+	if json.Unmarshal(raw, &fields) != nil {
+		return false
+	}
+	for key, value := range fields {
+		switch key {
+		case "hasFile":
+			if hit, err := parseQuickTransferHasFile(value); err != nil || hit {
+				return false
+			}
+		case "fid", "fileId", "wcFileId":
+			if string(value) != `""` && string(value) != "null" {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // QuickTransfer preserves an unknown receipt as an error; a timed-out quick
@@ -96,6 +161,9 @@ func parseQuickTransferReceipt(raw []byte) (string, bool, error) {
 	}
 	if v.Meta.Code == "2001" {
 		return "", false, &APIError{Code: v.Meta.Code, Desc: "云盘容量不足"}
+	}
+	if v.Meta.Code == "1009" && quickDeclinedWithoutReceipt(raw, v.Result) {
+		return "", false, ErrQuickDeclined
 	}
 	if v.Meta.Code != "0000" {
 		return "", false, &APIError{Code: v.Meta.Code, Desc: "秒传请求未成功"}
