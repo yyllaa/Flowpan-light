@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "id": "storage-wopan",
+  "version": "0.2.13",
+  "requires": {
+    "api_version": "1",
+    "features": {
+      "manifest.requirements": 1
+    },
+    "tools": [
+      "http.fetch"
+    ]
+  },
+  "name": "联通云盘",
+  "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引、上传、分享和任务处理。",
+  "category": "网盘",
+  "config_schema_version": 1,
+  "data_schema_version": 1,
+  "runtime": {
+    "kind": "wasm",
+    "module": "plugin.wasm"
+  },
+  "package": {
+    "local": true
+  },
+  "permissions": [
+    "storage.provider",
+    "http.fetch"
+  ],
+  "definition": {
+    "schema_version": 2,
+    "api_version": "1",
+    "id": "storage-wopan",
+    "version": "0.2.13",
+    "name": "联通云盘",
+    "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引、上传、分享和任务处理。",
+    "category": "网盘",
+    "icon": "folder",
+    "runtime": "wasm",
+    "config_version": 1,
+    "network": {
+      "proxy": "direct"
+    },
+    "permissions": [
+      "storage.provider",
+      "http.fetch"
+    ],
+    "http_hosts": [
+      "panservice.mail.wo.cn",
+      "pan.wo.cn",
+      "b.smartont.net",
+      "tjupload.pan.wo.cn",
+      "gxupload.pan.wo.cn:8443",
+      "bjupload.pan.wo.cn:32443",
+      "bjdownload.pan.wo.cn:32443",
+      "*.pan.wo.cn",
+      "*.wocloud.cn",
+      "*.smartont.net"
+    ],
+    "actions": [],
+    "storage": {
+      "id": "wopan",
+      "name": "联通云盘",
+      "icon": "folder",
+      "login_methods": [
+        "qrcode"
+      ],
+      "share_links": [
+        {
+          "host": "pan.wo.cn",
+          "path_pattern": "^/s/[A-Za-z0-9]+/"
+        },
+        {
+          "host": "panservice.mail.wo.cn",
+          "path_pattern": "^/h5/wocloudshare/$",
+          "query_keys": [
+            "clientId",
+            "shareId",
+            "shareCode"
+          ]
+        }
+      ],
+      "fields": [],
+      "capabilities": [
+        "list",
+        "stat",
+        "read",
+        "link",
+        "upload",
+        "mkdir",
+        "rename",
+        "delete",
+        "move",
+        "copy",
+        "refresh",
+        "share"
+      ]
+    },
+    "extensions": {
+      "flowpan.agent": {
+        "capabilities": [
+          {
+            "id": "storage-capacity",
+            "label": "联通云盘 容量",
+            "kind": "storage",
+            "provider_id": "wopan",
+            "entry_tool": "cloud_storage",
+            "read_only": true,
+            "requires_enabled": true,
+            "stages": [
+              "discover",
+              "inspect",
+              "execute",
+              "verify",
+              "deliver"
+            ]
+          },
+          {
+            "id": "storage-file-stats",
+            "label": "联通云盘 文件统计",
+            "kind": "storage",
+            "provider_id": "wopan",
+            "entry_tool": "cloud_file_stats",
+            "read_only": true,
+            "requires_enabled": true,
+            "stages": [
+              "discover",
+              "inspect",
+              "execute",
+              "verify",
+              "deliver"
+            ]
+          },
+          {
+            "id": "storage-files",
+            "label": "联通云盘 文件浏览",
+            "kind": "storage",
+            "provider_id": "wopan",
+            "entry_tool": "cloud_files",
+            "read_only": true,
+            "requires_enabled": true,
+            "stages": [
+              "discover",
+              "inspect",
+              "execute",
+              "verify",
+              "deliver"
+            ]
+          },
+          {
+            "id": "storage-file-action",
+            "label": "联通云盘 文件操作",
+            "kind": "storage",
+            "provider_id": "wopan",
+            "entry_tool": "cloud_file_action",
+            "read_only": false,
+            "requires_enabled": true,
+            "stages": [
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "repair",
+              "recheck",
+              "deliver"
+            ]
+          },
+          {
+            "id": "storage-transfer",
+            "label": "联通云盘 直存",
+            "kind": "storage",
+            "provider_id": "wopan",
+            "entry_tool": "direct_transfer",
+            "read_only": false,
+            "requires_enabled": true,
+            "stages": [
+              "inspect",
+              "prepare",
+              "execute",
+              "monitor",
+              "verify",
+              "diagnose",
+              "deliver"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "release": {
+    "title": "联通云盘 0.2.13",
+    "notes": "修正 upload2C 分片协议，按客户端使用 8 MiB 分片、undefined psToken 和精确加密元数据，降低节点返回 HTTP 500。"
+  }
+}
