@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"flowpan/app/pluginapi"
-	"flowpan/plugins/storage/wopan/internal/wopanfixture"
+	"flowpan/tests/wopanfixture"
 )
 
 func TestWopanUploadReceiptConfirmation(t *testing.T) {

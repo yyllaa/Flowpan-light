@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "storage-wopan",
-  "version": "0.2.11",
+  "version": "0.2.12",
   "requires": {
     "api_version": "1",
     "features": {
@@ -31,7 +31,7 @@
     "schema_version": 2,
     "api_version": "1",
     "id": "storage-wopan",
-    "version": "0.2.11",
+    "version": "0.2.12",
     "name": "联通云盘",
     "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引、上传、分享和任务处理。",
     "category": "网盘",
@@ -51,6 +51,8 @@
       "b.smartont.net",
       "tjupload.pan.wo.cn",
       "gxupload.pan.wo.cn:8443",
+      "bjupload.pan.wo.cn:32443",
+      "bjdownload.pan.wo.cn:32443",
       "*.pan.wo.cn",
       "*.wocloud.cn",
       "*.smartont.net"
@@ -188,7 +190,7 @@
     }
   },
   "release": {
-    "title": "联通云盘 0.2.11",
-    "notes": "秒传返回 1009 且没有成功回执时，先两次核对目标目录。确认目录稳定且无同名项目后改用普通分片上传。保留分片失败的业务码和 HTTP 状态。"
+    "title": "联通云盘 0.2.12",
+    "notes": "声明已验证的北京上传与下载节点 32443 端口，支持传输后的目标内容核验。"
   }
 }
