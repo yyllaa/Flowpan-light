@@ -351,7 +351,7 @@ func (c *Client) dispatcher(ctx context.Context, channel, key string, params map
 	if code != "0000" {
 		return nil, &APIError{Code: code, Desc: env.RSP.Desc}
 	}
-	return c.openData(channel, env.RSP.Data)
+	return c.openData(channel, key, env.RSP.Data)
 }
 
 // Only reads can replay a system-error response. A write may already have
@@ -365,7 +365,7 @@ func dispatcherRead(key string) bool {
 }
 
 // openData：DATA 可能是加密字符串，也可能是明文对象
-func (c *Client) openData(channel string, data json.RawMessage) (json.RawMessage, error) {
+func (c *Client) openData(channel, key string, data json.RawMessage) (json.RawMessage, error) {
 	data = bytes.TrimSpace(data)
 	if len(data) == 0 || string(data) == "null" {
 		return json.RawMessage("{}"), nil
@@ -377,8 +377,20 @@ func (c *Client) openData(channel string, data json.RawMessage) (json.RawMessage
 	if err := json.Unmarshal(data, &enc); err != nil {
 		return nil, err
 	}
+	// 改名的成功回执还会直接返回十进制版本字符串，或省略版本。
+	if key == renameOperation {
+		if enc == "" {
+			return nil, ErrRenameUnconfirmed
+		}
+		if _, err := strconv.ParseUint(enc, 10, 64); err == nil {
+			return data, nil
+		}
+	}
 	plain, err := aesDecrypt(enc, c.keyFor(channel))
 	if err != nil {
+		if key == renameOperation {
+			return nil, ErrRenameUnconfirmed
+		}
 		return nil, err
 	}
 	return json.RawMessage(plain), nil

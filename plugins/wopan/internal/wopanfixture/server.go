@@ -59,6 +59,7 @@ type Server struct {
 	Errors     []string
 	BatchCode  string
 	BatchReply json.RawMessage
+	renameData any
 }
 
 // Keep the real multipart bytes for the relay's independent readback. A 500
@@ -91,6 +92,7 @@ func (s *Server) Client() *http.Client {
 }
 func New() *Server {
 	s := &Server{Calls: map[string]int{}, Files: map[string][]File{}, Token: TokenA, QRState: 1, QRToken: TokenA, QRRefresh: "refresh-a", QuickCode: "0000"}
+	s.renameData = 2
 	for _, owner := range []string{"a", "b"} {
 		s.Files[owner+":0"] = []File{{ID: "dir-" + owner, Name: "影视", Type: 0}, {ID: "media-" + owner, FID: "opaque+/=" + owner, Name: "测试影片.mkv", Type: 1, Size: 16, Version: 1, Modified: "20261111120000"}}
 		s.Files[owner+":dir-"+owner] = []File{{ID: "nested-" + owner, FID: "nested+/=" + owner, Name: "01.测试.m4a", Type: 1, Size: 16, Version: 1}}
@@ -119,6 +121,11 @@ func (s *Server) SetQuick(code string, hit bool) {
 	s.mu.Lock()
 	s.QuickCode, s.QuickHit = code, hit
 	s.mu.Unlock()
+}
+func (s *Server) SetRenameData(data any) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.renameData = data
 }
 func (s *Server) UploadNames() (quick, parts []string) {
 	s.mu.Lock()
@@ -485,7 +492,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
-		rsp(w, "0000", 2)
+		rsp(w, "0000", s.renameData)
 	default:
 		fail("unexpected dispatcher " + h.Key)
 	}

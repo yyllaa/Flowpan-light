@@ -349,7 +349,8 @@ func (a *adapter) dispatch(ctx context.Context) (any, error) {
 		if err = validName(p.Name); err != nil {
 			return nil, err
 		}
-		current, err := a.find(ctx, ref.Parent, func(e wopan.Entry) bool { return e.ID == ref.ID })
+		sameObject := func(e wopan.Entry) bool { return e.ID == ref.ID && e.IsDir == ref.Dir }
+		current, err := a.find(ctx, ref.Parent, sameObject)
 		if err != nil {
 			return nil, err
 		}
@@ -357,7 +358,18 @@ func (a *adapter) dispatch(ctx context.Context) (any, error) {
 			return nil, err
 		}
 		_, err = a.client.Rename(ctx, wopan.SpacePersonal, ref.ID, p.Name, ref.Dir, "", "", current.FileVersion)
-		return nil, err
+		if !errors.Is(err, wopan.ErrRenameUnconfirmed) {
+			return nil, err
+		}
+		// 只读核对原对象，避免重复提交改名或把同名的其他文件当成成功。
+		updated, checkErr := a.find(ctx, ref.Parent, sameObject)
+		if checkErr != nil {
+			return nil, fmt.Errorf("%v：%w", err, checkErr)
+		}
+		if updated.Name != p.Name {
+			return nil, err
+		}
+		return nil, nil
 	case "delete", "move", "copy":
 		return nil, a.mutate(ctx, c.Operation, p)
 	case "upload":

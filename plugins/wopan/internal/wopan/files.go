@@ -191,6 +191,11 @@ func (c *Client) Mkdir(ctx context.Context, spaceType, parentID, name, familyID 
 	return r.ID, nil
 }
 
+const renameOperation = "RenameFileOrDirectory"
+
+// ErrRenameUnconfirmed 仅用于已返回成功码、但缺少有效版本的改名，调用方应回查原对象。
+var ErrRenameUnconfirmed = errors.New("联通云盘已受理重命名，尚未确认新名称，请刷新目录核对")
+
 // Rename 重命名；isDir 决定服务端的 type（目录 0 / 文件 1）。
 // fileVersion 仅对文件生效（客户端 `2==target_type && (h.fileVersion=p)`），冲突/覆盖时服务端会校它；
 // 返回新版本号（客户端重命名后用 DATA 里的新 version 更新本地缓存）。
@@ -224,31 +229,30 @@ func (c *Client) Rename(ctx context.Context, spaceType, id, name string, isDir b
 	if err := c.throttleWrite(ctx); err != nil {
 		return "", err
 	}
-	data, err := c.dispatcher(ctx, "wohome", "RenameFileOrDirectory", params, true)
+	data, err := c.dispatcher(ctx, "wohome", renameOperation, params, true)
 	if err != nil {
 		return "", explainOp("重命名", err)
 	}
 	debugRaw("rename", data)
-	// 服务端 DATA 可能是标量新版本号（实测就是 `2`），也可能是对象；两种都兼容
-	if s := strings.TrimSpace(string(data)); s != "" && s != "null" {
+	// 数字和带引号的数字均可作为版本。空对象、布尔值等不能作为改名证明。
+	var version json.Number
+	if json.Unmarshal(data, &version) != nil {
 		var obj struct {
-			FileVersion any `json:"fileVersion"`
-			Version     any `json:"version"`
+			FileVersion json.Number `json:"fileVersion"`
+			Version     json.Number `json:"version"`
 		}
-		if json.Unmarshal(data, &obj) == nil {
-			if v := toString(obj.FileVersion); v != "" {
-				return v, nil
-			}
-			if v := toString(obj.Version); v != "" {
-				return v, nil
-			}
+		if json.Unmarshal(data, &obj) != nil {
+			return "", ErrRenameUnconfirmed
 		}
-		var scalar any
-		if json.Unmarshal(data, &scalar) == nil {
-			return toString(scalar), nil
+		version = obj.FileVersion
+		if version == "" {
+			version = obj.Version
 		}
 	}
-	return "", nil
+	if _, err := strconv.ParseUint(version.String(), 10, 64); err != nil {
+		return "", ErrRenameUnconfirmed
+	}
+	return version.String(), nil
 }
 
 // BatchTask 删除/移动/复制统一走 /wohome/pass/file/batch/createTask

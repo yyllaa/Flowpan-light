@@ -17,6 +17,54 @@ type auditErrorTransport func(*http.Request) (*http.Response, error)
 
 func (f auditErrorTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
+func TestWopanRenameConfirmation(t *testing.T) {
+	creds, _ := json.Marshal(credentials{Access: wopanfixture.TokenA, Refresh: "refresh-a", UID: "uid-a"})
+	for _, tc := range []struct {
+		name, code, data, after string
+		reads                   int
+		success                 bool
+	}{
+		{"empty", "0000", `""`, `{"id":"a","name":"new","type":1}`, 2, true},
+		{"otherID", "0000", `"true"`, `{"id":"b","name":"new","type":1}`, 2, false},
+		{"otherType", "0000", `" "`, `{"id":"a","name":"new","type":0}`, 2, false},
+		{"unchanged", "0000", `{}`, `{"id":"a","name":"old","type":1}`, 2, false},
+		{"rejected", "1009", `"12"`, "", 1, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			reads, writes := 0, 0
+			h := &http.Client{Transport: auditErrorTransport(func(r *http.Request) (*http.Response, error) {
+				var req struct{ Header struct{ Key string } }
+				if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+					t.Fatal(err)
+				}
+				code, data := "0000", ""
+				switch req.Header.Key {
+				case "QueryAllFiles":
+					reads++
+					item := `{"id":"a","name":"old","type":1,"fileVersion":1}`
+					if reads > 1 {
+						item = tc.after
+					}
+					data = `{"files":[` + item + `]}`
+				case "RenameFileOrDirectory":
+					writes++
+					code, data = tc.code, tc.data
+				default:
+					t.Fatalf("unexpected request %q", req.Header.Key)
+				}
+				body := fmt.Sprintf(`{"RSP":{"RSP_CODE":%q,"DATA":%s}}`, code, data)
+				return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(body)), Request: r}, nil
+			})}
+			call := &pluginapi.StorageCall{Account: "fixture", Credentials: creds, Operation: "rename",
+				Params: pluginapi.StorageParams{ID: mutationRef("a", "0", false, "0"), Name: "new"}}
+			result, err := execute(t.Context(), call, h)
+			if err != nil || result.Failed == tc.success || reads != tc.reads || writes != 1 {
+				t.Fatalf("reads=%d writes=%d result=%+v err=%v", reads, writes, result, err)
+			}
+		})
+	}
+}
+
 func TestWopanRelayVerificationNeverRefreshesOrWrites(t *testing.T) {
 	creds, _ := json.Marshal(credentials{Access: wopanfixture.TokenA, Refresh: "fixture-refresh", UID: "uid-a"})
 	ref := encodeRef(objectRef{ID: "file", FID: "fid", Parent: "0", Ancestors: []string{"0"}})
