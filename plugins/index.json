@@ -2204,7 +2204,7 @@
     {
       "schema_version": 1,
       "id": "storage-wopan",
-      "version": "0.2.16",
+      "version": "0.2.17",
       "requires": {
         "api_version": "1",
         "features": {
@@ -2224,9 +2224,9 @@
         "module": "plugin.wasm"
       },
       "package": {
-        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.26-wopan-0.2.16/storage-wopan-0.2.16.zip",
-        "sha256": "5106376854a4c61050061acc3df35b9a28e0dd9ab67cc9f24db49c7cf1a87d36",
-        "commit_sha": "cd3e7b91984b92d865d8c8128c4df704f16634cc"
+        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.26-wopan-0.2.17/storage-wopan-0.2.17.zip",
+        "sha256": "98d9e37158a39333d45b92403268ef5ef40f0e469766d74461065ffeae62ea81",
+        "commit_sha": "1fd3112c0f13ed80a17f6ff1189a67792b020478"
       },
       "permissions": [
         "storage.provider",
@@ -2236,7 +2236,7 @@
         "schema_version": 2,
         "api_version": "1",
         "id": "storage-wopan",
-        "version": "0.2.16",
+        "version": "0.2.17",
         "name": "联通云盘",
         "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引、上传、分享和任务处理。",
         "category": "网盘",
@@ -2397,8 +2397,8 @@
         }
       },
       "release": {
-        "title": "联通云盘 0.2.16",
-        "notes": "补充联通下载节点，修复回读地址未声明。配合新版主程序，上传收到回执后即可继续传下一个文件，后台自动核验，目录延迟时只复查、不重复上传。已有跨盘任务请先用原插件完成后再更新。"
+        "title": "联通云盘 0.2.17",
+        "notes": "修复文件和文件夹改名时误报密文长度错误。兼容字符串版本号，成功回执缺少有效版本时按原对象核对新名称，避免重复改名。已有跨盘任务请先用原插件完成后再更新。"
       }
     },
     {
