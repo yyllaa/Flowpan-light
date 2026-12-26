@@ -212,6 +212,9 @@ func parseQuickTransferHasFile(raw json.RawMessage) (bool, error) {
 // host, not opened, buffered, base64-encoded or uploaded inside WASM.
 func (c *Client) UploadInfo(name, parent, batch string, size int64) (string, error) {
 	token, _ := c.Tokens()
-	b, _ := json.Marshal(map[string]any{"spaceType": SpacePersonal, "directoryId": parent, "batchNo": batch, "fileName": name, "fileSize": size, "fileType": fileTypeOf(name), "deviceNo": c.DeviceNo(), "clientType": 1})
+	// Match the desktop client's upload2C contract exactly. Extra fields such
+	// as deviceNo/clientType are accepted by fixtures but cause some upload
+	// gateways to reject the encrypted metadata with HTTP 500.
+	b, _ := json.Marshal(map[string]any{"spaceType": SpacePersonal, "directoryId": parent, "batchNo": batch, "fileName": name, "fileSize": size, "fileType": fileTypeOf(name)})
 	return aesEncrypt(string(b), token)
 }

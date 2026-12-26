@@ -1,9 +1,36 @@
 package wopan
 
 import (
+	"encoding/json"
 	"errors"
 	"testing"
 )
+
+func TestUploadInfoMatchesDesktopUpload2CContract(t *testing.T) {
+	const token = "0123456789abcdef"
+	c := New(Config{AccessToken: token})
+	enc, err := c.UploadInfo("测试.mkv", "0", "20261225120000", 123)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain, err := aesDecrypt(enc, token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got map[string]any
+	if err := json.Unmarshal(plain, &got); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{"spaceType": SpacePersonal, "directoryId": "0", "batchNo": "20261225120000", "fileName": "测试.mkv", "fileSize": float64(123), "fileType": "2"}
+	if len(got) != len(want) {
+		t.Fatalf("upload metadata fields=%v, want exactly %v", got, want)
+	}
+	for key, value := range want {
+		if got[key] != value {
+			t.Fatalf("upload metadata %s=%v, want %v", key, got[key], value)
+		}
+	}
+}
 
 func TestParseQuickTransferReceiptAcceptsProviderFlagEncodings(t *testing.T) {
 	tests := []struct {

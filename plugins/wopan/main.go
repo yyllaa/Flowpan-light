@@ -105,12 +105,19 @@ func newAdapter(c *pluginapi.StorageCall, h *http.Client) (*adapter, error) {
 			return nil, errors.New("联通云盘登录凭据无效")
 		}
 	}
-	supplied := seed(c)
-	if a.creds.Access == "" || (c.Operation == "configure" || c.Operation == "login.begin") && supplied != a.creds.Seed && (setting(c, "access_token") != "" || setting(c, "refresh_token") != "") {
-		a.creds = credentials{Access: setting(c, "access_token"), Refresh: setting(c, "refresh_token"), Seed: supplied}
+	// Parallel verification uses only the account snapshot. A token refresh
+	// belongs to the host's serialized account calls.
+	var refreshToken string
+	verifyOnly := c.Operation == "upload" && c.Params.Upload != nil && c.Params.Upload.VerifyOnly
+	if !c.Params.RelayReadOnly && !verifyOnly {
+		supplied := seed(c)
+		if a.creds.Access == "" || (c.Operation == "configure" || c.Operation == "login.begin") && supplied != a.creds.Seed && (setting(c, "access_token") != "" || setting(c, "refresh_token") != "") {
+			a.creds = credentials{Access: setting(c, "access_token"), Refresh: setting(c, "refresh_token"), Seed: supplied}
+		}
+		refreshToken = a.creds.Refresh
 	}
 	device := sha256.Sum256([]byte("flowpan:wopan:" + c.Account))
-	a.client = wopan.New(wopan.Config{HTTP: h, AccessToken: a.creds.Access, RefreshToken: a.creds.Refresh, UserAgent: wopan.DefaultUserAgent, DeviceNo: hex.EncodeToString(device[:16]), OnTokens: func(access, refresh string, expires int64) {
+	a.client = wopan.New(wopan.Config{HTTP: h, AccessToken: a.creds.Access, RefreshToken: refreshToken, UserAgent: wopan.DefaultUserAgent, DeviceNo: hex.EncodeToString(device[:16]), OnTokens: func(access, refresh string, expires int64) {
 		a.creds.Access, a.creds.Refresh = access, refresh
 		a.creds.Expires = time.Time{}
 		if expires > 0 && expires <= 366*24*3600 {
@@ -226,6 +233,9 @@ type qrSession struct {
 func (a *adapter) dispatch(ctx context.Context) (any, error) {
 	c := a.call
 	p := c.Params
+	if p.RelayReadOnly && !p.CanVerifyRelay(c.Operation) {
+		return nil, errors.New("联通云盘核验请求无效")
+	}
 	switch c.Operation {
 	case "share.resolve", "share.save", "share.status":
 		return a.share(ctx)

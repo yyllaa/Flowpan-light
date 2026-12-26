@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"flowpan/app/pluginapi"
-	"flowpan/tests/wopanfixture"
+	"flowpan/plugins/storage/wopan/internal/wopanfixture"
 )
 
 func TestWopanUploadReceiptConfirmation(t *testing.T) {
@@ -25,18 +25,23 @@ func TestWopanUploadReceiptConfirmation(t *testing.T) {
 		{"id":"","fid":"fid","name":"test.mp4","type":1,"size":8}
 	]}}}`
 	for _, tc := range []struct {
-		name   string
-		bodies []string
-		code   string
-		status int
-		wait   time.Duration
+		name              string
+		bodies            []string
+		code              string
+		status            int
+		wait              time.Duration
+		deferConfirmation bool
+		verifyOnly        bool
 	}{
 		{name: "visible", bodies: []string{found}},
-		{name: "delayed", bodies: []string{empty, other, found}, wait: 2 * time.Second},
+		{name: "delayed", bodies: []string{empty, other, found}, wait: time.Second},
 		{name: "later page", bodies: []string{strings.Replace(empty, `"files":[]`, `"files":[],"hasNext":true`, 1), found}},
-		{name: "mismatch", bodies: []string{other, other, other, other}, wait: 5 * time.Second, code: "upload_confirmation_pending"},
-		{name: "business", bodies: []string{`{"RSP":{"RSP_CODE":"130027","RSP_DESC":"private"}}`}, code: "130027"},
-		{name: "rate limit", bodies: []string{"private"}, status: 429},
+		{name: "mismatch", bodies: []string{other, other, other, other}, wait: 2 * time.Second, code: "upload_confirmation_pending"},
+		{name: "business", bodies: []string{`{"RSP":{"RSP_CODE":"130027","RSP_DESC":"private"}}`}, code: pluginapi.StorageErrorCodeUploadConfirmationPending},
+		{name: "rate limit", bodies: []string{"private"}, status: 429, code: pluginapi.StorageErrorCodeUploadConfirmationPending},
+		{name: "service unavailable", bodies: []string{"private"}, status: 503, code: pluginapi.StorageErrorCodeUploadConfirmationPending},
+		{name: "deferred", code: pluginapi.StorageErrorCodeUploadConfirmationPending, deferConfirmation: true},
+		{name: "verify later page", bodies: []string{strings.Replace(empty, `"files":[]`, `"files":[],"hasNext":true`, 1), found}, deferConfirmation: true, verifyOnly: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -56,11 +61,14 @@ func TestWopanUploadReceiptConfirmation(t *testing.T) {
 				})}
 				raw, _ := json.Marshal(credentials{Access: wopanfixture.TokenA, UID: "uid-a"})
 				receipt, err := saveUploadReceipt(uploadState{ID: "batch", Name: "test.mp4", Parent: "0", Size: 8, Total: 1, SHA256: strings.Repeat("a", 64)}, "fid")
-				if err != nil || !receipt.SaveCheckpoint || receipt.Request != nil || receipt.Entry != nil {
+				if err != nil || !receipt.SaveCheckpoint || !receipt.VerifyOnly || receipt.Request != nil || receipt.Entry != nil {
 					t.Fatal("receipt not persisted before verification", err)
 				}
-				in := &pluginapi.StorageUpload{Size: 8, Resuming: true, Checkpoint: receipt.Checkpoint}
-				call := &pluginapi.StorageCall{Account: "fixture", Operation: "upload", Credentials: raw, Params: pluginapi.StorageParams{ParentID: rootID, Name: "test.mp4", Upload: in}}
+				in := &pluginapi.StorageUpload{Size: 8, Resuming: true, Checkpoint: receipt.Checkpoint, DeferConfirmation: tc.deferConfirmation, VerifyOnly: tc.verifyOnly}
+				if tc.verifyOnly {
+					in.Hashes = []pluginapi.StorageHash{{Algorithm: "SHA256", Value: strings.Repeat("A", 64)}}
+				}
+				call := &pluginapi.StorageCall{Account: "fixture", Operation: "upload", Credentials: raw, Params: pluginapi.StorageParams{ParentID: rootID, Name: "test.mp4", Upload: in, RelayReadOnly: tc.verifyOnly}}
 				start := time.Now()
 				res, err := execute(context.Background(), call, h)
 				if err != nil || calls != len(tc.bodies) || time.Since(start) != tc.wait {
@@ -80,6 +88,74 @@ func TestWopanUploadReceiptConfirmation(t *testing.T) {
 				}
 			})
 		})
+	}
+}
+
+func TestWopanVerifyOnlyRejectsMissingOrUnsafeReceipts(t *testing.T) {
+	creds, _ := json.Marshal(credentials{Access: wopanfixture.TokenA, UID: "uid-a"})
+	state := uploadState{ID: "batch", Name: "test.mp4", Parent: "0", Size: 8, Total: 1, SHA256: strings.Repeat("a", 64)}
+	for _, tc := range []struct {
+		name, phase, fid string
+		response         *pluginapi.StorageHTTPResponse
+		hashes           []pluginapi.StorageHash
+	}{
+		{name: "missing"},
+		{name: "quick", phase: "quick"},
+		{name: "part", phase: "part"},
+		{name: "no fid", phase: "verify"},
+		{name: "root id", phase: "verify", fid: "0"},
+		{name: "conflicting hashes", phase: "verify", fid: "file", hashes: []pluginapi.StorageHash{
+			{Algorithm: "sha256", Value: state.SHA256},
+			{Algorithm: "SHA256", Value: strings.Repeat("b", 64)},
+		}},
+		{name: "unexpected response", phase: "verify", fid: "file", response: &pluginapi.StorageHTTPResponse{Status: 200}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := &http.Client{Transport: auditErrorTransport(func(r *http.Request) (*http.Response, error) {
+				t.Fatalf("unexpected request to %s", r.URL.Path)
+				return nil, context.Canceled
+			})}
+			in := &pluginapi.StorageUpload{Size: state.Size, VerifyOnly: true, Response: tc.response, Hashes: tc.hashes}
+			if tc.phase != "" {
+				saved := state
+				saved.Phase, saved.FID = tc.phase, tc.fid
+				in.Checkpoint, _ = json.Marshal(saved)
+			}
+			call := &pluginapi.StorageCall{Account: "fixture", Operation: "upload", Credentials: creds,
+				Params: pluginapi.StorageParams{ParentID: rootID, Name: state.Name, Upload: in}}
+			res, err := execute(t.Context(), call, h)
+			step, ok := res.Data["storage"].(pluginapi.StorageUploadStep)
+			if err != nil || !res.Failed || !ok || step.Entry != nil || step.SaveCheckpoint || step.Request != nil || step.HashAlgorithm != "" {
+				t.Fatalf("unsafe receipt accepted: result=%+v err=%v", res, err)
+			}
+		})
+	}
+}
+
+func TestWopanLegacyCheckpointKeepsPartBoundary(t *testing.T) {
+	const size = int64(17<<20 + 123)
+	creds, _ := json.Marshal(credentials{Access: wopanfixture.TokenA, UID: "uid-a"})
+	state := uploadState{
+		Phase: "part", ID: "legacy", Batch: "20261224", Name: "legacy.mp4", Parent: "0",
+		Size: size, Part: 1, Total: 2, SHA256: strings.Repeat("a", 64), Info: "info", Access: wopanfixture.TokenA,
+	}
+	raw, _ := json.Marshal(state)
+	call := &pluginapi.StorageCall{Account: "fixture", Operation: "upload", Credentials: creds, Params: pluginapi.StorageParams{
+		ParentID: rootID,
+		Name:     state.Name,
+		Upload:   &pluginapi.StorageUpload{Size: size, Checkpoint: raw, Response: &pluginapi.StorageHTTPResponse{Status: 200, Body: `{"code":"0000"}`}},
+	}}
+	res, err := execute(context.Background(), call, &http.Client{})
+	if err != nil || res.Failed {
+		t.Fatalf("legacy checkpoint rejected: failed=%v message=%q err=%v", res.Failed, res.Message, err)
+	}
+	step := res.Data["storage"].(pluginapi.StorageUploadStep)
+	if step.Request == nil || step.Request.Offset != legacyChunkSize || step.Request.Length != size-legacyChunkSize {
+		t.Fatalf("legacy part boundary changed: offset=%d length=%d", step.Request.Offset, step.Request.Length)
+	}
+	var next uploadState
+	if err := json.Unmarshal(step.Checkpoint, &next); err != nil || next.ChunkSize != legacyChunkSize {
+		t.Fatalf("legacy chunk size was not persisted: %+v err=%v", next, err)
 	}
 }
 

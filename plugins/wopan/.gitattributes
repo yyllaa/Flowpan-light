@@ -1,0 +1,2 @@
+sdk/app/pluginapi/*.go text eol=lf
+sdk/sdk/pluginwasm/*.go text eol=lf

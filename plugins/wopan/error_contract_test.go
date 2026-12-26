@@ -10,12 +10,60 @@ import (
 	"testing"
 
 	"flowpan/app/pluginapi"
-	"flowpan/tests/wopanfixture"
+	"flowpan/plugins/storage/wopan/internal/wopanfixture"
 )
 
 type auditErrorTransport func(*http.Request) (*http.Response, error)
 
 func (f auditErrorTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestWopanRelayVerificationNeverRefreshesOrWrites(t *testing.T) {
+	creds, _ := json.Marshal(credentials{Access: wopanfixture.TokenA, Refresh: "fixture-refresh", UID: "uid-a"})
+	ref := encodeRef(objectRef{ID: "file", FID: "fid", Parent: "0", Ancestors: []string{"0"}})
+	receipt, err := saveUploadReceipt(uploadState{ID: "batch", Name: "test.mp4", Parent: "0", Size: 8, Total: 1, SHA256: strings.Repeat("a", 64)}, "fid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		operation, key string
+	}{
+		{"list", "QueryAllFiles"},
+		{"stat", "QueryAllFiles"},
+		{"read", "GetDownloadUrlV2"},
+		{"link", "GetDownloadUrlV2"},
+		{"upload", "QueryAllFiles"},
+		{"mkdir", ""},
+		{"refresh", ""},
+	} {
+		t.Run(tc.operation, func(t *testing.T) {
+			calls := 0
+			h := &http.Client{Transport: auditErrorTransport(func(r *http.Request) (*http.Response, error) {
+				calls++
+				var req struct{ Header struct{ Key string } }
+				if calls != 1 || tc.key == "" || json.NewDecoder(r.Body).Decode(&req) != nil || req.Header.Key != tc.key {
+					t.Fatalf("unexpected relay request %q (call %d)", req.Header.Key, calls)
+				}
+				return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`{"RSP":{"RSP_CODE":"1001"}}`)), Request: r}, nil
+			})}
+			params := pluginapi.StorageParams{RelayReadOnly: true, ID: ref, ParentID: rootID, Name: "test.mp4"}
+			if tc.operation == "upload" {
+				params.Upload = &pluginapi.StorageUpload{Size: 8, VerifyOnly: true, Checkpoint: receipt.Checkpoint}
+			}
+			call := &pluginapi.StorageCall{Operation: tc.operation, Account: "fixture", Credentials: creds, Params: params,
+				Settings: map[string]any{"access_token": wopanfixture.TokenA, "refresh_token": "settings-refresh"}}
+			res, err := execute(t.Context(), call, h)
+			if err != nil || !res.Failed || res.Data["storage_credentials"] != nil {
+				t.Fatalf("read-only operation changed credentials or succeeded: %+v err=%v", res, err)
+			}
+			if tc.key != "" {
+				failure, ok := res.Data["storage_error"].(*pluginapi.StorageError)
+				if calls != 1 || !ok || failure.Status != http.StatusUnauthorized {
+					t.Fatalf("expected a single request and authorization error: calls=%d result=%+v", calls, res)
+				}
+			}
+		})
+	}
+}
 
 func TestAPIAuditWopanStructuredErrors(t *testing.T) {
 	for _, tc := range []struct {

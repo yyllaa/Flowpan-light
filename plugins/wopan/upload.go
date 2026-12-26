@@ -15,21 +15,58 @@ import (
 	"flowpan/plugins/storage/wopan/internal/wopan"
 )
 
-const chunkSize int64 = 16 << 20
+// 联通 upload2C 的客户端协议固定使用 8 MiB 分片。更大的分片在部分
+// 区域节点会直接返回 HTTP 500，且没有可用的业务回执。
+const chunkSize int64 = 8 << 20
+
+// 0.2.12 and earlier used 16 MiB parts. Checkpoints created by those
+// versions must keep using their original boundaries after the plugin is
+// reinstalled, otherwise the next request would point at the wrong offset.
+const legacyChunkSize int64 = 16 << 20
 
 type uploadState struct {
-	Phase  string `json:"phase"`
-	Batch  string `json:"batch"`
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	Parent string `json:"parent"`
-	Size   int64  `json:"size"`
-	Part   int64  `json:"part"`
-	Total  int64  `json:"total"`
-	Info   string `json:"info,omitempty"`
-	Access string `json:"access,omitempty"`
-	FID    string `json:"fid,omitempty"`
-	SHA256 string `json:"sha256"`
+	Phase     string `json:"phase"`
+	Batch     string `json:"batch"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Parent    string `json:"parent"`
+	Size      int64  `json:"size"`
+	Part      int64  `json:"part"`
+	Total     int64  `json:"total"`
+	Info      string `json:"info,omitempty"`
+	Access    string `json:"access,omitempty"`
+	FID       string `json:"fid,omitempty"`
+	SHA256    string `json:"sha256"`
+	ChunkSize int64  `json:"chunk_size,omitempty"`
+}
+
+func (s *uploadState) normalizeChunkSize(size int64) error {
+	if size <= 0 {
+		return errors.New("联通云盘上传检查点无效")
+	}
+	if s.ChunkSize == 0 {
+		currentTotal := (size-1)/chunkSize + 1
+		legacyTotal := (size-1)/legacyChunkSize + 1
+		switch {
+		case s.Total == currentTotal:
+			s.ChunkSize = chunkSize
+		case s.Total == legacyTotal:
+			s.ChunkSize = legacyChunkSize
+		default:
+			return errors.New("联通云盘上传检查点无效")
+		}
+	}
+	if (s.ChunkSize != chunkSize && s.ChunkSize != legacyChunkSize) || s.Total != (size-1)/s.ChunkSize+1 {
+		return errors.New("联通云盘上传检查点无效")
+	}
+	return nil
+}
+
+func (s uploadState) partSize() int64 {
+	if s.ChunkSize > 0 {
+		return s.ChunkSize
+	}
+	return chunkSize
 }
 
 func (a *adapter) upload(ctx context.Context, p pluginapi.StorageParams) (pluginapi.StorageUploadStep, error) {
@@ -45,16 +82,31 @@ func (a *adapter) upload(ctx context.Context, p pluginapi.StorageParams) (plugin
 	if in == nil || in.Size <= 0 {
 		return empty, errors.New("联通云盘不支持上传空文件")
 	}
+	if in.VerifyOnly && len(in.Checkpoint) == 0 {
+		return empty, errors.New("联通云盘上传核验检查点无效")
+	}
 	var s uploadState
 	if len(in.Checkpoint) > 0 {
-		if json.Unmarshal(in.Checkpoint, &s) != nil || s.ID == "" || s.Name != p.Name || s.Size != in.Size || s.Parent != parent.ID || s.Total != (in.Size-1)/chunkSize+1 || s.SHA256 == "" {
+		if json.Unmarshal(in.Checkpoint, &s) != nil || s.ID == "" || s.Name != p.Name || s.Size != in.Size || s.Parent != parent.ID || s.SHA256 == "" || s.normalizeChunkSize(in.Size) != nil {
 			return empty, errors.New("联通云盘上传检查点无效")
 		}
 		if s.Phase == "verify" {
-			if in.Response != nil || strings.TrimSpace(s.FID) == "" || (s.Part != 0 && s.Part != s.Total) {
+			digest, err := hex.DecodeString(s.SHA256)
+			if err != nil || len(digest) != 32 || in.Response != nil || strings.TrimSpace(s.FID) == "" || s.FID == "0" || (s.Part != 0 && s.Part != s.Total) {
 				return empty, errors.New("联通云盘上传检查点无效")
 			}
+			for _, hash := range in.Hashes {
+				if strings.EqualFold(hash.Algorithm, "sha256") && !strings.EqualFold(hash.Value, s.SHA256) {
+					return empty, errors.New("联通云盘上传核验检查点无效")
+				}
+			}
+			if in.DeferConfirmation && !in.VerifyOnly {
+				return empty, &uploadConfirmationError{}
+			}
 			return a.confirmUpload(ctx, parent, s)
+		}
+		if in.VerifyOnly {
+			return empty, errors.New("联通云盘上传核验检查点无效")
 		}
 		if s.FID != "" || (s.Phase != "quick" && s.Phase != "part") {
 			return empty, errors.New("联通云盘上传检查点无效")
@@ -143,7 +195,7 @@ func (a *adapter) upload(ctx context.Context, p pluginapi.StorageParams) (plugin
 			return empty, err
 		}
 		batch := time.Now().In(time.FixedZone("UTC+8", 8*3600)).Format("20060102150405")
-		s = uploadState{Phase: "quick", Batch: batch, ID: fmt.Sprintf("%d_%s", time.Now().UnixMilli(), hex.EncodeToString(nonce[:])), Name: p.Name, Parent: parent.ID, Size: in.Size, Total: (in.Size-1)/chunkSize + 1, SHA256: sha}
+		s = uploadState{Phase: "quick", Batch: batch, ID: fmt.Sprintf("%d_%s", time.Now().UnixMilli(), hex.EncodeToString(nonce[:])), Name: p.Name, Parent: parent.ID, Size: in.Size, Total: (in.Size-1)/chunkSize + 1, ChunkSize: chunkSize, SHA256: sha}
 		checkpoint, _ := json.Marshal(s)
 		return pluginapi.StorageUploadStep{SaveCheckpoint: true, Checkpoint: checkpoint}, nil
 	}
@@ -198,12 +250,16 @@ func (a *adapter) checkDeclinedTarget(ctx context.Context, s uploadState) error 
 }
 
 func uploadPlan(s uploadState) pluginapi.StorageUploadStep {
-	offset := (s.Part - 1) * chunkSize
-	length := chunkSize
+	partSize := s.partSize()
+	offset := (s.Part - 1) * partSize
+	length := partSize
 	if length > s.Size-offset {
 		length = s.Size - offset
 	}
-	fields := []pluginapi.StorageFormField{{Name: "accessToken", Value: s.Access}, {Name: "uniqueId", Value: s.ID}, {Name: "psToken", Value: ""}, {Name: "fileName", Value: s.Name}, {Name: "fileSize", Value: strconv.FormatInt(s.Size, 10)}, {Name: "totalPart", Value: strconv.FormatInt(s.Total, 10)}, {Name: "partSize", Value: strconv.FormatInt(length, 10)}, {Name: "partIndex", Value: strconv.FormatInt(s.Part, 10)}, {Name: "channel", Value: "wocloud"}, {Name: "directoryId", Value: s.Parent}, {Name: "fileInfo", Value: s.Info}}
+	// The desktop client sends the literal string "undefined" for personal
+	// space. An empty psToken is accepted by fixtures but rejected by some
+	// upload nodes as a malformed private-space token.
+	fields := []pluginapi.StorageFormField{{Name: "accessToken", Value: s.Access}, {Name: "uniqueId", Value: s.ID}, {Name: "psToken", Value: "undefined"}, {Name: "fileName", Value: s.Name}, {Name: "fileSize", Value: strconv.FormatInt(s.Size, 10)}, {Name: "totalPart", Value: strconv.FormatInt(s.Total, 10)}, {Name: "partSize", Value: strconv.FormatInt(length, 10)}, {Name: "partIndex", Value: strconv.FormatInt(s.Part, 10)}, {Name: "channel", Value: "wocloud"}, {Name: "directoryId", Value: s.Parent}, {Name: "fileInfo", Value: s.Info}}
 	checkpoint, _ := json.Marshal(s)
 	return pluginapi.StorageUploadStep{Checkpoint: checkpoint, Request: &pluginapi.StorageHTTPRequest{URL: wopan.DefaultUploadHost + "/openapi/client/upload2C", Method: "POST", Offset: offset, Length: length, Headers: map[string]string{"User-Agent": wopan.DefaultUserAgent, "Origin": "https://pan.wo.cn", "Referer": "https://pan.wo.cn/", "Access-Token": s.Access, "X-YP-Access-Token": s.Access}, Multipart: &pluginapi.StorageMultipart{FileField: "file", FileName: s.Name, Fields: fields}}}
 }
@@ -214,10 +270,22 @@ func saveUploadReceipt(s uploadState, fid string) (pluginapi.StorageUploadStep, 
 	s.Phase, s.FID = "verify", fid
 	s.Access, s.Info = "", ""
 	checkpoint, err := json.Marshal(s)
-	return pluginapi.StorageUploadStep{SaveCheckpoint: true, Checkpoint: checkpoint}, err
+	return pluginapi.StorageUploadStep{SaveCheckpoint: true, VerifyOnly: true, Checkpoint: checkpoint}, err
 }
 
 const uploadPendingMessage = "联通云盘已接收文件，目录尚未确认，请检查远端，勿重复上传"
+
+type uploadConfirmationError struct {
+	cause  error
+	status int
+}
+
+func (e *uploadConfirmationError) Error() string { return uploadPendingMessage }
+func (e *uploadConfirmationError) Unwrap() error { return e.cause }
+func (e *uploadConfirmationError) BusinessCode() string {
+	return pluginapi.StorageErrorCodeUploadConfirmationPending
+}
+func (e *uploadConfirmationError) HTTPStatus() int { return e.status }
 
 // Retain provider status and business code without including the HTTP body.
 type uploadDirectoryError struct {
@@ -234,7 +302,7 @@ func (a *adapter) confirmUpload(ctx context.Context, parent objectRef, s uploadS
 	}
 	// Check the newest entries first. During propagation only re-read page one,
 	// with a final full lookup in case the file has an older timestamp.
-	delays := [...]time.Duration{0, 500 * time.Millisecond, 1500 * time.Millisecond, 3 * time.Second}
+	delays := []time.Duration{0, 250 * time.Millisecond, 750 * time.Millisecond, time.Second}
 	for attempt, delay := range delays {
 		if delay > 0 {
 			select {
@@ -250,8 +318,13 @@ func (a *adapter) confirmUpload(ctx context.Context, parent objectRef, s uploadS
 			return pluginapi.StorageUploadStep{Entry: &result, Reused: s.Part == 0}, nil
 		}
 		if !errors.Is(err, errEntryNotFound) {
-			return pluginapi.StorageUploadStep{}, &uploadDirectoryError{cause: err, message: uploadPendingMessage}
+			statusCode := 0
+			var status interface{ HTTPStatus() int }
+			if errors.As(err, &status) {
+				statusCode = status.HTTPStatus()
+			}
+			return pluginapi.StorageUploadStep{}, &uploadConfirmationError{cause: err, status: statusCode}
 		}
 	}
-	return pluginapi.StorageUploadStep{}, &pluginapi.StorageError{Code: "upload_confirmation_pending", Message: uploadPendingMessage}
+	return pluginapi.StorageUploadStep{}, &pluginapi.StorageError{Code: pluginapi.StorageErrorCodeUploadConfirmationPending, Message: uploadPendingMessage}
 }

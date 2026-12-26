@@ -47,7 +47,12 @@ type Server struct {
 	QRRefresh  string
 	QuickCode  string
 	QuickHit   bool
+	quickNames []string
+	partNames  []string
+	uploaded   int
 	FailFinal  bool
+	legacyForm bool
+	final500   *finalUploadFailure
 	Parts      int
 	Bytes      int64
 	SeenSHA    string
@@ -55,6 +60,16 @@ type Server struct {
 	BatchCode  string
 	BatchReply json.RawMessage
 }
+
+// Keep the real multipart bytes for the relay's independent readback. A 500
+// can be returned either before publishing the file or after it is visible.
+type finalUploadFailure struct {
+	first  bool
+	commit bool
+	sent   bool
+	body   bytes.Buffer
+}
+
 type transport struct {
 	base http.RoundTripper
 	url  string
@@ -105,8 +120,34 @@ func (s *Server) SetQuick(code string, hit bool) {
 	s.QuickCode, s.QuickHit = code, hit
 	s.mu.Unlock()
 }
+func (s *Server) UploadNames() (quick, parts []string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.quickNames...), append([]string(nil), s.partNames...)
+}
 func (s *Server) SetFailFinal()        { s.mu.Lock(); s.FailFinal = true; s.mu.Unlock() }
 func (s *Server) Counts() (int, int64) { s.mu.Lock(); defer s.mu.Unlock(); return s.Parts, s.Bytes }
+func (s *Server) SetFinalHTTP500(commit bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.final500 = &finalUploadFailure{commit: commit}
+}
+func (s *Server) SetFirstHTTP500() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.final500 = &finalUploadFailure{first: true}
+}
+func (s *Server) UseLegacyParts() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.legacyForm = true
+}
+func (s *Server) AddRootFile(file File) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.Files["a:0"] = append(s.Files["a:0"], file)
+}
+
 func (s *Server) Fill(n int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -157,7 +198,11 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			fail("credential leaked to CDN")
 			return
 		}
-		http.ServeContent(w, r, "video.mkv", time.Unix(1, 0), bytes.NewReader([]byte("0123456789abcdef")))
+		body := []byte("0123456789abcdef")
+		if s.final500 != nil && r.URL.Query().Get("uploaded") == "1" {
+			body = s.final500.body.Bytes()
+		}
+		http.ServeContent(w, r, "video.mkv", time.Unix(1, 0), bytes.NewReader(body))
 		return
 	}
 	if !strings.Contains(r.UserAgent(), "wocloud/2.8.13") {
@@ -200,6 +245,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.SeenSHA = b.SHA
+		s.quickNames = append(s.quickNames, b.Name)
 		hit := 0
 		fid := ""
 		if s.QuickHit && s.QuickCode == "0000" {
@@ -228,7 +274,22 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if part.FormName() == "file" {
-				count, _ = io.Copy(io.Discard, part)
+				var dst io.Writer = io.Discard
+				if part.FileName() != fields["fileName"] {
+					fail("multipart filename")
+					return
+				}
+				if f := s.final500; f != nil {
+					if fields["partIndex"] == "1" {
+						f.body.Reset()
+					}
+					dst = &f.body
+				}
+				count, e = io.Copy(dst, part)
+				if e != nil {
+					fail("multipart payload")
+					return
+				}
 			} else {
 				b, _ := io.ReadAll(io.LimitReader(part, 65537))
 				fields[part.FormName()] = string(b)
@@ -237,7 +298,12 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		part, _ := strconv.Atoi(fields["partIndex"])
 		total, _ := strconv.Atoi(fields["totalPart"])
 		expected, _ := strconv.ParseInt(fields["partSize"], 10, 64)
-		if fields["accessToken"] != token || fields["channel"] != "wocloud" || count != expected || part < 1 || total < part || r.ContentLength <= count {
+		wantToken := "undefined"
+		if s.legacyForm {
+			wantToken = ""
+		}
+		psToken, present := fields["psToken"]
+		if fields["accessToken"] != token || !present || psToken != wantToken || fields["channel"] != "wocloud" || count != expected || part < 1 || total < part || r.ContentLength <= count {
 			fail("upload fields or streaming length")
 			return
 		}
@@ -253,10 +319,34 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		s.Parts++
 		s.Bytes += count
+		s.partNames = append(s.partNames, info.Name)
+		if f := s.final500; f != nil && f.first && !f.sent && part == 1 {
+			f.sent = true
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
 		fid := ""
 		if part == total {
-			fid = "uploaded-fid"
-			s.Files[owner+":"+info.Parent] = append(s.Files[owner+":"+info.Parent], File{ID: "uploaded-id", FID: fid, Name: info.Name, Type: 1, Size: info.Size})
+			f := s.final500
+			if f != nil && !f.sent && !f.commit {
+				f.sent = true
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				return
+			}
+			// Return an opaque FID that the download endpoint can verify on readback.
+			s.uploaded++
+			id := "uploaded-id"
+			fid = "uploaded-fid+/="
+			if s.uploaded > 1 {
+				id = fmt.Sprintf("uploaded-id-%d", s.uploaded)
+				fid = fmt.Sprintf("uploaded-fid-%d+/=", s.uploaded)
+			}
+			s.Files[owner+":"+info.Parent] = append(s.Files[owner+":"+info.Parent], File{ID: id, FID: fid, Name: info.Name, Type: 1, Size: info.Size})
+			if f != nil && !f.sent {
+				f.sent = true
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				return
+			}
 			if s.FailFinal {
 				s.FailFinal = false
 				w.WriteHeader(502)
@@ -371,7 +461,11 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			fail("FID changed")
 			return
 		}
-		rsp(w, "0000", map[string]any{"list": []map[string]string{{"downloadUrl": "https://tjdownload.pan.wo.cn/download?sig=fake%2B%2F%3D"}}})
+		link := "https://tjdownload.pan.wo.cn/download?sig=fake%2B%2F%3D"
+		if s.final500 != nil && fids[0] == "uploaded-fid+/=" {
+			link += "&uploaded=1"
+		}
+		rsp(w, "0000", map[string]any{"list": []map[string]string{{"downloadUrl": link}}})
 	case "CreateDirectory":
 		parent, _ := p["parentDirectoryId"].(string)
 		name, _ := p["directoryName"].(string)

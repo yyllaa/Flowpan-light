@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"flowpan/app/pluginapi"
-	"flowpan/tests/wopanfixture"
+	"flowpan/plugins/storage/wopan/internal/wopanfixture"
 )
 
 const batchPath = "/wohome/pass/file/batch/createTask"

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "storage-wopan",
-  "version": "0.2.12",
+  "version": "0.2.16",
   "requires": {
     "api_version": "1",
     "features": {
@@ -31,7 +31,7 @@
     "schema_version": 2,
     "api_version": "1",
     "id": "storage-wopan",
-    "version": "0.2.12",
+    "version": "0.2.16",
     "name": "联通云盘",
     "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引、上传、分享和任务处理。",
     "category": "网盘",
@@ -52,6 +52,7 @@
       "tjupload.pan.wo.cn",
       "gxupload.pan.wo.cn:8443",
       "bjupload.pan.wo.cn:32443",
+      "bjdownload.pan.wo.cn:30443",
       "bjdownload.pan.wo.cn:32443",
       "*.pan.wo.cn",
       "*.wocloud.cn",
@@ -97,6 +98,7 @@
       ]
     },
     "extensions": {
+      "storage.relay-read-only": true,
       "flowpan.agent": {
         "capabilities": [
           {
@@ -190,7 +192,7 @@
     }
   },
   "release": {
-    "title": "联通云盘 0.2.12",
-    "notes": "声明已验证的北京上传与下载节点 32443 端口，支持传输后的目标内容核验。"
+    "title": "联通云盘 0.2.16",
+    "notes": "补充联通下载节点，修复回读地址未声明。配合新版主程序，上传收到回执后即可继续传下一个文件，后台自动核验，目录延迟时只复查、不重复上传。已有跨盘任务请先用原插件完成后再更新。"
   }
 }
