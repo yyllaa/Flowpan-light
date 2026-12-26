@@ -2204,7 +2204,7 @@
     {
       "schema_version": 1,
       "id": "storage-wopan",
-      "version": "0.2.13",
+      "version": "0.2.16",
       "requires": {
         "api_version": "1",
         "features": {
@@ -2224,9 +2224,9 @@
         "module": "plugin.wasm"
       },
       "package": {
-        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.25-wopan-0.2.13/storage-wopan-0.2.13.zip",
-        "sha256": "f8a5634c629148914b4202817a3d0438f50b14e19f116afa05bedbd355787c20",
-        "commit_sha": "8bfe2f5858cd9e8e8421be359c28ada6b911fe55"
+        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2026.12.26-wopan-0.2.16/storage-wopan-0.2.16.zip",
+        "sha256": "5106376854a4c61050061acc3df35b9a28e0dd9ab67cc9f24db49c7cf1a87d36",
+        "commit_sha": "cd3e7b91984b92d865d8c8128c4df704f16634cc"
       },
       "permissions": [
         "storage.provider",
@@ -2236,7 +2236,7 @@
         "schema_version": 2,
         "api_version": "1",
         "id": "storage-wopan",
-        "version": "0.2.13",
+        "version": "0.2.16",
         "name": "联通云盘",
         "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引、上传、分享和任务处理。",
         "category": "网盘",
@@ -2257,6 +2257,7 @@
           "tjupload.pan.wo.cn",
           "gxupload.pan.wo.cn:8443",
           "bjupload.pan.wo.cn:32443",
+          "bjdownload.pan.wo.cn:30443",
           "bjdownload.pan.wo.cn:32443",
           "*.pan.wo.cn",
           "*.wocloud.cn",
@@ -2302,6 +2303,7 @@
           ]
         },
         "extensions": {
+          "storage.relay-read-only": true,
           "flowpan.agent": {
             "capabilities": [
               {
@@ -2395,8 +2397,8 @@
         }
       },
       "release": {
-        "title": "联通云盘 0.2.13",
-        "notes": "修正 upload2C 分片协议，按客户端使用 8 MiB 分片、undefined psToken 和精确加密元数据，降低节点返回 HTTP 500。"
+        "title": "联通云盘 0.2.16",
+        "notes": "补充联通下载节点，修复回读地址未声明。配合新版主程序，上传收到回执后即可继续传下一个文件，后台自动核验，目录延迟时只复查、不重复上传。已有跨盘任务请先用原插件完成后再更新。"
       }
     },
     {
