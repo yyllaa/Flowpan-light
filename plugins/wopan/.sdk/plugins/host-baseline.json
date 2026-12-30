@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "id": "2026.12.26-relay-receipts-amd64",
-  "image_id": "sha256:591a1e110ff39e0e5c8f11e6dc2e81dc614aa89d23deee36b997a982994af1cf",
+  "id": "2026.12.29-plugin-resources-amd64",
+  "image_id": "sha256:ac4b0393b0fe2cb196a461df93c7cf98b95f59776fb33ddce69a7a4b247289d3",
   "platform": "linux/amd64",
-  "sdk_sha256": "de148deb87368b36b9ab3d03550360cd755160f461e71bd6447ae81041c44ac0",
+  "sdk_sha256": "e433da73307d45f775c5ce25202945ce04d74a9d515acf267df9dd716c49535a",
   "capabilities": {
     "api_version": "1",
     "contract": {
-      "host_version": "2026.12.26-relay-receipts-amd64",
+      "host_version": "2026.12.29-plugin-resources-amd64",
       "api_version": "1",
       "features": {
         "actions.dynamic-options": 1,
@@ -22,7 +22,11 @@
         "media.scrape-provider": 1,
         "plugin.config-validation": 1,
         "plugins.capabilities": 1,
-        "pt.adapter": 1,
+        "resources.bt": 1,
+        "resources.ed2k": 1,
+        "resources.offline": 1,
+        "resources.thunder": 1,
+        "resources.url": 1,
         "runtime.python": 1,
         "state.indexed-get": 1,
         "storage.account-endpoint": 1,
@@ -56,10 +60,7 @@
         "cas.inspect",
         "dependencies.ensure",
         "dependencies.status",
-        "downloads.action",
-        "downloads.add",
         "downloads.list",
-        "downloads.status",
         "ed2k.cancel",
         "ed2k.list",
         "ed2k.remove",
@@ -127,7 +128,6 @@
         "organize.run",
         "organize.status",
         "organize.stop",
-        "pt.http",
         "recognition.identify",
         "recognition.providers",
         "sdk.call",
@@ -427,37 +427,6 @@
           },
           "required": [
             "url"
-          ],
-          "type": "object"
-        }
-      },
-      {
-        "name": "pt.http",
-        "permission": "pt.adapter",
-        "group": "订阅站点",
-        "description": "向当前已授权的 PT 站点发送请求，站点凭据由宿主注入",
-        "business_write": false,
-        "confirmation": false,
-        "input_schema": {
-          "properties": {
-            "body": {},
-            "method": {
-              "type": "string"
-            },
-            "origin": {
-              "type": "string"
-            },
-            "path": {
-              "type": "string"
-            },
-            "query": {
-              "type": "object"
-            }
-          },
-          "required": [
-            "origin",
-            "method",
-            "path"
           ],
           "type": "object"
         }
@@ -1415,101 +1384,6 @@
         "input_schema": {
           "properties": {},
           "required": [],
-          "type": "object"
-        }
-      },
-      {
-        "name": "downloads.status",
-        "permission": "downloads.read",
-        "group": "下载器",
-        "description": "分页读取下载任务，复用项目下载器连接",
-        "business_write": false,
-        "confirmation": false,
-        "input_schema": {
-          "properties": {
-            "filter": {
-              "type": "string"
-            },
-            "id": {
-              "type": "string"
-            },
-            "limit": {
-              "type": "number"
-            },
-            "page": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "id"
-          ],
-          "type": "object"
-        }
-      },
-      {
-        "name": "downloads.add",
-        "permission": "downloads.write",
-        "group": "下载器",
-        "description": "按下载器已保存的目录和分类提交下载，保存幂等回执",
-        "business_write": true,
-        "confirmation": true,
-        "input_schema": {
-          "properties": {
-            "id": {
-              "type": "string"
-            },
-            "key": {
-              "type": "string"
-            },
-            "paused": {
-              "type": "boolean"
-            },
-            "sequential": {
-              "type": "boolean"
-            },
-            "urls": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "id",
-            "key",
-            "urls"
-          ],
-          "type": "object"
-        }
-      },
-      {
-        "name": "downloads.action",
-        "permission": "downloads.write",
-        "group": "下载器",
-        "description": "暂停、继续、重新检查或重新通告下载任务",
-        "business_write": true,
-        "confirmation": true,
-        "input_schema": {
-          "properties": {
-            "action": {
-              "type": "string"
-            },
-            "hashes": {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            "id": {
-              "type": "string"
-            },
-            "key": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "id",
-            "key",
-            "action",
-            "hashes"
-          ],
           "type": "object"
         }
       },

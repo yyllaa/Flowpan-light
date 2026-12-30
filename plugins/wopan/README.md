@@ -39,6 +39,8 @@
 ## 请求和上传行为
 
 - 每页列表只读取该目录的一页，最多 500 条，不在插件中递归遍历或聚合全部页面。501 条文件的两页用 2 次正常列表请求。
+- 支持 `stat_many` 的宿主可一次核对 1 至 100 个文件或目录。插件按父目录分页查询，找到所需项目后停止，结果按原顺序返回。
+- 目录明确返回有效的 SHA256 时，文件信息和上传核验结果携带该摘要。摘要不一致时停止核验，跨盘传输缺少有效摘要时由宿主继续回读文件。
 - 文件 ID 保留列表 ID、FID 和父目录链，已有 FID 的取链不先重扫目录。签名查询字符串保持原样。
 - 读取接口遇到 `9999` 最多退避重试一次；写入接口不因 `9999` 自动重放。写操作保留 800 ms 节奏。
 - SHA256 由宿主读取本地文件计算；文件字节不会进入 JSON/WASM。分片表单由宿主生成 boundary 和 Content-Length。
@@ -58,7 +60,7 @@ $wopanVersion = (Get-Content -Raw -Encoding utf8 manifest.json | ConvertFrom-Jso
 python build.py --out "storage-wopan-$wopanVersion.zip"
 ```
 
-本目录的 `sdk/SDK.lock.json` 固定了插件依赖的 Go SDK。`sdk/plugins/host-baseline.json` 记录验收镜像的 ID 和能力。发布前还需在该镜像上验证实际安装、重启和上传回执续查。运行包仅包含 `manifest.json` 和 `plugin.wasm`。
+本目录的 `.sdk/SDK.lock.json` 固定了插件依赖的 Go SDK。`.sdk/plugins/host-baseline.json` 记录验收镜像的 ID 和能力。发布前还需在该镜像上验证实际安装、重启和上传回执续查。运行包仅包含 `manifest.json` 和 `plugin.wasm`。
 
 ## 协议来源和验证
 

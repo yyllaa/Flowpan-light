@@ -98,16 +98,6 @@ func DependencyStatus(result any) error { return Call("dependencies.status", nil
 func EnsureDependency(name string, result any) error {
 	return Call("dependencies.ensure", map[string]any{"name": name}, result)
 }
-func Downloaders(result any) error { return Call("downloads.list", nil, result) }
-func DownloadStatus(id, filter string, page, limit int, result any) error {
-	return Call("downloads.status", map[string]any{"id": id, "filter": filter, "page": page, "limit": limit}, result)
-}
-func AddDownload(id, key, urls string, result any) error {
-	return Call("downloads.add", map[string]any{"id": id, "key": key, "urls": urls}, result)
-}
-func DownloadAction(id, key, action string, hashes []string, result any) error {
-	return Call("downloads.action", map[string]any{"id": id, "key": key, "action": action, "hashes": hashes}, result)
-}
 func ShareOutput(key string, input pluginapi.HostInput, expiresSeconds int, result any) error {
 	return Call("shares.create", map[string]any{"key": key, "input": input, "expires_seconds": expiresSeconds}, result)
 }

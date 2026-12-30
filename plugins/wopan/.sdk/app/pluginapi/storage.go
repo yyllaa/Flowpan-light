@@ -10,7 +10,61 @@ import (
 const (
 	MaxStorageIndexListConcurrency = 8
 	MaxStorageRelayConcurrency     = 4
+
+	StorageTransferKindShare   = "share"
+	StorageTransferKindOffline = "offline"
+	StorageTransferKindBT      = "bt"
+	StorageTransferKindED2K    = "ed2k"
+	StorageTransferKindThunder = "thunder"
+	StorageTransferKindURL     = "url"
 )
+
+var validStorageTransferKinds = []string{
+	StorageTransferKindShare,
+	StorageTransferKindOffline,
+	StorageTransferKindBT,
+	StorageTransferKindED2K,
+	StorageTransferKindThunder,
+	StorageTransferKindURL,
+}
+
+func IsStorageTransferKind(kind string) bool {
+	for _, supported := range validStorageTransferKinds {
+		if kind == supported {
+			return true
+		}
+	}
+	return false
+}
+
+// DefaultStorageTransferKinds keeps old manifests working while new plugins
+// can declare the exact protocols they accept in TransferKinds.
+func DefaultStorageTransferKinds(capabilities []string) []string {
+	result := make([]string, 0, 2)
+	for _, capability := range capabilities {
+		switch capability {
+		case StorageTransferKindShare, StorageTransferKindOffline:
+			result = append(result, capability)
+		}
+	}
+	return result
+}
+
+func NormalizeStorageTransferKinds(kinds []string) ([]string, error) {
+	result := make([]string, 0, len(kinds))
+	seen := map[string]bool{}
+	for _, kind := range kinds {
+		if !IsStorageTransferKind(kind) {
+			return nil, fmt.Errorf("网盘转存类型未注册：%s", kind)
+		}
+		if seen[kind] {
+			return nil, fmt.Errorf("网盘转存类型重复：%s", kind)
+		}
+		seen[kind] = true
+		result = append(result, kind)
+	}
+	return result, nil
+}
 
 // StorageDefinition contributes a provider to the application's native account
 // and file APIs. Fields belong to each account, independently of plugin config.
@@ -23,6 +77,10 @@ type StorageDefinition struct {
 	LoginMethods  []string `json:"login_methods"`
 	Fields        []Field  `json:"fields,omitempty"`
 	Capabilities  []string `json:"capabilities"`
+	// TransferKinds declares which link protocols this provider can receive.
+	// When omitted, share/offline are inferred from Capabilities for backward
+	// compatibility with older storage manifests.
+	TransferKinds []string `json:"transfer_kinds,omitempty"`
 	// IndexListConcurrency opts into parallel list calls that cannot rotate credentials.
 	IndexListConcurrency int `json:"index_list_concurrency,omitempty"`
 	// Relay limits apply to independent files, never to parts of the same upload.
@@ -65,6 +123,21 @@ func (d StorageDefinition) Validate() error {
 			return fmt.Errorf("网盘能力重复：%s", c)
 		}
 		seen[c] = true
+	}
+	transferKinds := d.TransferKinds
+	if transferKinds == nil {
+		transferKinds = DefaultStorageTransferKinds(d.Capabilities)
+	}
+	if _, err := NormalizeStorageTransferKinds(transferKinds); err != nil {
+		return err
+	}
+	for _, kind := range transferKinds {
+		if kind == StorageTransferKindShare && !seen["share"] {
+			return fmt.Errorf("分享转存类型需要 share 能力")
+		}
+		if kind != StorageTransferKindShare && !seen["offline"] {
+			return fmt.Errorf("离线转存类型需要 offline 能力：%s", kind)
+		}
 	}
 	if !seen["list"] || !seen["stat"] || len(d.LoginMethods) == 0 {
 		return fmt.Errorf("网盘插件缺少浏览能力或登录方式")

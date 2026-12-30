@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"strconv"
@@ -63,7 +64,14 @@ func entry(e wopan.Entry, parent objectRef) pluginapi.StorageEntry {
 			}
 		}
 	}
-	return pluginapi.StorageEntry{ID: id, ParentID: parentID, Name: e.Name, IsDir: e.IsDir, Size: e.Size, Modified: modified, Version: e.FileVersion}
+	result := pluginapi.StorageEntry{ID: id, ParentID: parentID, Name: e.Name, IsDir: e.IsDir, Size: e.Size, Modified: modified, Version: e.FileVersion}
+	// A listing is independent of the local digest used to request quick transfer.
+	if !e.IsDir && len(e.SHA256) == 64 {
+		if _, err := hex.DecodeString(e.SHA256); err == nil {
+			result.Hashes = []pluginapi.StorageHash{{Algorithm: "sha256", Value: strings.ToLower(e.SHA256)}}
+		}
+	}
+	return result
 }
 
 type cursor struct {
@@ -166,17 +174,72 @@ func (a *adapter) findOrdered(ctx context.Context, parent string, match func(wop
 	return wopan.Entry{}, errors.New("联通云盘目录分页超过上限")
 }
 func (a *adapter) stat(ctx context.Context, id string) (pluginapi.StorageEntry, error) {
-	ref, err := decodeRef(id)
+	page, err := a.statMany(ctx, []string{id})
 	if err != nil {
 		return pluginapi.StorageEntry{}, err
 	}
-	if id == rootID {
-		return pluginapi.StorageEntry{ID: rootID, Name: "联通云盘", Path: "/", IsDir: true}, nil
+	return page.Items[0], nil
+}
+
+const maxStatMany = 100
+
+// Resolve each directory in one pass, stopping once all requested entries are
+// present. Positions preserve duplicate opaque IDs and the caller's order.
+func (a *adapter) statMany(ctx context.Context, ids []string) (pluginapi.StoragePage, error) {
+	if len(ids) == 0 || len(ids) > maxStatMany {
+		return pluginapi.StoragePage{}, errors.New("请选择 1 至 100 个联通云盘文件")
 	}
-	e, err := a.find(ctx, ref.Parent, func(e wopan.Entry) bool { return e.ID == ref.ID && e.IsDir == ref.Dir })
-	if err != nil {
-		return pluginapi.StorageEntry{}, err
+	type key struct {
+		id  string
+		dir bool
 	}
+	refs := make([]objectRef, len(ids))
+	items := make([]pluginapi.StorageEntry, len(ids))
+	groups := make(map[string]map[key][]int)
+	for i, id := range ids {
+		ref, err := decodeRef(id)
+		if err != nil {
+			return pluginapi.StoragePage{}, err
+		}
+		if id == rootID {
+			items[i] = pluginapi.StorageEntry{ID: rootID, Name: "联通云盘", Path: "/", IsDir: true}
+			continue
+		}
+		refs[i] = ref
+		if groups[ref.Parent] == nil {
+			groups[ref.Parent] = make(map[key][]int)
+		}
+		pending := groups[ref.Parent]
+		k := key{ref.ID, ref.Dir}
+		pending[k] = append(pending[k], i)
+	}
+	for parent, pending := range groups {
+		var stale bool
+		_, err := a.find(ctx, parent, func(e wopan.Entry) bool {
+			k := key{e.ID, e.IsDir}
+			for _, i := range pending[k] {
+				// Reads use the FID in the opaque ref. Never pair that
+				// content with a different file's listing digest.
+				if fid := refs[i].FID; !e.IsDir && fid != "" && e.FID != "" && fid != e.FID {
+					stale = true
+					return true
+				}
+				items[i] = statEntry(e, refs[i], ids[i])
+			}
+			delete(pending, k)
+			return len(pending) == 0
+		})
+		if err != nil {
+			return pluginapi.StoragePage{}, err
+		}
+		if stale {
+			return pluginapi.StoragePage{}, errEntryNotFound
+		}
+	}
+	return pluginapi.StoragePage{Items: items, Total: len(items), Limit: len(items)}, nil
+}
+
+func statEntry(e wopan.Entry, ref objectRef, id string) pluginapi.StorageEntry {
 	parent := objectRef{ID: ref.Parent, Dir: true}
 	if len(ref.Ancestors) > 1 {
 		parent.Ancestors = append([]string(nil), ref.Ancestors[:len(ref.Ancestors)-1]...)
@@ -184,5 +247,5 @@ func (a *adapter) stat(ctx context.Context, id string) (pluginapi.StorageEntry, 
 	}
 	result := entry(e, parent)
 	result.ID = id
-	return result, nil
+	return result
 }

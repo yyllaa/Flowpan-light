@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "storage-wopan",
-  "version": "0.2.17",
+  "version": "0.2.20",
   "requires": {
     "api_version": "1",
     "features": {
@@ -31,7 +31,7 @@
     "schema_version": 2,
     "api_version": "1",
     "id": "storage-wopan",
-    "version": "0.2.17",
+    "version": "0.2.20",
     "name": "联通云盘",
     "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引、上传、分享和任务处理。",
     "category": "网盘",
@@ -95,10 +95,14 @@
         "copy",
         "refresh",
         "share"
+      ],
+      "transfer_kinds": [
+        "share"
       ]
     },
     "extensions": {
       "storage.relay-read-only": true,
+      "storage.stat-many": true,
       "flowpan.agent": {
         "capabilities": [
           {
@@ -192,7 +196,7 @@
     }
   },
   "release": {
-    "title": "联通云盘 0.2.17",
-    "notes": "修复文件和文件夹改名时误报密文长度错误。兼容字符串版本号，成功回执缺少有效版本时按原对象核对新名称，避免重复改名。已有跨盘任务请先用原插件完成后再更新。"
+    "title": "联通云盘 0.2.20",
+    "notes": "同一目录的文件信息按页批量查询。跨盘上传核验时优先比对目标目录返回的有效 SHA256，缺少摘要时继续回读文件。已有跨盘任务请先用原插件完成后再更新。"
   }
 }

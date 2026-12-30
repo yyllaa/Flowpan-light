@@ -315,6 +315,11 @@ func (a *adapter) confirmUpload(ctx context.Context, parent objectRef, s uploadS
 		e, err := a.findOrdered(ctx, parent.ID, match, sortRule("mtime", false), firstOnly)
 		if err == nil {
 			result := entry(e, parent)
+			for _, hash := range result.Hashes {
+				if hash.Algorithm == "sha256" && !strings.EqualFold(hash.Value, s.SHA256) {
+					return pluginapi.StorageUploadStep{}, errors.New("联通云盘目标文件 SHA256 与上传文件不一致")
+				}
+			}
 			return pluginapi.StorageUploadStep{Entry: &result, Reused: s.Part == 0}, nil
 		}
 		if !errors.Is(err, errEntryNotFound) {

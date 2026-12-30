@@ -13,10 +13,10 @@ args, options = parser.parse_known_args()
 # Restore the release module layout so the scanner sees only provider code.
 with tempfile.TemporaryDirectory(prefix='wopan-build-') as temp:
     root = Path(temp) / 'flowpan'
-    shutil.copytree(plugin / 'sdk', root)
+    shutil.copytree(plugin / '.sdk', root)
     source = root / 'plugins/storage/wopan'
     shutil.copytree(plugin, source, ignore=shutil.ignore_patterns(
-        'sdk', 'go.mod', '__pycache__', '*.zip', '*.wasm', '*.exe'))
+        '.sdk', 'go.mod', '__pycache__', '*.zip', '*.wasm', '*.exe'))
     sys.path.insert(0, str(root / 'tools'))
     from plugin_release import main
 

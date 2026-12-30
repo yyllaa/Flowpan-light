@@ -91,6 +91,63 @@ func TestWopanUploadReceiptConfirmation(t *testing.T) {
 	}
 }
 
+func TestWopanUploadVerifiesIndependentListingDigest(t *testing.T) {
+	const digest = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"
+	for _, tc := range []struct {
+		name, remote string
+		conflict     bool
+	}{
+		{name: "provider hash", remote: strings.ToUpper(digest)},
+		{name: "missing"},
+		{name: "malformed", remote: strings.Repeat("z", 64)},
+		{name: "mismatch", remote: strings.Repeat("b", 64), conflict: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := &http.Client{Transport: auditErrorTransport(func(r *http.Request) (*http.Response, error) {
+				var req struct{ Header struct{ Key string } }
+				if json.NewDecoder(r.Body).Decode(&req) != nil || req.Header.Key != "QueryAllFiles" {
+					t.Fatalf("unexpected query %s", req.Header.Key)
+				}
+				body := `{"RSP":{"RSP_CODE":"0000","DATA":{"files":[{"id":"new","fid":"fid","name":"test.mp4","type":1,"size":8,"sha256":"` + tc.remote + `"}]}}}`
+				return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body)), Request: r}, nil
+			})}
+			raw, _ := json.Marshal(credentials{Access: wopanfixture.TokenA, UID: "uid-a"})
+			for _, part := range []int64{0, 1} {
+				state := uploadState{ID: "batch", Name: "test.mp4", Parent: "0", Size: 8, Part: part, Total: 1, SHA256: digest}
+				receipt, err := saveUploadReceipt(state, "fid")
+				if err != nil {
+					t.Fatal(err)
+				}
+				input := &pluginapi.StorageUpload{Size: 8, Checkpoint: receipt.Checkpoint, VerifyOnly: true}
+				call := &pluginapi.StorageCall{Account: "fixture", Operation: "upload", Credentials: raw,
+					Params: pluginapi.StorageParams{ParentID: rootID, Name: state.Name, Upload: input, RelayReadOnly: true}}
+				res, err := execute(t.Context(), call, h)
+				if err != nil || res.Failed != tc.conflict {
+					t.Fatalf("part=%d response=%+v err=%v", part, res, err)
+				}
+				step := res.Data["storage"].(pluginapi.StorageUploadStep)
+				if tc.conflict {
+					if step.Entry != nil || !strings.Contains(res.Message, "SHA256") {
+						t.Fatalf("accepted conflict: %+v", res)
+					}
+					continue
+				}
+				if step.Entry == nil || step.Reused != (part == 0) {
+					t.Fatalf("missing receipt: %+v", step)
+				}
+				hashes := step.Entry.Hashes
+				if tc.remote == strings.ToUpper(digest) {
+					if len(hashes) != 1 || hashes[0].Algorithm != "sha256" || hashes[0].Value != digest {
+						t.Fatalf("missing verified digest: %+v", hashes)
+					}
+				} else if len(hashes) != 0 {
+					t.Fatalf("reported a digest without remote evidence: %+v", hashes)
+				}
+			}
+		})
+	}
+}
+
 func TestWopanVerifyOnlyRejectsMissingOrUnsafeReceipts(t *testing.T) {
 	creds, _ := json.Marshal(credentials{Access: wopanfixture.TokenA, UID: "uid-a"})
 	state := uploadState{ID: "batch", Name: "test.mp4", Parent: "0", Size: 8, Total: 1, SHA256: strings.Repeat("a", 64)}

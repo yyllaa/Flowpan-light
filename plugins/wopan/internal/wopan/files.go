@@ -1,6 +1,7 @@
 package wopan
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"flowpan/app/pluginapi"
 )
 
 const (
@@ -27,6 +30,7 @@ type Entry struct {
 	IsDir       bool   `json:"is_dir"`
 	ModTime     string `json:"modified"`
 	FileVersion string `json:"file_version,omitempty"`
+	SHA256      string `json:"sha256,omitempty"`
 	SpaceType   string `json:"space_type,omitempty"`
 }
 
@@ -270,6 +274,10 @@ type batchReq struct {
 	FileVersion        string   `json:"fileVersion,omitempty"` // 仅文件、仅移动时带
 }
 
+type pendingBatch string
+
+func (p pendingBatch) Error() string { return string(p) }
+
 func (c *Client) batch(ctx context.Context, req batchReq) error {
 	if req.SourceFileIds == nil {
 		req.SourceFileIds = []string{}
@@ -303,26 +311,36 @@ func (c *Client) batch(ctx context.Context, req batchReq) error {
 			return err
 		}
 		var r struct {
-			Success     *bool  `json:"success"`
-			Finish      *bool  `json:"finish"`
-			TaskID      string `json:"taskId"`
-			FailMessage string `json:"failMessage"`
+			Success     *bool           `json:"success"`
+			Finish      *bool           `json:"finish"`
+			TaskID      json.RawMessage `json:"taskId"`
+			FailMessage string          `json:"failMessage"`
 		}
-		if json.Unmarshal(data, &r) != nil || r.Success == nil || r.Finish == nil {
+		if json.Unmarshal(data, &r) != nil {
 			return errors.New("联通云盘写入回执未确认，请检查远端后重试")
 		}
-		if !*r.Success {
-			if r.FailMessage == "" {
-				r.FailMessage = "服务端返回 success=false"
-			}
+		if r.FailMessage != "" && (r.Success == nil || !*r.Success) {
 			return errors.New("wopan: " + r.FailMessage)
 		}
-		if !*r.Finish {
+		if r.Success != nil && !*r.Success && (req.TaskType != "DELETE" || r.Finish == nil || *r.Finish) {
+			return errors.New("wopan: 服务端返回 success=false")
+		}
+		if r.Finish == nil || r.Success == nil && req.TaskType != "DELETE" {
+			return errors.New("联通云盘写入回执未确认，请检查远端后重试")
+		}
+		if !*r.Finish || r.Success == nil {
 			message := "联通云盘写入任务尚未完成，请稍后检查远端"
-			if r.TaskID != "" {
-				message += "（任务 " + r.TaskID + "）"
+			var task string
+			if json.Unmarshal(r.TaskID, &task) != nil {
+				var number json.Number
+				if json.Unmarshal(r.TaskID, &number) == nil {
+					task = number.String()
+				}
 			}
-			return errors.New("wopan: " + message)
+			if task != "" {
+				message += "（任务 " + task + "）"
+			}
+			return pendingBatch("wopan: " + message)
 		}
 		return nil
 	}
@@ -363,59 +381,160 @@ func (c *Client) Copy(ctx context.Context, spaceType string, fileIDs, dirIDs []s
 	}))
 }
 
-// Delete 删除（进回收站）。目录非空时服务端直接拒（5056），所以先递归清子项再删目录。
-func (c *Client) Delete(ctx context.Context, spaceType string, fileIDs, dirIDs []string) error {
-	if spaceType == "" {
-		spaceType = SpacePersonal
-	}
-	if len(fileIDs) > 0 {
-		if err := c.batch(ctx, batchReq{TaskType: "DELETE", SourceSpaceType: spaceType, SourceFileIds: fileIDs}); err != nil {
-			return explainOp("删除文件", err)
-		}
+// DeleteFrom keeps the original parent for read-only verification of asynchronous tasks.
+func (c *Client) DeleteFrom(ctx context.Context, parent string, fileIDs, dirIDs []string, seen map[string]bool) error {
+	if err := c.deleteFiles(ctx, parent, fileIDs); err != nil {
+		return explainOp("删除文件", err)
 	}
 	for _, d := range dirIDs {
-		if err := c.deleteDirTree(ctx, spaceType, d, 0); err != nil {
+		if err := c.deleteDirTree(ctx, parent, d, 0, seen); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (c *Client) deleteDirTree(ctx context.Context, spaceType, dirID string, depth int) error {
-	if depth > 32 {
-		return errors.New("wopan: 目录层数过深，放弃递归删除")
+// http.fetch quotes the JSON body again. Reserve space for the envelope,
+// URL and fixed headers, plus all three access-token headers in restJSON.
+func (c *Client) deleteFiles(ctx context.Context, parent string, ids []string) error {
+	const maxBatch = 500
+	const envelopeReserve = 4 << 10
+	for len(ids) > 0 {
+		token, _ := c.Tokens()
+		header, _ := json.Marshal(token)
+		remaining := pluginapi.MaxHostRequest - envelopeReserve - 3*len(header)
+		count := 0
+		for _, id := range ids[:min(len(ids), maxBatch)] {
+			raw, _ := json.Marshal(id)
+			quoted, _ := json.Marshal(string(raw))
+			// The outer quotes also cover the comma between IDs.
+			if len(quoted) > remaining {
+				break
+			}
+			remaining -= len(quoted)
+			count++
+		}
+		if count == 0 {
+			return errors.New("联通云盘元数据请求过大")
+		}
+		err := c.batch(ctx, batchReq{TaskType: "DELETE", SourceSpaceType: SpacePersonal, SourceFileIds: ids[:count]})
+		if err := c.confirmDelete(ctx, parent, ids[:count], err); err != nil {
+			return err
+		}
+		ids = ids[count:]
 	}
-	entries, err := c.List(ctx, spaceType, dirID, "")
-	if err != nil {
+	return nil
+}
+
+func (c *Client) confirmDelete(ctx context.Context, parent string, ids []string, err error) error {
+	var pending pendingBatch
+	if !errors.As(err, &pending) {
 		return err
 	}
-	var files, subs []string
-	for _, e := range entries {
-		if e.IsDir {
-			subs = append(subs, e.ID)
-		} else {
-			files = append(files, e.ID)
-		}
+	targets := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		targets[id] = true
 	}
-	if len(files) > 0 {
-		if err := c.batch(ctx, batchReq{TaskType: "DELETE", SourceSpaceType: spaceType, SourceFileIds: files}); err != nil {
-			return err
-		}
-	}
-	for _, sd := range subs {
-		if err := c.deleteDirTree(ctx, spaceType, sd, depth+1); err != nil {
-			return err
-		}
-	}
-	// 服务端删的是异步任务，父目录必须等子项真正没了才能删
-	if len(entries) > 0 {
+	return c.waitGone(ctx, parent, targets, pending)
+}
+
+// A task may return before its changes are visible. Never replay it or
+// expand its scope. A nil target set requires the folder itself to be empty.
+func (c *Client) waitGone(ctx context.Context, parent string, targets map[string]bool, pending error) error {
+	for _, delay := range []time.Duration{0, 250 * time.Millisecond, 500 * time.Millisecond, time.Second, 2 * time.Second, 4 * time.Second} {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-time.After(500 * time.Millisecond):
+		case <-time.After(delay):
+		}
+		seen := map[string]bool{"": true, "0": true, parent: true}
+		for page := 0; ; page++ {
+			if page >= 1000 {
+				return errors.New("联通云盘目录分页超过上限")
+			}
+			items, more, err := c.ListPage(ctx, parent, page, 500, 1)
+			if err != nil {
+				return err
+			}
+			if len(items) == 0 && more {
+				return errors.New("联通云盘目录返回不完整")
+			}
+			present := false
+			for _, item := range items {
+				if seen[item.ID] {
+					return errors.New("联通云盘目录返回无效文件")
+				}
+				seen[item.ID] = true
+				if targets == nil || targets[item.ID] {
+					present = true
+					break
+				}
+			}
+			if present {
+				break
+			}
+			if !more {
+				return nil
+			}
 		}
 	}
-	return c.batch(ctx, batchReq{TaskType: "DELETE", SourceSpaceType: spaceType, SourceDirectoryIds: []string{dirID}})
+	return pending
+}
+
+func (c *Client) deleteDirTree(ctx context.Context, parent, dirID string, depth int, seen map[string]bool) error {
+	if depth > 32 {
+		return errors.New("wopan: 目录层数过深，放弃递归删除")
+	}
+	// Match the desktop client: submit the folder ID first. Only a definite
+	// non-empty rejection permits the legacy child-by-child fallback.
+	req := batchReq{TaskType: "DELETE", SourceSpaceType: SpacePersonal, SourceDirectoryIds: []string{dirID}}
+	err := c.batch(ctx, req)
+	var apiErr *APIError
+	if !errors.As(err, &apiErr) || apiErr.Code != "5056" {
+		return c.confirmDelete(ctx, parent, req.SourceDirectoryIds, err)
+	}
+	var files, subs []string
+	for page := 0; ; page++ {
+		if page >= 1000 {
+			return errors.New("联通云盘目录分页超过上限")
+		}
+		items, more, listErr := c.ListPage(ctx, dirID, page, 500, 1)
+		if listErr != nil {
+			return listErr
+		}
+		if len(items) == 0 && more {
+			return errors.New("联通云盘目录返回不完整")
+		}
+		for _, e := range items {
+			if seen[e.ID] {
+				return errors.New("联通云盘目录返回无效文件")
+			}
+			seen[e.ID] = true
+			if e.IsDir {
+				subs = append(subs, e.ID)
+			} else {
+				files = append(files, e.ID)
+			}
+		}
+		if !more {
+			break
+		}
+	}
+	if len(files)+len(subs) == 0 {
+		return err
+	}
+	if err := c.deleteFiles(ctx, dirID, files); err != nil {
+		return err
+	}
+	for _, sd := range subs {
+		if err := c.deleteDirTree(ctx, dirID, sd, depth+1, seen); err != nil {
+			return err
+		}
+	}
+	if err := c.waitGone(ctx, dirID, nil, errors.New("联通云盘目录仍有内容，已保留该目录")); err != nil {
+		return err
+	}
+	return c.confirmDelete(ctx, parent, req.SourceDirectoryIds, c.batch(ctx, req))
 }
 
 // Storage 容量：POST /api/bff/member/info/card/storage（该接口未登录返回 10002404，已统一在 restJSON 里续期）
@@ -453,10 +572,25 @@ func debugRaw(tag string, b []byte) {
 	log.Printf("[wopan] raw(%s): %s", tag, s)
 }
 
+// Older listings omit the parent. Reject explicit mismatches at both the
+// page and entry level, before any returned ID can be used for a mutation.
+type listingScope struct {
+	ParentDirectoryID any `json:"parentDirectoryId"`
+	ParentID          any `json:"parentId"`
+	SpaceType         any `json:"spaceType"`
+}
+
+func (s listingScope) matches(parent string) bool {
+	directory, id, space := toString(s.ParentDirectoryID), toString(s.ParentID), toString(s.SpaceType)
+	return (directory == "" || directory == parent) && (id == "" || id == parent) && (space == "" || space == SpacePersonal)
+}
+
 // parseFiles 解析文件列表；注意两种通道字段不统一（dispatcher 给 size 数字，pc 给 fileSize 字符串）
-func (c *Client) parseFiles(raw json.RawMessage) ([]Entry, bool, error) {
+func (c *Client) parseFiles(raw json.RawMessage, parent string) ([]Entry, bool, error) {
 	var r struct {
+		listingScope
 		Files []struct {
+			listingScope
 			ID          string          `json:"id"`
 			FID         string          `json:"fid"`
 			Name        string          `json:"name"`
@@ -464,18 +598,26 @@ func (c *Client) parseFiles(raw json.RawMessage) ([]Entry, bool, error) {
 			Type        int             `json:"type"`
 			Size        json.RawMessage `json:"size"`
 			FileSize    json.RawMessage `json:"fileSize"`
+			SHA256      any             `json:"sha256"`
 			CreateTime  string          `json:"createTime"`
 			UpdateTime  string          `json:"updateTime"`
 			FileVersion any             `json:"fileVersion"`
-			SpaceType   any             `json:"spaceType"`
 		} `json:"files"`
 		HasNext bool `json:"hasNext"`
 	}
-	if err := json.Unmarshal(raw, &r); err != nil {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	if err := decoder.Decode(&r); err != nil {
 		return nil, false, fmt.Errorf("wopan: 文件列表解析失败: %w", err)
+	}
+	if !r.matches(parent) {
+		return nil, false, errors.New("联通云盘返回的目录不匹配")
 	}
 	out := make([]Entry, 0, len(r.Files))
 	for _, f := range r.Files {
+		if !f.matches(parent) {
+			return nil, false, errors.New("联通云盘返回的文件不属于所选目录")
+		}
 		mod := f.UpdateTime
 		if mod == "" {
 			mod = f.CreateTime
@@ -488,10 +630,11 @@ func (c *Client) parseFiles(raw json.RawMessage) ([]Entry, bool, error) {
 		if f.Type == 0 && size < 0 {
 			size = 0
 		}
+		sha256, _ := f.SHA256.(string)
 		out = append(out, Entry{
 			ID: f.ID, FID: f.FID, Name: name, Size: size,
 			IsDir: f.Type == 0, ModTime: mod,
-			FileVersion: toString(f.FileVersion), SpaceType: toString(f.SpaceType),
+			FileVersion: toString(f.FileVersion), SpaceType: toString(f.SpaceType), SHA256: sha256,
 		})
 	}
 	return out, r.HasNext, nil

@@ -4,11 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
+	"reflect"
 	"testing"
 
 	"flowpan/app/pluginapi"
 	"flowpan/plugins/storage/wopan/internal/wopan"
+	"flowpan/plugins/storage/wopan/internal/wopanfixture"
 )
 
 func TestWopanQRCodeOnlyContract(t *testing.T) {
@@ -30,6 +33,82 @@ func TestWopanQRCodeOnlyContract(t *testing.T) {
 	s := manifest.Definition.Storage
 	if manifest.Version == "" || manifest.Definition.Version != manifest.Version || manifest.Definition.Network == nil || manifest.Definition.Network.Proxy != pluginapi.ProxyDirect || len(s.LoginMethods) != 1 || s.LoginMethods[0] != "qrcode" || len(s.Fields) != 0 {
 		t.Fatalf("QR-only package contract changed: %+v", manifest)
+	}
+}
+
+func TestWopanStatManyGroupsPagesAndPreservesOrder(t *testing.T) {
+	server := wopanfixture.New()
+	defer server.Close()
+	items := make([]wopanfixture.File, 501)
+	for i := range items {
+		items[i] = wopanfixture.File{ID: fmt.Sprint(i + 1), Name: fmt.Sprintf("第%d集", i+1), Type: 1, Size: int64(i + 1)}
+	}
+	server.Files["a:0"] = append(items, wopanfixture.File{ID: "sub", Name: "目录", Type: 0})
+	server.Files["a:sub"] = []wopanfixture.File{{ID: "1", Name: "另一目录", Type: 1}}
+	ids := []string{
+		mutationRef("501", "0", false, "0"), mutationRef("1", "sub", false, "0", "sub"),
+		rootID, mutationRef("1", "0", false, "0"), mutationRef("sub", "0", true, "0"),
+	}
+	for len(ids) < 100 {
+		ids = append(ids, ids[0])
+	}
+	creds, _ := json.Marshal(credentials{Access: wopanfixture.TokenA, Refresh: "refresh-a", UID: "uid-a"})
+	call := &pluginapi.StorageCall{Account: "fixture", Operation: "stat_many", Credentials: creds,
+		Params: pluginapi.StorageParams{IDs: ids, RelayReadOnly: true}}
+	res, err := execute(t.Context(), call, server.Client())
+	if err != nil || res.Failed || server.Count("QueryAllFiles") != 3 || server.Count("AppRefreshToken") != 0 {
+		t.Fatalf("batch=%+v err=%v listings=%d", res, err, server.Count("QueryAllFiles"))
+	}
+	page := res.Data["storage"].(pluginapi.StoragePage)
+	if len(page.Items) != len(ids) || page.HasMore || page.Total != len(ids) {
+		t.Fatalf("incomplete batch: %+v", page)
+	}
+	for i, name := range []string{"第501集", "另一目录", "联通云盘", "第1集", "目录"} {
+		if page.Items[i].ID != ids[i] || page.Items[i].Name != name {
+			t.Fatalf("entry %d: %+v", i, page.Items[i])
+		}
+	}
+	if page.Items[1].ParentID != ids[4] || !reflect.DeepEqual(page.Items[0], page.Items[99]) {
+		t.Fatal("lost parent or duplicate ID")
+	}
+	if err := server.Check(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestWopanStatManyRejectsMissingOrInvalidBatch(t *testing.T) {
+	server := wopanfixture.New()
+	defer server.Close()
+	server.Files["a:0"] = []wopanfixture.File{{ID: "media-a", FID: "current", Name: "文件", Type: 1}}
+	first := mutationRef("media-a", "0", false, "0")
+	stale := encodeRef(objectRef{ID: "media-a", FID: "old", Parent: "0", Ancestors: []string{"0"}})
+	tooMany := make([]string, 101)
+	for i := range tooMany {
+		tooMany[i] = rootID
+	}
+	for _, p := range []pluginapi.StorageParams{
+		{RelayReadOnly: true},
+		{RelayReadOnly: true, IDs: tooMany},
+		{RelayReadOnly: true, IDs: []string{first}, Upload: &pluginapi.StorageUpload{}},
+	} {
+		a := adapter{call: &pluginapi.StorageCall{Operation: "stat_many", Params: p}}
+		if _, err := a.dispatch(t.Context()); err == nil || err.Error() != "联通云盘核验请求无效" {
+			t.Fatalf("invalid read-only batch reached provider: %v", err)
+		}
+	}
+	for _, ids := range [][]string{
+		nil, tooMany, {first, "invalid"},
+		{first, stale},
+		{first, mutationRef("missing", "0", false, "0")},
+		{first, mutationRef("media-a", "0", true, "0")},
+	} {
+		res := mutationCall(t, server, t.Context(), "stat_many", ids, "")
+		if !res.Failed || len(res.Data["storage"].(pluginapi.StoragePage).Items) != 0 {
+			t.Fatalf("returned partial batch for %v: %+v", ids, res)
+		}
+	}
+	if server.Count("QueryAllFiles") != 3 {
+		t.Fatalf("invalid batches reached provider: %d", server.Count("QueryAllFiles"))
 	}
 }
 

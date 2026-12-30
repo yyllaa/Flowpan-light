@@ -53,7 +53,7 @@ func (c *Client) listPage(ctx context.Context, parent string, page, size, sort i
 	if err != nil {
 		return nil, false, err
 	}
-	entries, more, err := c.parseFiles(raw)
+	entries, more, err := c.parseFiles(raw, parent)
 	if err != nil {
 		return nil, false, err
 	}

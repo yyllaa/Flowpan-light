@@ -3,8 +3,10 @@
 package pluginapi
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -12,12 +14,13 @@ const SchemaVersion = 2
 const APIVersion = "1"
 
 type Definition struct {
-	Provides      []CapabilityProvider   `json:"provides,omitempty"`
-	Uses          []CapabilityUse        `json:"uses,omitempty"`
-	Extensions    Extensions             `json:"extensions,omitempty"`
-	Recognition   *RecognitionDefinition `json:"recognition,omitempty"`
-	MediaScrape   *MediaScrapeDefinition `json:"media_scrape,omitempty"`
-	PTAdapter     *PTAdapterDefinition   `json:"pt_adapter,omitempty"`
+	Provides    []CapabilityProvider   `json:"provides,omitempty"`
+	Uses        []CapabilityUse        `json:"uses,omitempty"`
+	Extensions  Extensions             `json:"extensions,omitempty"`
+	Recognition *RecognitionDefinition `json:"recognition,omitempty"`
+	MediaScrape *MediaScrapeDefinition `json:"media_scrape,omitempty"`
+	// Decode retired declarations so older manifests cannot silently become ordinary plugins.
+	PTAdapter     json.RawMessage        `json:"pt_adapter,omitempty"`
 	Interaction   *InteractionDefinition `json:"interaction,omitempty"`
 	SchemaVersion int                    `json:"schema_version"`
 	APIVersion    string                 `json:"api_version"`
@@ -238,7 +241,10 @@ func (d Definition) Validate() error {
 		return err
 	}
 	actions := map[string]bool{}
-	if len(d.Actions) == 0 && d.Storage == nil && d.Recognition == nil && d.MediaScrape == nil && d.PTAdapter == nil {
+	if d.PTAdapter != nil || slices.Contains(d.Permissions, "pt.adapter") {
+		return fmt.Errorf("当前宿主不支持 PT 站点适配器")
+	}
+	if len(d.Actions) == 0 && d.Storage == nil && d.Recognition == nil && d.MediaScrape == nil {
 		return fmt.Errorf("插件缺少动作")
 	}
 	for _, action := range d.Actions {
@@ -351,13 +357,17 @@ func (d Definition) Validate() error {
 	}
 	if d.Resources != nil {
 		p := d.Resources
+		if !p.validKinds() {
+			return fmt.Errorf("插件资源类型无效")
+		}
 		if !actions[p.SearchAction] || !actions[p.UnlockAction] || p.SearchAction == p.UnlockAction || p.FilterAction != "" && (!actions[p.FilterAction] || p.FilterAction == p.UnlockAction) {
 			return fmt.Errorf("插件资源动作无效")
 		}
 		for _, a := range d.Actions {
 			// Encrypted POST queries use run + idempotent; ordinary probe actions stay read-only.
 			searchOK := !a.Danger && (a.Kind == "probe" || a.Kind == "run" && a.Idempotent)
-			if (a.ID == p.SearchAction || a.ID == p.FilterAction) && !searchOK || a.ID == p.UnlockAction && (!a.Danger || a.Kind != "run") {
+			unlockOK := a.Danger && a.Kind == "run" || IsOfflineResourceKind(p.Kind) && a.Kind == "probe" && !a.Danger
+			if (a.ID == p.SearchAction || a.ID == p.FilterAction) && !searchOK || a.ID == p.UnlockAction && !unlockOK {
 				return fmt.Errorf("插件资源动作类型无效")
 			}
 		}
@@ -388,22 +398,6 @@ func (d Definition) Validate() error {
 		}
 		if err := d.MediaScrape.Validate(); err != nil {
 			return err
-		}
-	}
-	if d.PTAdapter != nil {
-		if !IsExternalRuntime(d.Runtime) || len(d.Permissions) != 1 || d.Permissions[0] != PTAdapterPermission ||
-			len(d.Fields) != 0 || len(d.Actions) != 0 || len(d.HTTPHosts) != 0 || d.Network != nil ||
-			d.Storage != nil || d.Recognition != nil || d.MediaScrape != nil || d.Interaction != nil {
-			return fmt.Errorf("PT 站点适配器需要独立的外部运行合同和权限")
-		}
-		if err := d.PTAdapter.Validate(); err != nil {
-			return err
-		}
-	} else {
-		for _, permission := range d.Permissions {
-			if permission == PTAdapterPermission {
-				return fmt.Errorf("PT 站点适配器权限需要站点声明")
-			}
 		}
 	}
 	if d.Storage != nil {

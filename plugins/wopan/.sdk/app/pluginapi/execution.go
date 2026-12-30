@@ -19,7 +19,6 @@ type Request struct {
 	Capability  *CapabilityInvocation `json:"capability,omitempty"`
 	Recognition *RecognitionCall      `json:"recognition,omitempty"`
 	MediaScrape *MediaScrapeCall      `json:"media_scrape,omitempty"`
-	PTAdapter   *PTAdapterCall        `json:"pt_adapter,omitempty"`
 	Interaction *InteractionInput     `json:"interaction,omitempty"`
 	Storage     *StorageCall          `json:"storage,omitempty"`
 	TaskID      string                `json:"task_id"`

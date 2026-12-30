@@ -15,7 +15,8 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / 'plugins/host-baseline.json'
 PYTHON_SDK = 'app/pluginpython/flowpan.py'
-PYTHON_ENTRY_POINTS = {'handle', 'run', 'storage', 'recognition', 'media_scrape', 'pt_adapter'}
+OFFLINE_RESOURCE_KINDS = ('bt', 'ed2k', 'thunder', 'url', 'offline')
+PYTHON_ENTRY_POINTS = {'handle', 'run', 'storage', 'recognition', 'media_scrape'}
 PYTHON_HANDLERS = PYTHON_ENTRY_POINTS | {'config_validate', 'health', 'migrate'}
 PYTHON_DEV_DIRS = {'app', 'sdk', 'tests', 'tools', 'ui', 'venv', '__pycache__', 'vendor', 'node_modules', 'testdata'}
 PYTHON_REQUIREMENT = re.compile(
@@ -213,6 +214,22 @@ def source_report(directory, baseline_path=BASELINE, root=ROOT, go=None, runtime
     return json.loads(run(argv, cwd=root, stdout=subprocess.PIPE, encoding='utf-8').stdout)
 
 
+def offline_resource_kinds(resources):
+    """Mirror pluginapi.ResourceProvider.validKinds. None denotes an invalid declaration."""
+    if resources is None:
+        return ()
+    if not isinstance(resources, dict):
+        return None
+    primary, kinds = resources.get('kind'), resources.get('kinds')
+    if primary not in (None, ''):
+        return (primary,) if primary in OFFLINE_RESOURCE_KINDS and kinds is None else None
+    if kinds is None:
+        return ()
+    if not isinstance(kinds, list) or any(kind not in OFFLINE_RESOURCE_KINDS for kind in kinds):
+        return None
+    return kinds if len(kinds) == len(set(kinds)) else None
+
+
 def required_features(manifest):
     definition = manifest.get('definition') or {}
     features = {'manifest.requirements': 1}
@@ -224,8 +241,8 @@ def required_features(manifest):
         features['plugins.capabilities'] = 1
     if definition.get('media_scrape'):
         features['media.scrape-provider'] = 1
-    if definition.get('pt_adapter'):
-        features['pt.adapter'] = 1
+    for kind in offline_resource_kinds(definition.get('resources')) or ():
+        features['resources.' + kind] = 1
     if (definition.get('interaction') or {}).get('menus'):
         features['interaction.menus'] = 1
     if any(a.get('continuable') for a in definition.get('actions', [])):
@@ -276,11 +293,12 @@ def valid_agent_browser_skill(definition, capability):
     host = origin[len('https://'):]
     if len(host) > 253 or not _AGENT_BROWSER_HOST.fullmatch(host):
         return False
+    access, permissions = definition.get('browser'), definition.get('permissions')
+    if (not isinstance(access, dict) or not isinstance(access.get('hosts'), list)
+            or host not in access['hosts'] or not isinstance(permissions, list) or 'browser.use' not in permissions):
+        return False
     if steps == ['handoff']:
-        access, permissions = definition.get('browser'), definition.get('permissions')
-        if (not isinstance(access, dict) or not isinstance(access.get('hosts'), list)
-                or host not in access['hosts'] or not isinstance(permissions, list) or 'browser.use' not in permissions
-                or path not in _SITE_PAGES + _MANUAL_PAGES):
+        if path not in _SITE_PAGES + _MANUAL_PAGES:
             return False
     elif path not in _SITE_PAGES or steps not in (
             ['observe'], ['observe', 'handoff'], ['observe', 'checkin'], ['observe', 'handoff', 'checkin']):
@@ -325,7 +343,7 @@ def validate_agent_capabilities(manifest):
             continue
         seen.add(capability_id)
         if kind == 'browser':
-            if not valid_agent_browser_skill(definition, capability):
+            if not valid_agent_browser_skill(manifest.get('definition') or {}, capability):
                 errors.append('invalid Agent browser skill: ' + capability_id)
             continue
         if 'browser' in capability or capability.get('entry_tool') == 'browser':
@@ -367,7 +385,7 @@ def validate_agent_capabilities(manifest):
         elif kind == 'resource':
             if not definition.get('resources') or capability.get('entry_tool') not in {'resource_search', 'resource_transfer'}:
                 errors.append('invalid Agent resource capability: ' + capability_id)
-        elif kind not in {'provider', 'pt_adapter'}:
+        elif kind != 'provider':
             errors.append('invalid Agent capability kind: ' + capability_id)
     return errors
 
@@ -381,6 +399,10 @@ def validate_manifest(manifest, capabilities, report):
     # Every publishable plugin declares the exact entry points the Agent may use.
     errors.extend(validate_agent_capabilities(manifest))
     definition = manifest.get('definition') or {}
+    if definition.get('pt_adapter') is not None or 'pt.adapter' in manifest.get('permissions', []):
+        errors.append('PT site adapters are unsupported')
+    if offline_resource_kinds(definition.get('resources')) is None:
+        errors.append('declare resources.kind or a unique resources.kinds list using ' + ', '.join(OFFLINE_RESOURCE_KINDS))
     if runtime['kind'] == 'python' and (runtime.get('module') != 'main.py' or definition.get('runtime') != 'python'):
         errors.append('Python plugins require runtime.module=main.py and definition.runtime=python')
     required = manifest.get('requires') or {}
@@ -389,6 +411,9 @@ def validate_manifest(manifest, capabilities, report):
     contract = capabilities['contract']
     declared = set(required.get('tools', [])) | set(optional.get('tools', []))
     permissions = set(manifest.get('permissions', []))
+    # The pinned release image predates removal of the native download manager.
+    if 'downloads.read' in permissions or 'downloads.list' in declared:
+        errors.append('Native downloader access is unsupported')
     if required.get('api_version') != contract['api_version']:
         errors.append('requires.api_version must declare the baseline API version')
     for key in ('id', 'version'):

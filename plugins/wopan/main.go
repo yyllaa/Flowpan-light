@@ -233,7 +233,9 @@ type qrSession struct {
 func (a *adapter) dispatch(ctx context.Context) (any, error) {
 	c := a.call
 	p := c.Params
-	if p.RelayReadOnly && !p.CanVerifyRelay(c.Operation) {
+	// The bundled SDK predates the optional stat_many extension.
+	readOnlyBatch := c.Operation == "stat_many" && p.Upload == nil && len(p.IDs) > 0 && len(p.IDs) <= maxStatMany
+	if p.RelayReadOnly && !readOnlyBatch && !p.CanVerifyRelay(c.Operation) {
 		return nil, errors.New("联通云盘核验请求无效")
 	}
 	switch c.Operation {
@@ -297,6 +299,8 @@ func (a *adapter) dispatch(ctx context.Context) (any, error) {
 		return a.list(ctx, p)
 	case "stat":
 		return a.stat(ctx, p.ID)
+	case "stat_many":
+		return a.statMany(ctx, p.IDs)
 	case "read", "link":
 		ref, err := decodeRef(p.ID)
 		if err != nil {

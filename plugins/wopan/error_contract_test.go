@@ -77,6 +77,7 @@ func TestWopanRelayVerificationNeverRefreshesOrWrites(t *testing.T) {
 	}{
 		{"list", "QueryAllFiles"},
 		{"stat", "QueryAllFiles"},
+		{"stat_many", "QueryAllFiles"},
 		{"read", "GetDownloadUrlV2"},
 		{"link", "GetDownloadUrlV2"},
 		{"upload", "QueryAllFiles"},
@@ -94,6 +95,9 @@ func TestWopanRelayVerificationNeverRefreshesOrWrites(t *testing.T) {
 				return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`{"RSP":{"RSP_CODE":"1001"}}`)), Request: r}, nil
 			})}
 			params := pluginapi.StorageParams{RelayReadOnly: true, ID: ref, ParentID: rootID, Name: "test.mp4"}
+			if tc.operation == "stat_many" {
+				params.IDs = []string{ref, ref}
+			}
 			if tc.operation == "upload" {
 				params.Upload = &pluginapi.StorageUpload{Size: 8, VerifyOnly: true, Checkpoint: receipt.Checkpoint}
 			}

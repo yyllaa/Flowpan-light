@@ -4,4 +4,4 @@ go 1.26.0
 
 require flowpan v0.0.0
 
-replace flowpan => ./sdk
+replace flowpan => ./.sdk
