@@ -97,7 +97,11 @@ func executeTool(h host, r pluginapi.Request) (pluginapi.Result, error) {
 	encoded, _ := json.Marshal(input)
 	sum := sha256.Sum256(encoded)
 	cacheHash := sha256.Sum256([]byte(identity.Account + "\x00" + action + "\x00" + string(encoded)))
-	key := "dian-tool-" + hex.EncodeToString(cacheHash[:20])
+	prefix := "dian-tool-"
+	if action == "query" {
+		prefix = "dian-query-v3-"
+	}
+	key := prefix + hex.EncodeToString(cacheHash[:20])
 	// The developer endpoint is site-limited per key, regardless of the filters.
 	if action == "developer-usage" {
 		key = identity.Account + "-developer-usage"
@@ -165,6 +169,12 @@ func executeTool(h host, r pluginapi.Request) (pluginapi.Result, error) {
 			return pluginapi.Result{}, e
 		}
 		data["resources"] = resourceResult(items)["resources"]
+		// Keep the raw metadata table, but return actual links only from unlock.
+		for _, row := range responseRows(response) {
+			for _, field := range []string{"url", "urls", "url_115", "share_code", "receive_code", "share_url", "offline_url"} {
+				delete(row, field)
+			}
+		}
 		page, size := int(input["page"].(float64)), int(input["size"].(float64))
 		hasMore := count >= size
 		if more, ok := response["has_more"].(bool); ok {

@@ -55,14 +55,17 @@ func resourceResult(shares []dianShare) map[string]any {
 	items := []resource{}
 	remaining := 256 << 10
 	for _, s := range shares {
+		owned := s.owned()
 		cost := 0
 		if s.UnlockCost != nil {
 			cost = *s.UnlockCost
+		} else if !owned {
+			continue
 		}
-		pan := "115"
-		if s.offline() {
-			pan = "离线"
+		if cost < 0 {
+			continue
 		}
+		pan := s.panType()
 		files := []string{}
 		for _, file := range s.FileList {
 			file = truncateStr(file, 512)
@@ -72,7 +75,7 @@ func resourceResult(shares []dianShare) map[string]any {
 			remaining -= len(file)
 			files = append(files, file)
 		}
-		items = append(items, resource{ID: dianRef(s), Title: truncateStr(s.title(), 512), Size: truncateStr(s.TotalSizeHuman, 64), Points: cost, Owned: s.owned(), PanType: pan, Files: files, Tags: s.metadataTags()})
+		items = append(items, resource{ID: dianRef(s), Title: truncateStr(s.title(), 512), Size: truncateStr(s.TotalSizeHuman, 64), Points: cost, Owned: owned, PanType: pan, Files: files, Tags: s.metadataTags()})
 		if len(items) >= 200 {
 			break
 		}

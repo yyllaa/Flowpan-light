@@ -3,8 +3,10 @@
 package pluginapi
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -12,10 +14,13 @@ const SchemaVersion = 2
 const APIVersion = "1"
 
 type Definition struct {
-	Provides      []CapabilityProvider   `json:"provides,omitempty"`
-	Uses          []CapabilityUse        `json:"uses,omitempty"`
-	Extensions    Extensions             `json:"extensions,omitempty"`
-	Recognition   *RecognitionDefinition `json:"recognition,omitempty"`
+	Provides    []CapabilityProvider   `json:"provides,omitempty"`
+	Uses        []CapabilityUse        `json:"uses,omitempty"`
+	Extensions  Extensions             `json:"extensions,omitempty"`
+	Recognition *RecognitionDefinition `json:"recognition,omitempty"`
+	MediaScrape *MediaScrapeDefinition `json:"media_scrape,omitempty"`
+	// Decode retired declarations so older manifests cannot silently become ordinary plugins.
+	PTAdapter     json.RawMessage        `json:"pt_adapter,omitempty"`
 	Interaction   *InteractionDefinition `json:"interaction,omitempty"`
 	SchemaVersion int                    `json:"schema_version"`
 	APIVersion    string                 `json:"api_version"`
@@ -170,11 +175,15 @@ type Snapshot struct {
 
 var identifier = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
 
+func IsExternalRuntime(kind string) bool {
+	return kind == "wasm" || kind == "python"
+}
+
 func (d Definition) Validate() error {
 	if d.SchemaVersion != SchemaVersion || d.APIVersion != APIVersion {
 		return fmt.Errorf("插件合同版本不兼容")
 	}
-	if !identifier.MatchString(d.ID) || d.Name == "" || d.Version == "" || d.ConfigVersion < 1 || (d.Runtime != "builtin" && d.Runtime != "wasm") {
+	if !identifier.MatchString(d.ID) || d.Name == "" || d.Version == "" || d.ConfigVersion < 1 || (d.Runtime != "builtin" && !IsExternalRuntime(d.Runtime)) {
 		return fmt.Errorf("插件定义不完整")
 	}
 	if err := d.normalizeExtensions(); err != nil {
@@ -232,7 +241,10 @@ func (d Definition) Validate() error {
 		return err
 	}
 	actions := map[string]bool{}
-	if len(d.Actions) == 0 && d.Storage == nil && d.Recognition == nil {
+	if d.PTAdapter != nil || slices.Contains(d.Permissions, "pt.adapter") {
+		return fmt.Errorf("当前宿主不支持 PT 站点适配器")
+	}
+	if len(d.Actions) == 0 && d.Storage == nil && d.Recognition == nil && d.MediaScrape == nil {
 		return fmt.Errorf("插件缺少动作")
 	}
 	for _, action := range d.Actions {
@@ -345,13 +357,17 @@ func (d Definition) Validate() error {
 	}
 	if d.Resources != nil {
 		p := d.Resources
+		if !p.validKinds() {
+			return fmt.Errorf("插件资源类型无效")
+		}
 		if !actions[p.SearchAction] || !actions[p.UnlockAction] || p.SearchAction == p.UnlockAction || p.FilterAction != "" && (!actions[p.FilterAction] || p.FilterAction == p.UnlockAction) {
 			return fmt.Errorf("插件资源动作无效")
 		}
 		for _, a := range d.Actions {
 			// Encrypted POST queries use run + idempotent; ordinary probe actions stay read-only.
 			searchOK := !a.Danger && (a.Kind == "probe" || a.Kind == "run" && a.Idempotent)
-			if (a.ID == p.SearchAction || a.ID == p.FilterAction) && !searchOK || a.ID == p.UnlockAction && (!a.Danger || a.Kind != "run") {
+			unlockOK := a.Danger && a.Kind == "run" || IsOfflineResourceKind(p.Kind) && a.Kind == "probe" && !a.Danger
+			if (a.ID == p.SearchAction || a.ID == p.FilterAction) && !searchOK || a.ID == p.UnlockAction && !unlockOK {
 				return fmt.Errorf("插件资源动作类型无效")
 			}
 		}
@@ -376,9 +392,17 @@ func (d Definition) Validate() error {
 			return err
 		}
 	}
+	if d.MediaScrape != nil {
+		if !IsExternalRuntime(d.Runtime) {
+			return fmt.Errorf("刮削源插件需要外部运行时")
+		}
+		if err := d.MediaScrape.Validate(); err != nil {
+			return err
+		}
+	}
 	if d.Storage != nil {
-		if d.Runtime != "wasm" {
-			return fmt.Errorf("网盘插件需要 WASM 运行时")
+		if !IsExternalRuntime(d.Runtime) {
+			return fmt.Errorf("网盘插件需要外部运行时")
 		}
 		if err := d.Storage.Validate(); err != nil {
 			return err

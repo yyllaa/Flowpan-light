@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"flowpan/app/pluginapi"
 )
 
 // dianShare 一条分享（resource-detail 的 shares[]）。解锁过的才带链接字段
@@ -48,9 +50,21 @@ type dianShare struct {
 	ReceiveCode string   `json:"receive_code"`
 }
 
-// offline 离线类（磁力 / ed2k），解锁出来的不是 115 分享
-func (s dianShare) offline() bool {
-	return s.ShareKind == "offline" || s.ShareKind == "magnet"
+// 离线分享通常在 offline_type 中注明协议，旧数据也会直接用协议作 share_kind。
+func (s dianShare) panType() string {
+	kind := pluginapi.ResourcePanType(s.ShareKind)
+	if kind != "" && kind != pluginapi.ResourceKindOffline {
+		return kind
+	}
+	protocol := pluginapi.ResourcePanType(s.OfflineType)
+	if pluginapi.IsOfflineResourceKind(protocol) {
+		return protocol
+	}
+	if kind == pluginapi.ResourceKindOffline || protocol != "" {
+		return pluginapi.ResourceKindOffline
+	}
+	// Legacy 115 shares omitted both fields.
+	return "115"
 }
 
 // owned 已经解锁过（列表里直接带着链接，或者站点标了已解锁）
@@ -211,7 +225,7 @@ func parseDianUnlock(raw []byte) (*dianUnlocked, error) {
 	}
 	p := data.Payload
 	out := &dianUnlocked{Again: data.Already, Balance: data.Balance}
-	if !p.offline() {
+	if p.panType() == "115" {
 		out.Share, out.Code = strings.TrimSpace(p.URL115), strings.TrimSpace(p.ReceiveCode)
 		if out.Share == "" && is115ShareLink(p.ShareCode) {
 			out.Share = strings.TrimSpace(p.ShareCode)

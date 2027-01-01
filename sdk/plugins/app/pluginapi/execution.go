@@ -18,6 +18,7 @@ type Scope struct {
 type Request struct {
 	Capability  *CapabilityInvocation `json:"capability,omitempty"`
 	Recognition *RecognitionCall      `json:"recognition,omitempty"`
+	MediaScrape *MediaScrapeCall      `json:"media_scrape,omitempty"`
 	Interaction *InteractionInput     `json:"interaction,omitempty"`
 	Storage     *StorageCall          `json:"storage,omitempty"`
 	TaskID      string                `json:"task_id"`
@@ -45,10 +46,10 @@ type Subscription struct {
 	Action string `json:"action"`
 }
 type Contribution struct {
-	Point     string   `json:"point"`
-	Label     string   `json:"label"`
-	Action    string   `json:"action"`
-	FileTypes []string `json:"file_types,omitempty"`
+	Point       string   `json:"point"`
+	Label       string   `json:"label"`
+	Action      string   `json:"action"`
+	FileTypes   []string `json:"file_types,omitempty"`
 	SourceTypes []string `json:"source_types,omitempty"`
 }
 

@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "id": "2026.11.23-openlist-plugin",
-  "image_id": "sha256:48575619784fbb2022b4ebe0dadfa93af98fbb2b40c1bb448c1a85eeba235c0e",
+  "id": "2026.12.29-plugin-resources-amd64",
+  "image_id": "sha256:ac4b0393b0fe2cb196a461df93c7cf98b95f59776fb33ddce69a7a4b247289d3",
   "platform": "linux/amd64",
-  "sdk_sha256": "3c3e763b2b0052f9c7e4e86e43d54c8c5f270c838d66f58b459ad8d403ed61db",
+  "sdk_sha256": "e433da73307d45f775c5ce25202945ce04d74a9d515acf267df9dd716c49535a",
   "capabilities": {
     "api_version": "1",
     "contract": {
-      "host_version": "2026.11.23-openlist-plugin",
+      "host_version": "2026.12.29-plugin-resources-amd64",
       "api_version": "1",
       "features": {
         "actions.dynamic-options": 1,
@@ -19,10 +19,21 @@
         "manifest.requirements": 1,
         "media.cover-artifact": 1,
         "media.lyrics": 1,
+        "media.scrape-provider": 1,
+        "plugin.config-validation": 1,
         "plugins.capabilities": 1,
+        "resources.bt": 1,
+        "resources.ed2k": 1,
+        "resources.offline": 1,
+        "resources.thunder": 1,
+        "resources.url": 1,
+        "runtime.python": 1,
         "state.indexed-get": 1,
         "storage.account-endpoint": 1,
+        "storage.index-list-concurrency": 1,
         "storage.path-refs": 1,
+        "storage.upload-control-body": 1,
+        "storage.upload-gcid-cid": 1,
         "tasks.activity": 1,
         "ui.file-picker": 1,
         "ui.pages": 1
@@ -49,10 +60,7 @@
         "cas.inspect",
         "dependencies.ensure",
         "dependencies.status",
-        "downloads.action",
-        "downloads.add",
         "downloads.list",
-        "downloads.status",
         "ed2k.cancel",
         "ed2k.list",
         "ed2k.remove",
@@ -129,11 +137,6 @@
         "shares.create",
         "shares.revoke",
         "storage.paths",
-        "strm.create",
-        "strm.inspect",
-        "strm.run",
-        "strm.status",
-        "strm.tasks",
         "task.progress",
         "task.status",
         "transfer.parse",
@@ -1223,60 +1226,10 @@
         }
       },
       {
-        "name": "strm.create",
-        "permission": "artifacts.write",
-        "group": "STRM",
-        "description": "将插件提供的播放 URL 写成独立 STRM 产物，与项目 STRM 任务无关联",
-        "business_write": true,
-        "confirmation": false,
-        "input_schema": {
-          "properties": {
-            "key": {
-              "type": "string"
-            },
-            "name": {
-              "type": "string"
-            },
-            "url": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "key",
-            "name",
-            "url"
-          ],
-          "type": "object"
-        }
-      },
-      {
-        "name": "strm.inspect",
-        "permission": "files.read",
-        "group": "STRM",
-        "description": "读取已授权的外部 STRM 文件并验证其中的播放地址",
-        "business_write": false,
-        "confirmation": false,
-        "input_schema": {
-          "properties": {
-            "account": {
-              "type": "string"
-            },
-            "id": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "account",
-            "id"
-          ],
-          "type": "object"
-        }
-      },
-      {
         "name": "organize.preview",
         "permission": "organize.read",
         "group": "转存与整理",
-        "description": "为插件选择的外部 STRM、本机视频生成整理预览，复用项目识别和命名规则",
+        "description": "为插件选择的本机影视文件生成整理预览，复用项目识别和命名规则",
         "business_write": false,
         "confirmation": false,
         "input_schema": {
@@ -1325,7 +1278,7 @@
         "name": "organize.apply",
         "permission": "organize.write",
         "group": "转存与整理",
-        "description": "执行本插件已预览的本机文件整理计划，保留 STRM 原始链接字节",
+        "description": "执行本插件已预览的本机影视文件整理计划",
         "business_write": true,
         "confirmation": true,
         "input_schema": {
@@ -1431,101 +1384,6 @@
         "input_schema": {
           "properties": {},
           "required": [],
-          "type": "object"
-        }
-      },
-      {
-        "name": "downloads.status",
-        "permission": "downloads.read",
-        "group": "下载器",
-        "description": "分页读取下载任务，复用项目下载器连接",
-        "business_write": false,
-        "confirmation": false,
-        "input_schema": {
-          "properties": {
-            "filter": {
-              "type": "string"
-            },
-            "id": {
-              "type": "string"
-            },
-            "limit": {
-              "type": "number"
-            },
-            "page": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "id"
-          ],
-          "type": "object"
-        }
-      },
-      {
-        "name": "downloads.add",
-        "permission": "downloads.write",
-        "group": "下载器",
-        "description": "按下载器已保存的目录和分类提交下载，保存幂等回执",
-        "business_write": true,
-        "confirmation": true,
-        "input_schema": {
-          "properties": {
-            "id": {
-              "type": "string"
-            },
-            "key": {
-              "type": "string"
-            },
-            "paused": {
-              "type": "boolean"
-            },
-            "sequential": {
-              "type": "boolean"
-            },
-            "urls": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "id",
-            "key",
-            "urls"
-          ],
-          "type": "object"
-        }
-      },
-      {
-        "name": "downloads.action",
-        "permission": "downloads.write",
-        "group": "下载器",
-        "description": "暂停、继续、重新检查或重新通告下载任务",
-        "business_write": true,
-        "confirmation": true,
-        "input_schema": {
-          "properties": {
-            "action": {
-              "type": "string"
-            },
-            "hashes": {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            "id": {
-              "type": "string"
-            },
-            "key": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "id",
-            "key",
-            "action",
-            "hashes"
-          ],
           "type": "object"
         }
       },
@@ -1993,64 +1851,6 @@
           "required": [
             "key",
             "file_task"
-          ],
-          "type": "object"
-        }
-      },
-      {
-        "name": "strm.tasks",
-        "permission": "strm.read",
-        "group": "STRM",
-        "description": "列出云端和本机范围均已授权的现有 STRM 任务",
-        "business_write": false,
-        "confirmation": false,
-        "input_schema": {
-          "properties": {},
-          "required": [],
-          "type": "object"
-        }
-      },
-      {
-        "name": "strm.run",
-        "permission": "strm.write",
-        "group": "STRM",
-        "description": "按现有 STRM 配置提交宿主后台任务",
-        "business_write": true,
-        "confirmation": true,
-        "input_schema": {
-          "properties": {
-            "id": {
-              "type": "string"
-            },
-            "key": {
-              "type": "string"
-            },
-            "mode": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "id",
-            "key"
-          ],
-          "type": "object"
-        }
-      },
-      {
-        "name": "strm.status",
-        "permission": "strm.read",
-        "group": "STRM",
-        "description": "读取授权 STRM 任务的运行记录",
-        "business_write": false,
-        "confirmation": false,
-        "input_schema": {
-          "properties": {
-            "id": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "id"
           ],
           "type": "object"
         }
@@ -2921,5 +2721,6 @@
         }
       }
     ]
-  }
+  },
+  "python_sdk_sha256": "22faeecd1ec8ffb0a42e909dcc04355d2ad79e140280cb6fd4990183db8f55fe"
 }

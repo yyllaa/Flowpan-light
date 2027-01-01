@@ -95,7 +95,7 @@ func ReservedInteractionCommand(name string) bool {
 		return true
 	}
 	switch strings.ToLower(name) {
-	case "status", "dashboard", "eventsync", "incremental", "strmincremental", "full", "fullsync", "strmfull", "strmfullsync", "plugin", "plugins", "reply", "cancel", "start", "help", "fp", "flowpan":
+	case "status", "dashboard", "plugin", "plugins", "reply", "cancel", "start", "help", "fp", "flowpan":
 		return true
 	}
 	return false
@@ -111,7 +111,7 @@ func (d Definition) validateInteraction() error {
 		hasPermission = hasPermission || p == "interaction.receive"
 		hasRead = hasRead || p == "interaction.read"
 	}
-	if d.Runtime != "wasm" || !hasPermission || !hasRead || len(x.Commands) > 32 || len(x.Commands) == 0 && x.MessageAction == "" && x.AttachmentAction == "" {
+	if !IsExternalRuntime(d.Runtime) || !hasPermission || !hasRead || len(x.Commands) > 32 || len(x.Commands) == 0 && x.MessageAction == "" && x.AttachmentAction == "" {
 		return fmt.Errorf("插件交互声明无效或缺少接收权限")
 	}
 	validAction := func(id string) bool {

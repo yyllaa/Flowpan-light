@@ -83,15 +83,6 @@ func CreateCAS(key, fileTask, name string) (pluginapi.Artifact, error) {
 func InspectCAS(text string, result any) error {
 	return Call("cas.inspect", map[string]any{"text": text}, result)
 }
-func StrmTasks(result any) error { return Call("strm.tasks", nil, result) }
-func CreateSTRM(key, name, url string) (pluginapi.Artifact, error) {
-	var v pluginapi.Artifact
-	err := Call("strm.create", map[string]any{"key": key, "name": name, "url": url}, &v)
-	return v, err
-}
-func InspectSTRM(account, id string, result any) error {
-	return Call("strm.inspect", map[string]any{"account": account, "id": id}, result)
-}
 func PreviewOrganize(p pluginapi.OrganizePreview) (pluginapi.OrganizePreviewResult, error) {
 	var v pluginapi.OrganizePreviewResult
 	err := Call("organize.preview", p, &v)
@@ -100,28 +91,12 @@ func PreviewOrganize(p pluginapi.OrganizePreview) (pluginapi.OrganizePreviewResu
 func ApplyOrganize(id, key string, result any) error {
 	return Call("organize.apply", map[string]any{"id": id, "key": key}, result)
 }
-func RunStrm(id, key string, result any) error {
-	return Call("strm.run", map[string]any{"id": id, "key": key}, result)
-}
-func StrmStatus(id string, result any) error {
-	return Call("strm.status", map[string]any{"id": id}, result)
-}
 func StopOrganize(account, key string, result any) error {
 	return Call("organize.stop", map[string]any{"account": account, "key": key}, result)
 }
 func DependencyStatus(result any) error { return Call("dependencies.status", nil, result) }
 func EnsureDependency(name string, result any) error {
 	return Call("dependencies.ensure", map[string]any{"name": name}, result)
-}
-func Downloaders(result any) error { return Call("downloads.list", nil, result) }
-func DownloadStatus(id, filter string, page, limit int, result any) error {
-	return Call("downloads.status", map[string]any{"id": id, "filter": filter, "page": page, "limit": limit}, result)
-}
-func AddDownload(id, key, urls string, result any) error {
-	return Call("downloads.add", map[string]any{"id": id, "key": key, "urls": urls}, result)
-}
-func DownloadAction(id, key, action string, hashes []string, result any) error {
-	return Call("downloads.action", map[string]any{"id": id, "key": key, "action": action, "hashes": hashes}, result)
 }
 func ShareOutput(key string, input pluginapi.HostInput, expiresSeconds int, result any) error {
 	return Call("shares.create", map[string]any{"key": key, "input": input, "expires_seconds": expiresSeconds}, result)

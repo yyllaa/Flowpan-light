@@ -162,10 +162,61 @@ flowpan plugin check --release ../my-plugin-1.0.0.zip
 
 通用机器人交互使用可选 `definition.interaction`，提供命令、当前会话回复、多轮输入、按钮和附件。SDK 与模板支持 `tools/plugin-kit.py --interaction`；完整合同见 [插件交互](plugin-interaction.md)。下述资源搜索桥接继续保留。
 
-在 definition.resources 指定搜索和解锁动作，搜索使用 probe，解锁使用需要确认的 run。搜索输入为 `media_type` 和 `tmdb_id`，结果的 data.resources 为 `[]pluginapi.Resource`；解锁输入为 resource_id，结果的 data.links/password 可交给项目转存入口。
+在 `definition.resources` 指定不同的 `search_action` 和 `unlock_action`。搜索使用只读 `probe`，加密 POST 查询也可使用 `idempotent: true` 的非危险 `run`。按 `media_type` 和 `tmdb_id` 搜索，返回 `data.resources`（`[]pluginapi.Resource`）。解锁输入 `resource_id`，将 `data.links` 和可选的分享提取码 `data.password` 交给项目转存入口。
+
+启用后，MoviePilot 的 Flowpan 资源搜索工具通过 `resources/search` 自动发现插件。`list_providers=true` 读取目录，`all_providers=true` 搜索全部，`providers` 数组限定来源 ID。目录使用插件 ID、显示名和 `kind` 或 `kinds` 声明。资源账号、真实链接和访问码由 Flowpan 管理。
+
+缓存资源列表的插件应在搜索动作的 `input_fields` 声明布尔字段 `refresh`。助手和外部 API 提交选片时会传入 `refresh=true`，插件应直接向来源核对当前报价和解锁状态，查询失败时返回错误。解锁动作仅在能复用成功回执、阻止重复扣费并保留未知结果时声明 `idempotent: true`。
 
 启用的资源插件自动加入项目现有资源工作区和交互搜索，沿用片名候选、序号选择、来源隔离和转存整理交接；无需增加项目专属插件分支。各插件站点登录、签名和解锁实现仍放在插件内。完整参数及权限见 [宿主工具](plugin-host-tools.md)。
 
+### 混合来源与网盘匹配
+
+Go/WASI 和 Python 使用相同的字段。搜索插件说明能返回哪些资源，网盘驱动在 `storage.transfer_kinds` 声明能接收哪些链接。搜索返回所有可见版本，保留当前暂无接收账号的候选。由宿主在选择后核对账号和目录。
+
+纯分享来源省略 `kind` 和 `kinds`。单一离线来源填写 `kind`。混合来源省略 `kind`，用 `kinds` 列出各离线协议，每种协议同时在顶层 `requires.features` 声明对应的 `resources.<协议>` 版本 1。例如同时返回网盘分享、磁力和 ED2K 的插件可合入以下字段。
+
+```json
+{
+  "requires": {"features": {"resources.bt": 1, "resources.ed2k": 1}},
+  "definition": {
+    "resources": {"kinds": ["bt", "ed2k"], "search_action": "search", "unlock_action": "unlock"}
+  }
+}
+```
+
+| 上游资源 | 搜索结果 `pan_type` | 解锁后的 `data.links` |
+|---|---|---|
+| 网盘分享 | `115`、`139` 或实际网盘提供者 ID | 归属该网盘的分享链接，允许另传提取码 |
+| 磁力 | `bt` | 含有效 BTIH 的磁力链接 |
+| 电驴 | `ed2k` | ED2K 文件链接 |
+| 迅雷 | `thunder` | 迅雷链接 |
+| 直链 | `url` | HTTP、HTTPS 或 FTP 文件地址 |
+| 解锁前协议未知 | `offline` | 实际离线链接，宿主按每条链接再次核对支持情况 |
+
+`resource_kind=cloud` 表示网盘资源分类。分享候选的 `pan_type` 填目标网盘注册时的小写提供者 ID，网盘在转存能力里声明 `share`。宿主将旧数据中的 `guangYa`、`woPan` 等归一为小写，保留账号 ID 和资源 ID 的大小写。选片和实际取链后都核对分享归属，115 的分享只能由对应的 115 账号接收。
+
+每条候选用非负整数 `points` 表示标价，免费资源显式填 `0`。已知解锁状态时返回布尔值 `is_unlocked`，未知时省略，兼容旧字段 `owned`。需要确认的解锁动作必须提供有效报价或已解锁凭据。助手跳过无效报价行，保留其他有效候选。已解锁项及旧版只读免费解析可省略报价。改变报价解析时升级搜索和筛选缓存键，保留原解锁记录。
+
+助手回执中 `list_points` 是标价，`points` 是本次报价，已拥有的资源为 0。MP 提交付费选片需授权 `resource_points` 并提供单次上限 `max_points`。宿主在解锁前复核来源账号、资源和报价，实际扣费以来源的扣款回执为准。
+
+解锁时，已明确失效的分享返回 `{"failed":true,"data":{"code":"share_expired"}}`，可附 `data.http_status`。鉴权、限流、网络故障应保留各自的失败原因。扣费结果未知时保留防重记录，等待核实。
+
+优先读取来源提供的协议字段，例如 `share_kind=offline` 时继续读取 `offline_type`，将 `magnet` 映射为 `bt`。仅在来源确实缺少子类型时使用 `offline`。旧版“离线”按待核实处理。每个版本的 `id` 在该来源内唯一且稳定。搜索只返回元数据和引用，实际链接保留在解锁动作内。下例中的三条记录属于同一作品。
+
+```json
+{"data":{"resources":[
+  {"id":"v1","title":"示例短片 1080p","pan_type":"115","points":0},
+  {"id":"v2","title":"示例短片 2160p","pan_type":"ed2k","points":2},
+  {"id":"v3","title":"示例短片 720p","pan_type":"bt","points":0}
+]}}
+```
+
+分享或混合来源使用带确认的 `run` 解锁。单一离线来源的免费解析可用只读 `probe`。返回真实的 `points` 和 `owned`，扣费操作使用带确认的 `run`。每次解锁返回 1 至 100 条链接，每个数组元素一条，离线链接省略提取码。分享链接所属网盘、实际协议及整组链接必须与选定目标一致。协议映射改动后升级搜索和筛选缓存键，保留原解锁幂等记录。
+
+验收时用同一作品覆盖混合类型和多条分集，核对默认检索、指定协议、无可用账号、多个候选账号、已保存偏好、指定网盘不支持、解锁前后协议不符和重复提交。另用 MP 验证列出来源、只检索本插件、未授权积分、报价变化、失效分享和相同选片重复提交。列出来源时搜索次数应为零，搜索阶段的解锁次数应为零。多个网盘可用时，验证一次选定的目标能覆盖整组链接。
+
+用户限定 ED2K 等具体协议时，旧来源的 `offline` 候选仍可展示。解锁后逐条匹配所选协议，任一条不符就停止整项提交。用户指定目标账号优先，其次使用仍然有效的偏好。若已解锁且目标不再可用，智能助手可在原会话用新返回的 `selection_id` 更换目标，按 0 积分续接。主仓使用 `npm run check:plugin-contract` 验证混合来源、网盘选择和重复解锁保护。
 
 ## 运行记录布局
 

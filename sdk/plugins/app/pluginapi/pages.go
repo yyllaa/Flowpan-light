@@ -32,7 +32,7 @@ func (d Definition) validatePages() error {
 		if p.Icon != "" && !identifier.MatchString(p.Icon) {
 			return fmt.Errorf("插件页面图标无效：%s", p.ID)
 		}
-		if p.Entry != "" && (d.Runtime != "wasm" || !ValidPageAsset(p.Entry) || path.Ext(p.Entry) != ".html") {
+		if p.Entry != "" && (!IsExternalRuntime(d.Runtime) || !ValidPageAsset(p.Entry) || path.Ext(p.Entry) != ".html") {
 			return fmt.Errorf("插件页面入口无效：%s", p.ID)
 		}
 	}

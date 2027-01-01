@@ -80,13 +80,14 @@ func executeOpenAPI(h host, r pluginapi.Request) (pluginapi.Result, error) {
 	key, ttl := "", int64(0)
 	switch action {
 	case "search":
-		key, ttl = fmt.Sprintf("%s-search-%s-%d-%s", account, kind, id, seasonKey), 600
+		key, ttl = fmt.Sprintf("%s-search-v3-%s-%d-%s", account, kind, id, seasonKey), 600
 	case "checkin":
 		key, ttl = account+"-checkin-"+now.In(time.FixedZone("Asia/Shanghai", 8*3600)).Format("20060102"), 86400
 	case "unlock":
 		key, ttl = account+"-unlock-"+accountKey(ref)[:16], 86400*30
 	}
-	if key != "" {
+	refresh := action == "search" && r.Input["refresh"] == true
+	if key != "" && !refresh {
 		var previous receipt
 		if err := h.Call("kv.get", map[string]any{"key": key}, &previous); err != nil {
 			return pluginapi.Result{}, err
@@ -228,7 +229,12 @@ func executeOpenAPI(h host, r pluginapi.Request) (pluginapi.Result, error) {
 	result := pluginapi.Result{Message: fmt.Sprint(data["message"]), Data: data}
 	if key != "" {
 		raw, _ := json.Marshal(result)
-		if len(raw) < 44<<10 {
+		if refresh && len(raw) >= 44<<10 {
+			// A large refreshed list must not leave an older quote visible.
+			if err := h.Call("kv.set", map[string]any{"key": key, "value": receipt{}}, nil); err != nil {
+				return pluginapi.Result{}, err
+			}
+		} else if len(raw) < 44<<10 {
 			if err := h.Call("kv.set", map[string]any{"key": key, "value": receipt{Until: now.Unix() + ttl, Result: result}}, nil); err != nil {
 				return pluginapi.Result{}, err
 			}
@@ -258,6 +264,10 @@ func parseDianOpenAPIList(raw []byte, mediaType string) ([]dianShare, int, error
 			Title   string `json:"title"`
 		}
 		if err := json.Unmarshal(raw, &item); err != nil {
+			var badField *json.UnmarshalTypeError
+			if errors.As(err, &badField) && badField.Field == "unlock_cost" {
+				continue
+			}
 			return nil, 0, fmt.Errorf("解析癫影 OpenAPI 分享失败")
 		}
 		if err := json.Unmarshal(raw, &ids); err != nil {

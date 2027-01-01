@@ -94,18 +94,12 @@ type OrganizePreviewResult struct {
 
 func foundationTools() []Tool {
 	return []Tool{
-		tool("strm.create", "artifacts.write", "STRM", "将插件提供的播放 URL 写成独立 STRM 产物，与项目 STRM 任务无关联", "key:string name:string url:string", true, false),
-		tool("strm.inspect", "files.read", "STRM", "读取已授权的外部 STRM 文件并验证其中的播放地址", "account:string id:string", false, false),
-		tool("organize.preview", "organize.read", "转存与整理", "为插件选择的外部 STRM、本机视频生成整理预览，复用项目识别和命名规则", "key:string account:string ids:array output_id:string ai?:boolean tmdb?:boolean metadata?:object recognition?:object input_root?:string", false, false),
-		tool("organize.apply", "organize.write", "转存与整理", "执行本插件已预览的本机文件整理计划，保留 STRM 原始链接字节", "id:string key:string", true, true),
+		tool("organize.preview", "organize.read", "转存与整理", "为插件选择的本机影视文件生成整理预览，复用项目识别和命名规则", "key:string account:string ids:array output_id:string ai?:boolean tmdb?:boolean metadata?:object recognition?:object input_root?:string", false, false),
+		tool("organize.apply", "organize.write", "转存与整理", "执行本插件已预览的本机影视文件整理计划", "id:string key:string", true, true),
 		tool("shares.create", "shares.write", "文件分享", "为本插件的宿主输出创建限时下载链接，支持 Range，停用或更新后失效", "key:string input:object expires_seconds?:number", true, true),
 		tool("shares.revoke", "shares.write", "文件分享", "撤销本插件创建的下载链接", "id:string", true, false),
 		tool("dependencies.status", "host.read", "运行依赖", "查询宿主管理的 FFmpeg、FFprobe 与浏览器安装状态", "", false, false),
 		tool("dependencies.ensure", "dependencies.install", "运行依赖", "按项目已配置下载源准备 FFmpeg 或浏览器，复用正在执行的安装", "name:string", true, false),
-		tool("downloads.list", "downloads.read", "下载器", "列出已配置的下载器身份，不返回连接地址或凭据", "", false, false),
-		tool("downloads.status", "downloads.read", "下载器", "分页读取下载任务，复用项目下载器连接", "id:string filter?:string page?:number limit?:number", false, false),
-		tool("downloads.add", "downloads.write", "下载器", "按下载器已保存的目录和分类提交下载，保存幂等回执", "id:string key:string urls:string paused?:boolean sequential?:boolean", true, true),
-		tool("downloads.action", "downloads.write", "下载器", "暂停、继续、重新检查或重新通告下载任务", "id:string key:string action:string hashes:array", true, true),
 		tool("service.upload", "service.call", "网络", "将宿主文件流式提交到已配置的外部服务，供识别、字幕及其他处理引擎使用", "path:string input:object field?:string body?:object", true, false),
 		tool("artifacts.create", "artifacts.write", "私有产物", "预留本插件通用产物，支持字幕、清单和任意文件内容", "key:string name:string size:number sha256?:string", true, false),
 		tool("artifacts.write", "artifacts.write", "私有产物", "按偏移写入产物；相同偏移和内容可重试，每段最多 32 KiB", "id:string offset:number base64:string", true, false),
@@ -124,9 +118,6 @@ func foundationTools() []Tool {
 		tool("ai.complete", "ai.use", "识别与 AI", "通过项目 AI 配置、代理和限流执行通用文本生成", "system?:string input:string max_output_tokens?:number json?:boolean", true, false),
 		tool("cas.inspect", "files.read", "CAS", "解析并验证项目兼容的 CAS 描述内容", "text:string", false, false),
 		tool("cas.create", "artifacts.write", "CAS", "根据已验证的文件暂存摘要生成可回写的 CAS 产物", "key:string file_task:string name?:string", true, false),
-		tool("strm.tasks", "strm.read", "STRM", "列出云端和本机范围均已授权的现有 STRM 任务", "", false, false),
-		tool("strm.run", "strm.write", "STRM", "按现有 STRM 配置提交宿主后台任务", "id:string key:string mode?:string", true, true),
-		tool("strm.status", "strm.read", "STRM", "读取授权 STRM 任务的运行记录", "id:string", false, false),
 		tool("organize.stop", "organize.write", "转存与整理", "请求停止已授权来源的项目整理任务", "account:string key:string", true, true),
 	}
 }

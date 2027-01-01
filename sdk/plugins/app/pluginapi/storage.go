@@ -7,17 +7,89 @@ import (
 	"time"
 )
 
+const (
+	MaxStorageIndexListConcurrency = 8
+	MaxStorageRelayConcurrency     = 4
+
+	StorageTransferKindShare   = "share"
+	StorageTransferKindOffline = "offline"
+	StorageTransferKindBT      = "bt"
+	StorageTransferKindED2K    = "ed2k"
+	StorageTransferKindThunder = "thunder"
+	StorageTransferKindURL     = "url"
+)
+
+var validStorageTransferKinds = []string{
+	StorageTransferKindShare,
+	StorageTransferKindOffline,
+	StorageTransferKindBT,
+	StorageTransferKindED2K,
+	StorageTransferKindThunder,
+	StorageTransferKindURL,
+}
+
+func IsStorageTransferKind(kind string) bool {
+	for _, supported := range validStorageTransferKinds {
+		if kind == supported {
+			return true
+		}
+	}
+	return false
+}
+
+// DefaultStorageTransferKinds keeps old manifests working while new plugins
+// can declare the exact protocols they accept in TransferKinds.
+func DefaultStorageTransferKinds(capabilities []string) []string {
+	result := make([]string, 0, 2)
+	for _, capability := range capabilities {
+		switch capability {
+		case StorageTransferKindShare, StorageTransferKindOffline:
+			result = append(result, capability)
+		}
+	}
+	return result
+}
+
+func NormalizeStorageTransferKinds(kinds []string) ([]string, error) {
+	result := make([]string, 0, len(kinds))
+	seen := map[string]bool{}
+	for _, kind := range kinds {
+		if !IsStorageTransferKind(kind) {
+			return nil, fmt.Errorf("网盘转存类型未注册：%s", kind)
+		}
+		if seen[kind] {
+			return nil, fmt.Errorf("网盘转存类型重复：%s", kind)
+		}
+		seen[kind] = true
+		result = append(result, kind)
+	}
+	return result, nil
+}
+
 // StorageDefinition contributes a provider to the application's native account
 // and file APIs. Fields belong to each account, independently of plugin config.
 type StorageDefinition struct {
 	// EndpointField binds network access to this account's configured service URL.
-	EndpointField string             `json:"endpoint_field,omitempty"`
-	ID            string             `json:"id"`
-	Name          string             `json:"name"`
-	Icon          string             `json:"icon,omitempty"`
-	LoginMethods  []string           `json:"login_methods"`
-	Fields        []Field            `json:"fields,omitempty"`
-	Capabilities  []string           `json:"capabilities"`
+	EndpointField string   `json:"endpoint_field,omitempty"`
+	ID            string   `json:"id"`
+	Name          string   `json:"name"`
+	Icon          string   `json:"icon,omitempty"`
+	LoginMethods  []string `json:"login_methods"`
+	Fields        []Field  `json:"fields,omitempty"`
+	Capabilities  []string `json:"capabilities"`
+	// TransferKinds declares which link protocols this provider can receive.
+	// When omitted, share/offline are inferred from Capabilities for backward
+	// compatibility with older storage manifests.
+	TransferKinds []string `json:"transfer_kinds,omitempty"`
+	// IndexListConcurrency opts into parallel list calls that cannot rotate credentials.
+	IndexListConcurrency int `json:"index_list_concurrency,omitempty"`
+	// Relay limits apply to independent files, never to parts of the same upload.
+	// A provider that omits either limit supports one file in that direction.
+	RelayReadConcurrency   int `json:"relay_read_concurrency,omitempty"`
+	RelayUploadConcurrency int `json:"relay_upload_concurrency,omitempty"`
+	// RelayReadOnly permits verification calls with a snapshot of credentials.
+	// Such calls must never refresh the account or submit a remote write.
+	RelayReadOnly bool               `json:"relay_read_only,omitempty"`
 	TaskFields    map[string][]Field `json:"task_fields,omitempty"`
 	ShareLinks    []StorageShareRule `json:"share_links,omitempty"`
 }
@@ -43,7 +115,7 @@ func (d StorageDefinition) Validate() error {
 	seen := map[string]bool{}
 	for _, c := range d.Capabilities {
 		switch c {
-		case "list", "stat", "read", "link", "upload", "mkdir", "rename", "delete", "copy", "move", "refresh", "share", "changes":
+		case "list", "stat", "read", "link", "upload", "mkdir", "rename", "delete", "copy", "move", "refresh", "share", "offline", "changes":
 		default:
 			return fmt.Errorf("网盘能力未注册：%s", c)
 		}
@@ -52,8 +124,32 @@ func (d StorageDefinition) Validate() error {
 		}
 		seen[c] = true
 	}
+	transferKinds := d.TransferKinds
+	if transferKinds == nil {
+		transferKinds = DefaultStorageTransferKinds(d.Capabilities)
+	}
+	if _, err := NormalizeStorageTransferKinds(transferKinds); err != nil {
+		return err
+	}
+	for _, kind := range transferKinds {
+		if kind == StorageTransferKindShare && !seen["share"] {
+			return fmt.Errorf("分享转存类型需要 share 能力")
+		}
+		if kind != StorageTransferKindShare && !seen["offline"] {
+			return fmt.Errorf("离线转存类型需要 offline 能力：%s", kind)
+		}
+	}
 	if !seen["list"] || !seen["stat"] || len(d.LoginMethods) == 0 {
 		return fmt.Errorf("网盘插件缺少浏览能力或登录方式")
+	}
+	if d.IndexListConcurrency < 0 || d.IndexListConcurrency > MaxStorageIndexListConcurrency {
+		return fmt.Errorf("网盘索引并发数超出范围")
+	}
+	if d.RelayReadConcurrency < 0 || d.RelayReadConcurrency > MaxStorageRelayConcurrency {
+		return fmt.Errorf("网盘跨盘读取并发数超出范围")
+	}
+	if d.RelayUploadConcurrency < 0 || d.RelayUploadConcurrency > MaxStorageRelayConcurrency {
+		return fmt.Errorf("网盘跨盘上传并发数超出范围")
 	}
 	if len(d.ShareLinks) > 16 || (len(d.ShareLinks) > 0) != seen["share"] {
 		return fmt.Errorf("分享能力与链接声明不一致")
@@ -86,7 +182,7 @@ func (d StorageDefinition) Validate() error {
 	}
 	for scope, fields := range d.TaskFields {
 		switch scope {
-		case "strm", "upload", "organize", "audiobook", "fuse":
+		case "upload", "organize", "audiobook", "music", "fuse":
 		default:
 			return fmt.Errorf("网盘任务类型无效：%s", scope)
 		}
@@ -111,39 +207,63 @@ type StorageCall struct {
 	Params       StorageParams   `json:"params"`
 }
 type StorageParams struct {
-	ID         string               `json:"id,omitempty"`
-	ParentID   string               `json:"parent_id,omitempty"`
-	IDs        []string             `json:"ids,omitempty"`
-	Name       string               `json:"name,omitempty"`
-	Cursor     string               `json:"cursor,omitempty"`
-	Offset     int                  `json:"offset,omitempty"`
-	Limit      int                  `json:"limit,omitempty"`
-	Order      string               `json:"order,omitempty"`
-	Asc        bool                 `json:"asc,omitempty"`
-	Keyword    string               `json:"keyword,omitempty"`
-	ReadOffset int64                `json:"read_offset,omitempty"`
-	ReadLength int64                `json:"read_length,omitempty"`
-	UserAgent  string               `json:"user_agent,omitempty"`
-	Method     string               `json:"method,omitempty"`
-	Refresh    bool                 `json:"refresh,omitempty"`
-	Upload     *StorageUpload       `json:"upload,omitempty"`
-	Field      string               `json:"field,omitempty"`
-	Share      *StorageShareRequest `json:"share,omitempty"`
+	ID                string                 `json:"id,omitempty"`
+	ParentID          string                 `json:"parent_id,omitempty"`
+	IDs               []string               `json:"ids,omitempty"`
+	Name              string                 `json:"name,omitempty"`
+	Cursor            string                 `json:"cursor,omitempty"`
+	Offset            int                    `json:"offset,omitempty"`
+	Limit             int                    `json:"limit,omitempty"`
+	Order             string                 `json:"order,omitempty"`
+	Asc               bool                   `json:"asc,omitempty"`
+	Keyword           string                 `json:"keyword,omitempty"`
+	ReadOffset        int64                  `json:"read_offset,omitempty"`
+	ReadLength        int64                  `json:"read_length,omitempty"`
+	UserAgent         string                 `json:"user_agent,omitempty"`
+	Method            string                 `json:"method,omitempty"`
+	Refresh           bool                   `json:"refresh,omitempty"`
+	IndexListReadOnly bool                   `json:"index_list_read_only,omitempty"`
+	RelayReadOnly     bool                   `json:"relay_read_only,omitempty"`
+	Upload            *StorageUpload         `json:"upload,omitempty"`
+	Field             string                 `json:"field,omitempty"`
+	Share             *StorageShareRequest   `json:"share,omitempty"`
+	Offline           *StorageOfflineRequest `json:"offline,omitempty"`
 }
+
+// CanVerifyRelay restricts verification to metadata reads and a saved receipt.
+func (p StorageParams) CanVerifyRelay(operation string) bool {
+	switch operation {
+	case "list", "stat", "read", "link":
+		return p.Upload == nil
+	case "upload":
+		u := p.Upload
+		return u != nil && u.VerifyOnly && u.Response == nil &&
+			json.Valid(u.Checkpoint) && strings.TrimSpace(string(u.Checkpoint)) != "null"
+	default:
+		return false
+	}
+}
+
 type StorageHash struct {
 	Algorithm string `json:"algorithm"`
 	Value     string `json:"value"`
 }
+type StorageDirectoryStats struct {
+	FileCount      int64 `json:"file_count"`
+	DirectoryCount int64 `json:"directory_count"`
+}
+
 type StorageEntry struct {
-	ID       string        `json:"id"`
-	ParentID string        `json:"parent_id"`
-	Name     string        `json:"name"`
-	Path     string        `json:"path,omitempty"`
-	IsDir    bool          `json:"is_dir"`
-	Size     int64         `json:"size"`
-	Modified int64         `json:"modified,omitempty"`
-	Version  string        `json:"version,omitempty"`
-	Hashes   []StorageHash `json:"hashes,omitempty"`
+	ID             string                 `json:"id"`
+	ParentID       string                 `json:"parent_id"`
+	Name           string                 `json:"name"`
+	Path           string                 `json:"path,omitempty"`
+	IsDir          bool                   `json:"is_dir"`
+	Size           int64                  `json:"size"`
+	Modified       int64                  `json:"modified,omitempty"`
+	Version        string                 `json:"version,omitempty"`
+	Hashes         []StorageHash          `json:"hashes,omitempty"`
+	DirectoryStats *StorageDirectoryStats `json:"directory_stats,omitempty"`
 }
 type StoragePage struct {
 	Items      []StorageEntry `json:"items"`
@@ -174,12 +294,14 @@ type StorageAuth struct {
 	Values      map[string]any  `json:"values,omitempty"`
 }
 type StorageUpload struct {
-	Size       int64                `json:"size"`
-	PartSize   int64                `json:"part_size,omitempty"`
-	Hashes     []StorageHash        `json:"hashes,omitempty"`
-	Checkpoint json.RawMessage      `json:"checkpoint,omitempty"`
-	Response   *StorageHTTPResponse `json:"response,omitempty"`
-	Resuming   bool                 `json:"resuming,omitempty"`
+	Size              int64                `json:"size"`
+	PartSize          int64                `json:"part_size,omitempty"`
+	Hashes            []StorageHash        `json:"hashes,omitempty"`
+	Checkpoint        json.RawMessage      `json:"checkpoint,omitempty"`
+	Response          *StorageHTTPResponse `json:"response,omitempty"`
+	Resuming          bool                 `json:"resuming,omitempty"`
+	VerifyOnly        bool                 `json:"verify_only,omitempty"`
+	DeferConfirmation bool                 `json:"defer_confirmation,omitempty"`
 }
 type StorageHTTPRequest struct {
 	URL       string            `json:"url"`
@@ -188,6 +310,9 @@ type StorageHTTPRequest struct {
 	Offset    int64             `json:"offset"`
 	Length    int64             `json:"length"`
 	Multipart *StorageMultipart `json:"multipart,omitempty"`
+	// ControlBody sends a bounded POST without a local file slice, including
+	// an empty body for initializing a multipart upload.
+	ControlBody *string `json:"control_body,omitempty"`
 }
 
 // Multipart wraps the file slice in a bounded form without copying file bytes
@@ -215,7 +340,7 @@ type StorageHTTPResponse struct {
 	Body    string            `json:"body,omitempty"`
 }
 
-// An upload step either returns a completed entry or one bounded file slice.
+// An upload step can return a completed entry or one bounded transfer request.
 // The host persists Checkpoint before sending bytes, and returns the receipt to
 // the next invocation. File bytes never pass through the JSON/WASM ABI.
 type StorageUploadStep struct {
@@ -225,4 +350,7 @@ type StorageUploadStep struct {
 	Checkpoint     json.RawMessage     `json:"checkpoint,omitempty"`
 	HashAlgorithm  string              `json:"hash_algorithm,omitempty"`
 	SaveCheckpoint bool                `json:"save_checkpoint,omitempty"`
+	// VerifyOnly marks a durable receipt. Only the read-only verification
+	// of this checkpoint is permitted after the host persists it.
+	VerifyOnly bool `json:"verify_only,omitempty"`
 }

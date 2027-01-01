@@ -23,22 +23,50 @@ func (s Scope) DirectoryRoots(account string) []string {
 		return nil
 	}
 	if s.AccountDirectories != nil {
-		return s.AccountDirectories[ScopeAccount(account)]
+		account = ScopeAccount(account)
+		if roots, ok := s.AccountDirectories[account]; ok {
+			return roots
+		}
+		// Older grants may have stored the directory map with the legacy pool:
+		// account alias. Keep reading that authorization while new saves continue
+		// to require canonical account keys.
+		for key, roots := range s.AccountDirectories {
+			if ScopeAccount(key) == account {
+				return roots
+			}
+		}
+		return nil
 	}
 	return s.Directories
 }
 
 // Directory IDs are derived by the host from native directory bindings.
 func (s Scope) AllowsDirectoryID(account, id string) bool {
-	if id == "" || ScopeAccount(account) == "local" || !s.HasAccount(account) {
+	if id == "" {
 		return false
 	}
-	for _, root := range s.AccountDirectoryIDs[ScopeAccount(account)] {
+	for _, root := range s.DirectoryIDs(account) {
 		if id == root {
 			return true
 		}
 	}
 	return false
+}
+
+func (s Scope) DirectoryIDs(account string) []string {
+	if ScopeAccount(account) == "local" || !s.HasAccount(account) {
+		return nil
+	}
+	account = ScopeAccount(account)
+	if ids, ok := s.AccountDirectoryIDs[account]; ok {
+		return ids
+	}
+	for key, ids := range s.AccountDirectoryIDs {
+		if ScopeAccount(key) == account {
+			return ids
+		}
+	}
+	return nil
 }
 
 func validScopePath(account, value string) bool {

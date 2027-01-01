@@ -13,6 +13,7 @@ func TestDianParsersKeepShareAndOfflineLinks(t *testing.T) {
 	cases := []struct{ raw, want string }{
 		{`{"payload":{"share_kind":"115","share_code":"abc","receive_code":"xy12"},"new_balance":12}`, "https://115cdn.com/s/abc?password=xy12"},
 		{`{"payload":{"share_kind":"offline","urls":["magnet:?xt=urn:btih:fixture"]}}`, "magnet:?xt=urn:btih:fixture"},
+		{`{"payload":{"share_kind":"ed2k","share_code":"unused","url":"ed2k://|file|movie.mkv|1|00000000000000000000000000000000|/"}}`, "ed2k://|file|movie.mkv|1|00000000000000000000000000000000|/"},
 		{`{"already":true,"payload":{"url_115":"https://115.com/s/abc?password=xy12"}}`, "https://115.com/s/abc?password=xy12"},
 	}
 	for _, c := range cases {
@@ -32,8 +33,94 @@ func TestDianParsersKeepShareAndOfflineLinks(t *testing.T) {
 	}
 }
 
+func TestDianSearchRejectsMissingOrInvalidUnlockCost(t *testing.T) {
+	raw := []byte(`{"items":[
+		{"share_id":1},
+		{"share_id":2,"unlock_cost":null},
+		{"share_id":3,"unlock_cost":0},
+		{"share_id":4,"unlock_cost":"0"},
+		{"share_id":5,"unlock_cost":0.5},
+		{"share_id":6,"unlock_cost":-1},
+		{"share_id":7,"unlock_cost":false},
+		{"share_id":8,"unlock_cost":5},
+		{"share_id":9,"is_unlocked":true}
+	]}`)
+	shares, count, err := parseDianOpenAPIList(raw, "movie")
+	if err != nil || count != 9 {
+		t.Fatalf("list count=%d err=%v", count, err)
+	}
+	items := resourceResult(shares)["resources"].([]resource)
+	if len(items) != 3 || items[0].Points != 0 || items[0].Owned ||
+		items[1].Points != 5 || items[1].Owned || !items[2].Owned {
+		t.Fatalf("unexpected resource quotes: %+v", items)
+	}
+	if _, _, err := parseDianOpenAPIList([]byte(`{"items":[{"share_id":1,"file_list":false}]}`), "movie"); err == nil {
+		t.Fatal("unrelated invalid field accepted")
+	}
+}
+
+func TestDianSearchAndFilterKeepResourceProtocols(t *testing.T) {
+	for _, action := range []string{"search", "query"} {
+		t.Run(action, func(t *testing.T) {
+			h := newAPIHost(t)
+			h.listData = map[string]any{"items": []map[string]any{
+				{"share_id": 1, "share_kind": "115", "offline_type": "ed2k", "unlock_cost": 0},
+				{"share_id": 2, "share_kind": "offline", "offline_type": "magnet", "unlock_cost": 0},
+				{"share_id": 3, "share_kind": "offline", "offline_type": " ED2K ", "unlock_cost": 4},
+				{"share_id": 4, "share_kind": "magnet", "unlock_cost": 0},
+				{"share_id": 5, "share_kind": "ed2k", "unlock_cost": 0},
+				{"share_id": 6, "share_kind": "offline", "unlock_cost": 0},
+				{"share_id": 7, "share_kind": "offline", "offline_type": "unknown", "unlock_cost": 0},
+				{"share_id": 8, "unlock_cost": 0},
+				{"share_id": 9, "share_kind": "offline", "offline_type": "ed2k", "urls": []string{"ed2k://|file|private.mkv|1|00000000000000000000000000000000|/"}},
+				{"share_id": 10, "share_kind": "115", "share_code": "private-code", "receive_code": "private-password"},
+				{"share_id": 11, "share_kind": "offline", "offline_type": "https", "unlock_cost": 0},
+				{"share_id": 12, "share_kind": "offline", "offline_type": "thunder", "unlock_cost": 0},
+				{"share_id": 13, "share_kind": "p139", "unlock_cost": 0},
+				{"share_id": 14, "share_kind": "drive-x", "unlock_cost": 0},
+			}}
+			want := []string{"115", "bt", "ed2k", "bt", "ed2k", "offline", "offline", "115", "ed2k", "115", "url", "thunder", "139", "drive-x"}
+			req := pluginapi.Request{
+				ActionID: action, TaskID: "protocols",
+				Input: map[string]any{"tmdb_id": 123, "media_type": "movie"},
+			}
+			for run := 0; run < 2; run++ {
+				result, err := executeOpenAPI(h, req)
+				if err != nil {
+					t.Fatal(err)
+				}
+				raw, err := json.Marshal(result.Data["resources"])
+				if err != nil {
+					t.Fatal(err)
+				}
+				var items []pluginapi.Resource
+				if err := json.Unmarshal(raw, &items); err != nil || len(items) != len(want) {
+					t.Fatalf("run %d: %s, err=%v", run, raw, err)
+				}
+				for i, kind := range want {
+					if items[i].PanType != kind {
+						t.Errorf("run %d, item %d: got %q, want %q", run, i, items[i].PanType, kind)
+					}
+				}
+				if items[2].Owned || items[2].Points != 4 {
+					t.Fatalf("lost locked ED2K price: %+v", items[2])
+				}
+				if !items[8].Owned || !items[9].Owned {
+					t.Fatal("lost existing ownership")
+				}
+				if data, err := json.Marshal(result); err != nil || strings.Contains(string(data), "private") {
+					t.Fatal("query must only return metadata", err)
+				}
+			}
+			if len(h.requests) != 1 || h.requests[0].Operation != "list-shares" {
+				t.Fatal(h.operations)
+			}
+		})
+	}
+}
+
 func TestDianOpenAPIEpisodeFieldsReachResourceTitle(t *testing.T) {
-	raw := []byte(`{"items":[{"share_id":25,"resource_id":123,"status":"active","media_type":"tv","season":3,"seasons_csv":"3","episodes_csv":"1,2,3,4,5,6","file_name":"The.Lord.of.the.Rings.S03E05.4K.WEB-DL.mkv","total_size_human":"16.42GB"}]}`)
+	raw := []byte(`{"items":[{"share_id":25,"resource_id":123,"unlock_cost":0,"status":"active","media_type":"tv","season":3,"seasons_csv":"3","episodes_csv":"1,2,3,4,5,6","file_name":"The.Lord.of.the.Rings.S03E05.4K.WEB-DL.mkv","total_size_human":"16.42GB"}]}`)
 	shares, count, err := parseDianOpenAPIList(raw, "tv")
 	if err != nil || count != 1 || len(shares) != 1 {
 		t.Fatalf("parse Dian API response: count=%d shares=%d err=%v", count, len(shares), err)
@@ -48,7 +135,7 @@ func TestDianOpenAPIEpisodeFieldsReachResourceTitle(t *testing.T) {
 }
 
 func TestDianOpenAPIListAcceptsEpisodeArraysAndMovieFieldsStayOutOfEpisodeMark(t *testing.T) {
-	raw := []byte(`{"items":[{"share_id":26,"resource_id":124,"status":"active","media_type":"tv","season_number":3,"seasons_csv":[3],"episodes_csv":[1,2,3,4,5,6],"file_name":"The.Lord.of.the.Rings.S03E05.4K.WEB-DL.mkv"},{"share_id":27,"resource_id":125,"status":"active","media_type":"movie","season":3,"seasons_csv":"3","episodes_csv":"1,2,3,4,5,6","title_override":"Movie.2022.4K.WEB-DL"}]}`)
+	raw := []byte(`{"items":[{"share_id":26,"resource_id":124,"unlock_cost":0,"status":"active","media_type":"tv","season_number":3,"seasons_csv":[3],"episodes_csv":[1,2,3,4,5,6],"file_name":"The.Lord.of.the.Rings.S03E05.4K.WEB-DL.mkv"},{"share_id":27,"resource_id":125,"unlock_cost":0,"status":"active","media_type":"movie","season":3,"seasons_csv":"3","episodes_csv":"1,2,3,4,5,6","title_override":"Movie.2022.4K.WEB-DL"}]}`)
 	shares, count, err := parseDianOpenAPIList(raw, "tv")
 	if err != nil || count != 2 || len(shares) != 2 {
 		t.Fatalf("parse Dian API response: count=%d shares=%d err=%v", count, len(shares), err)
@@ -68,7 +155,7 @@ func TestDianOpenAPIListAcceptsEpisodeArraysAndMovieFieldsStayOutOfEpisodeMark(t
 func TestLargeResourceListsFitHostProtocol(t *testing.T) {
 	shares := make([]dianShare, 250)
 	for n := range shares {
-		shares[n] = dianShare{ID: n + 1, TitleOverride: strings.Repeat("<", 2000), TotalSizeHuman: strings.Repeat("大", 500), FileList: []string{strings.Repeat("<", 1000), strings.Repeat("文件", 1000)}}
+		shares[n] = dianShare{ID: n + 1, UnlockCost: new(int), TitleOverride: strings.Repeat("<", 2000), TotalSizeHuman: strings.Repeat("大", 500), FileList: []string{strings.Repeat("<", 1000), strings.Repeat("文件", 1000)}}
 	}
 	data := resourceResult(shares)
 	b, e := json.Marshal(data)

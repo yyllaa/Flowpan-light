@@ -2,6 +2,13 @@ package pluginapi
 
 import "fmt"
 
+// StorageErrorCodeTokenExpired requests the ordinary, serialized credential refresh path.
+const StorageErrorCodeTokenExpired = "token_expired"
+
+// StorageErrorCodeUploadConfirmationPending means a write may have committed.
+// Resuming the persisted upload checkpoint must only verify the remote object.
+const StorageErrorCodeUploadConfirmationPending = "upload_confirmation_pending"
+
 // StorageError preserves provider diagnostics across the WASM boundary. Codes
 // are short identifiers; response bodies, URLs and credentials are not codes.
 type StorageError struct {

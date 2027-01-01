@@ -69,7 +69,7 @@ func TestInvalidResourceFiltersDoNotCallSDK(t *testing.T) {
 func TestQueryPaginationAndLargeCacheKeepUsableResources(t *testing.T) {
 	h := newAPIHost(t)
 	// A large raw response fits after keeping just the usable resource page.
-	h.listData = map[string]any{"items": []any{map[string]any{"share_id": 25, "resource_id": 123, "file_name": "fixture", "note": strings.Repeat("x", 50000)}}, "has_more": false, "total": 10}
+	h.listData = map[string]any{"items": []any{map[string]any{"share_id": 25, "resource_id": 123, "unlock_cost": 0, "file_name": "fixture", "note": strings.Repeat("x", 50000)}}, "has_more": false, "total": 10}
 	r := pluginapi.Request{TaskID: "large", ActionID: "query", Input: map[string]any{"tmdb_id": 123, "media_type": "movie", "size": 1}}
 	first, err := executeOpenAPI(h, r)
 	if err != nil {
@@ -96,7 +96,7 @@ func TestQueryPaginationAndLargeCacheKeepUsableResources(t *testing.T) {
 	for n := 0; n < 150; n++ {
 		files = append(files, strings.Repeat("f", 500))
 	}
-	h.listData = map[string]any{"items": []any{map[string]any{"share_id": 25, "resource_id": 123, "file_name": "fixture", "file_list": files}}}
+	h.listData = map[string]any{"items": []any{map[string]any{"share_id": 25, "resource_id": 123, "unlock_cost": 0, "file_name": "fixture", "file_list": files}}}
 	for n := 0; n < 2; n++ {
 		result, e := executeOpenAPI(h, r)
 		b, _ := json.Marshal(result.Data["resources"])
