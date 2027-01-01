@@ -10,17 +10,16 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
-	"flowpan/app/mediatitle"
 	"flowpan/app/pluginapi"
 	"flowpan/sdk/pluginwasm"
-	"golang.org/x/text/unicode/norm"
 )
 
 const website = "https://hongguoduanju.com"
-const catalogKey = "public-catalog-v1"
+const catalogKey = "public-catalog-v2"
 const catalogTTL = 20 * time.Minute
+const searchPauseKey = "public-search-pause"
+const searchPauseTTL = time.Minute
 const detailCacheSlots = 16
 const searchCacheSlots = 32
 
@@ -33,6 +32,7 @@ type catalogEntry struct {
 type publicCatalog struct {
 	Fetched time.Time      `json:"fetched"`
 	Entries []catalogEntry `json:"entries"`
+	Partial bool           `json:"partial,omitempty"`
 }
 
 type cachedMetadata struct {
@@ -46,8 +46,12 @@ type searchCacheEntry struct {
 	Entries []catalogEntry `json:"entries"`
 }
 
+type searchPause struct {
+	Fetched time.Time `json:"fetched"`
+	Status  int       `json:"status"`
+}
+
 type fetchPage func(path string) (string, error)
-type loadCatalog func() ([]catalogEntry, error)
 type loadDetail func(id string) (pluginapi.MediaScrapeMetadata, error)
 type loadSearch func(query string) ([]catalogEntry, error)
 
@@ -97,19 +101,25 @@ func getPage(path string) (string, error) {
 	return result.Body, nil
 }
 
-func cachedCatalog() ([]catalogEntry, error) {
+func cachedCatalog(name string) ([]catalogEntry, error) {
+	if entries := indexedTitles(name); len(entries) != 0 {
+		return entries, nil
+	}
 	var cached publicCatalog
 	if err := pluginwasm.Get(catalogKey, &cached); err == nil &&
 		len(cached.Entries) > 0 && cacheCurrent(cached.Fetched) {
-		return cached.Entries, nil
+		if !cached.Partial {
+			return cached.Entries, nil
+		}
+		if time.Since(cached.Fetched) < time.Minute {
+			return cached.Entries, errors.New("红果部分公开目录暂不可用")
+		}
 	}
 	entries, err := readPublicCatalog(getPage)
-	if err != nil {
-		return nil, err
+	if len(entries) > 0 {
+		_ = pluginwasm.Set(catalogKey, publicCatalog{Fetched: time.Now().UTC(), Entries: entries, Partial: err != nil})
 	}
-	// Cache failures do not turn an otherwise usable public read into an error.
-	_ = pluginwasm.Set(catalogKey, publicCatalog{Fetched: time.Now().UTC(), Entries: entries})
-	return entries, nil
+	return entries, err
 }
 
 func cacheCurrent(fetched time.Time) bool {
@@ -120,7 +130,7 @@ func cacheCurrent(fetched time.Time) bool {
 func detailCacheKey(id string) string {
 	hash := fnv.New32a()
 	_, _ = hash.Write([]byte(id))
-	return "public-detail-v1-" + strconv.Itoa(int(hash.Sum32()%detailCacheSlots))
+	return "public-detail-v2-" + strconv.Itoa(int(hash.Sum32()%detailCacheSlots))
 }
 
 func cachedDetail(id string) (pluginapi.MediaScrapeMetadata, error) {
@@ -147,7 +157,7 @@ func cachedDetail(id string) (pluginapi.MediaScrapeMetadata, error) {
 func searchCacheKey(query string) string {
 	hash := fnv.New32a()
 	_, _ = hash.Write([]byte(query))
-	return "public-search-v1-" + strconv.Itoa(int(hash.Sum32()%searchCacheSlots))
+	return "public-search-v2-" + strconv.Itoa(int(hash.Sum32()%searchCacheSlots))
 }
 
 func searchQuery(name string) string {
@@ -165,6 +175,12 @@ func cachedSearch(query string) ([]catalogEntry, error) {
 	if err := pluginwasm.Get(key, &cached); err == nil && cached.Query == query && cacheCurrent(cached.Fetched) {
 		return cached.Entries, nil
 	}
+	var pause searchPause
+	if err := pluginwasm.Get(searchPauseKey, &pause); err == nil {
+		if age := time.Since(pause.Fetched); age >= 0 && age < searchPauseTTL {
+			return nil, searchHTTPError(pause.Status)
+		}
+	}
 	entries, err := getSearch(query)
 	if err != nil {
 		return nil, err
@@ -178,18 +194,34 @@ func getSearch(query string) ([]catalogEntry, error) {
 	if query == "" {
 		return nil, fmt.Errorf("红果搜索标题为空")
 	}
-	values := url.Values{"query": []string{query}}
+	values := url.Values{"aid": {"8662"}, "query": {query}}
 	result, err := pluginwasm.Fetch(pluginwasm.HTTPRequest{
-		URL: website + "/api/search/result/?" + values.Encode(), Method: http.MethodGet,
+		URL: website + "/api/search/result?" + values.Encode(), Method: http.MethodGet,
 		Headers: map[string]string{"Accept": "application/json", "Referer": website + "/search/" + url.PathEscape(query)},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("红果公开搜索请求失败：%w", err)
 	}
 	if result.Status != http.StatusOK {
-		return nil, fmt.Errorf("红果公开搜索返回 HTTP %d", result.Status)
+		switch result.Status {
+		case http.StatusForbidden, 444, http.StatusTooManyRequests:
+			// Avoid repeating a blocked search for each title in the same library scan.
+			_ = pluginwasm.Set(searchPauseKey, searchPause{Fetched: time.Now().UTC(), Status: result.Status})
+		}
+		return nil, searchHTTPError(result.Status)
 	}
 	return readSearchCatalog(result.Body)
+}
+
+func searchHTTPError(status int) error {
+	switch status {
+	case http.StatusForbidden, 444:
+		return fmt.Errorf("红果拒绝了在线搜索（HTTP %d），可在插件中填写 标题|红果ID 直接核验", status)
+	case http.StatusTooManyRequests:
+		return errors.New("红果在线搜索已限流（HTTP 429），请稍后重试")
+	default:
+		return fmt.Errorf("红果公开搜索返回 HTTP %d", status)
+	}
 }
 
 func getDetail(fetch fetchPage, id string) (pluginapi.MediaScrapeMetadata, error) {
@@ -200,7 +232,7 @@ func getDetail(fetch fetchPage, id string) (pluginapi.MediaScrapeMetadata, error
 	return readDetail(body, id)
 }
 
-func resolve(call pluginapi.MediaScrapeCall, configured []catalogEntry, catalog loadCatalog, details loadDetail, searches ...loadSearch) (pluginapi.MediaScrapeResult, error) {
+func resolve(call pluginapi.MediaScrapeCall, configured []catalogEntry, catalog loadSearch, details loadDetail, searches ...loadSearch) (pluginapi.MediaScrapeResult, error) {
 	if call.Provider != "hongguo" {
 		return pluginapi.MediaScrapeResult{}, fmt.Errorf("未声明的红果刮削源")
 	}
@@ -223,21 +255,20 @@ func resolve(call pluginapi.MediaScrapeCall, configured []catalogEntry, catalog 
 		}
 	} else {
 		entry, ambiguous = exactTitle(configured, call.Name, call.Year)
-		if entry.ID == "" && !ambiguous {
-			entries, err := catalog()
-			if err != nil {
-				return pluginapi.MediaScrapeResult{}, err
-			}
+		if entry.ID == "" && !ambiguous && normalizeTitle(call.Name) != "" {
+			entries, catalogErr := catalog(call.Name)
 			entry, ambiguous = exactTitle(entries, call.Name, call.Year)
-			public = entry.ID != ""
-			if entry.ID == "" && !ambiguous && len(searches) > 0 && normalizeTitle(call.Name) != "" {
+			if entry.ID == "" && !ambiguous && len(searches) > 0 {
 				searchEntries, searchErr := searches[0](call.Name)
 				if searchErr != nil {
-					return pluginapi.MediaScrapeResult{}, searchErr
+					return pluginapi.MediaScrapeResult{}, errors.Join(searchErr, catalogErr)
 				}
 				entry, ambiguous = exactTitle(searchEntries, call.Name, call.Year)
-				public = entry.ID != ""
 			}
+			if entry.ID == "" && !ambiguous && catalogErr != nil {
+				return pluginapi.MediaScrapeResult{}, catalogErr
+			}
+			public = entry.ID != ""
 		}
 	}
 	if ambiguous {
@@ -258,7 +289,7 @@ func resolve(call pluginapi.MediaScrapeCall, configured []catalogEntry, catalog 
 		metadata.ReleaseDate = entry.ReleaseDate
 		metadata.Year, _ = strconv.Atoi(entry.ReleaseDate[:4])
 	}
-	if public && normalizeTitle(metadata.Title) != normalizeTitle(entry.Title) {
+	if public && normalizeTitle(metadata.Title) != normalizeTitle(call.Name) {
 		// A cached listing and the current detail can disagree after a title change.
 		return pluginapi.MediaScrapeResult{Status: pluginapi.MediaScrapeAmbiguous}, nil
 	}
@@ -313,21 +344,4 @@ func exactTitle(entries []catalogEntry, name string, year int) (catalogEntry, bo
 		}
 	}
 	return selected, false
-}
-
-func normalizeTitle(value string) string {
-	if base, season, ok := mediatitle.SplitChineseSeason(value); ok {
-		value = base + "第" + strconv.Itoa(season) + "季"
-	}
-	return strings.Map(func(r rune) rune {
-		if unicode.IsSpace(r) || strings.ContainsRune("，。！？、·:：,.!?—–-《》「」『』()", r) {
-			return -1
-		}
-		return unicode.ToLower(r)
-	}, norm.NFKC.String(value))
-}
-
-func validID(id string) bool {
-	return len(id) >= 10 && len(id) <= 24 &&
-		strings.IndexFunc(id, func(r rune) bool { return r < '0' || r > '9' }) < 0
 }

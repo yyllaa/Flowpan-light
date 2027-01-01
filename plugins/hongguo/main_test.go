@@ -58,7 +58,7 @@ func TestResolveKnownCatalogTitle(t *testing.T) {
 		t.Fatal(err)
 	}
 	call := pluginapi.MediaScrapeCall{Provider: "hongguo", Kind: "Series", Name: "旧名短剧", Year: 2026}
-	result, err := resolve(call, entries, func() ([]catalogEntry, error) {
+	result, err := resolve(call, entries, func(string) ([]catalogEntry, error) {
 		t.Fatal("a configured ID must bypass public catalog requests")
 		return nil, nil
 	}, func(id string) (pluginapi.MediaScrapeMetadata, error) {
@@ -100,7 +100,7 @@ func TestResolveExactAndAmbiguous(t *testing.T) {
 	}}
 	for i, test := range tests {
 		result, err := resolve(pluginapi.MediaScrapeCall{Provider: "hongguo", Kind: "Movie", Name: test.name, Year: test.year}, nil,
-			func() ([]catalogEntry, error) { return test.entries, nil }, func(id string) (pluginapi.MediaScrapeMetadata, error) {
+			func(string) ([]catalogEntry, error) { return test.entries, nil }, func(id string) (pluginapi.MediaScrapeMetadata, error) {
 				return readDetail(testDetail, id)
 			})
 		if err != nil || result.Status != test.status {
@@ -168,7 +168,7 @@ func TestResolveSearchFallbackRequiresUniqueExactVerifiedTitle(t *testing.T) {
 	t.Run("unique exact match", func(t *testing.T) {
 		searchCalls := 0
 		result, err := resolve(call, nil,
-			func() ([]catalogEntry, error) { return nil, nil },
+			func(string) ([]catalogEntry, error) { return nil, nil },
 			func(id string) (pluginapi.MediaScrapeMetadata, error) {
 				if id != "7481108346636864536" {
 					t.Fatalf("unexpected series ID %s", id)
@@ -191,7 +191,7 @@ func TestResolveSearchFallbackRequiresUniqueExactVerifiedTitle(t *testing.T) {
 	t.Run("similar title is not an automatic match", func(t *testing.T) {
 		detailCalls := 0
 		result, err := resolve(call, nil,
-			func() ([]catalogEntry, error) { return nil, nil },
+			func(string) ([]catalogEntry, error) { return nil, nil },
 			func(string) (pluginapi.MediaScrapeMetadata, error) {
 				detailCalls++
 				return pluginapi.MediaScrapeMetadata{}, nil
@@ -206,7 +206,7 @@ func TestResolveSearchFallbackRequiresUniqueExactVerifiedTitle(t *testing.T) {
 
 	t.Run("duplicate exact results are ambiguous", func(t *testing.T) {
 		result, err := resolve(call, nil,
-			func() ([]catalogEntry, error) { return nil, nil },
+			func(string) ([]catalogEntry, error) { return nil, nil },
 			func(string) (pluginapi.MediaScrapeMetadata, error) {
 				t.Fatal("ambiguous results must not request detail")
 				return pluginapi.MediaScrapeMetadata{}, nil
@@ -221,7 +221,7 @@ func TestResolveSearchFallbackRequiresUniqueExactVerifiedTitle(t *testing.T) {
 
 	t.Run("detail title is verified", func(t *testing.T) {
 		result, err := resolve(call, nil,
-			func() ([]catalogEntry, error) { return nil, nil },
+			func(string) ([]catalogEntry, error) { return nil, nil },
 			func(id string) (pluginapi.MediaScrapeMetadata, error) {
 				return pluginapi.MediaScrapeMetadata{ID: id, Title: "家里家外之外"}, nil
 			},
@@ -234,7 +234,7 @@ func TestResolveSearchFallbackRequiresUniqueExactVerifiedTitle(t *testing.T) {
 	})
 }
 
-func TestResolveDoesNotSearchAfterExistingCatalogMatchOrFailure(t *testing.T) {
+func TestResolveUsesSearchOnlyWhenCatalogCannotMatch(t *testing.T) {
 	searchCalls := 0
 	search := func(string) ([]catalogEntry, error) { searchCalls++; return nil, nil }
 	detail := func(id string) (pluginapi.MediaScrapeMetadata, error) {
@@ -242,25 +242,103 @@ func TestResolveDoesNotSearchAfterExistingCatalogMatchOrFailure(t *testing.T) {
 	}
 	call := pluginapi.MediaScrapeCall{Provider: "hongguo", Kind: "Series", Name: "短剧新名字"}
 	result, err := resolve(call, []catalogEntry{{Title: "短剧新名字", ID: sampleID}},
-		func() ([]catalogEntry, error) { t.Fatal("configured title should bypass catalog"); return nil, nil }, detail, search)
+		func(string) ([]catalogEntry, error) {
+			t.Fatal("configured title should bypass catalog")
+			return nil, nil
+		}, detail, search)
 	if err != nil || result.Status != pluginapi.MediaScrapeMatched || searchCalls != 0 {
 		t.Fatalf("configured mapping did not bypass search: %+v, calls=%d, err=%v", result, searchCalls, err)
 	}
 	result, err = resolve(call, nil,
-		func() ([]catalogEntry, error) { return []catalogEntry{{Title: "短剧新名字", ID: sampleID}}, nil }, detail, search)
+		func(string) ([]catalogEntry, error) {
+			return []catalogEntry{{Title: "短剧新名字", ID: sampleID}}, nil
+		}, detail, search)
 	if err != nil || result.Status != pluginapi.MediaScrapeMatched || searchCalls != 0 {
 		t.Fatalf("public catalog match did not bypass search: %+v, calls=%d, err=%v", result, searchCalls, err)
 	}
 	upstream := errors.New("HTTP 503")
-	_, err = resolve(call, nil, func() ([]catalogEntry, error) { return nil, upstream }, detail, search)
-	if !errors.Is(err, upstream) || searchCalls != 0 {
+	_, err = resolve(call, nil, func(string) ([]catalogEntry, error) { return nil, upstream }, detail, search)
+	if !errors.Is(err, upstream) || searchCalls != 1 {
 		t.Fatalf("catalog failure was hidden by fallback: %v, search calls=%d", err, searchCalls)
 	}
+	found := []catalogEntry{{Title: call.Name, ID: sampleID}}
+	result, err = resolve(call, nil, func(string) ([]catalogEntry, error) { return nil, upstream }, detail,
+		func(string) ([]catalogEntry, error) { return found, nil })
+	if err != nil || result.Status != pluginapi.MediaScrapeMatched {
+		t.Fatalf("catalog failure blocked a verified search match: %+v, %v", result, err)
+	}
 	upstream = errors.New("红果公开搜索返回 HTTP 503")
-	_, err = resolve(call, nil, func() ([]catalogEntry, error) { return nil, nil }, detail,
+	_, err = resolve(call, nil, func(string) ([]catalogEntry, error) { return nil, nil }, detail,
 		func(string) ([]catalogEntry, error) { return nil, upstream })
 	if !errors.Is(err, upstream) {
 		t.Fatalf("search failure must remain retryable: %v", err)
+	}
+}
+
+func TestIndexedTitlesVerifyOfficialDetailWithoutSearch(t *testing.T) {
+	if len(titleIndex) == 0 || len(titleIndex)%recordBytes != 0 {
+		t.Fatal("invalid title index")
+	}
+	call := pluginapi.MediaScrapeCall{Provider: "hongguo", Kind: "Series", Name: "《初见玫瑰》"}
+	for _, title := range []string{"初见玫瑰", "初见玫瑰第二季"} {
+		result, err := resolve(call, nil, cachedCatalog, func(id string) (pluginapi.MediaScrapeMetadata, error) {
+			if id != sampleID {
+				t.Fatalf("unexpected indexed ID %s", id)
+			}
+			return pluginapi.MediaScrapeMetadata{Title: title, ID: id}, nil
+		}, func(string) ([]catalogEntry, error) {
+			t.Fatal("index hit reached online search")
+			return nil, nil
+		})
+		want := pluginapi.MediaScrapeMatched
+		if title != "初见玫瑰" {
+			want = pluginapi.MediaScrapeAmbiguous
+		}
+		if err != nil || result.Status != want {
+			t.Fatalf("detail %q: got %+v, %v", title, result, err)
+		}
+	}
+	duplicate := "宿舍求生：从刷广告开始变强"
+	if _, ambiguous := exactTitle(indexedTitles(duplicate), duplicate, 0); !ambiguous {
+		t.Fatal("multiple indexed IDs must remain ambiguous")
+	}
+}
+
+func TestPartialCatalogRetainsMatches(t *testing.T) {
+	upstream := errors.New("HTTP 503")
+	entries, failure := readPublicCatalog(func(path string) (string, error) {
+		if path != "/category/real-drama" {
+			return "", upstream
+		}
+		return `_ROUTER_DATA = {"loaderData":{"category_$":{"recommendList":[{"series_id":"7710503618658454553","series_name":"分类标题"}]}}}`, nil
+	})
+	if !errors.Is(failure, upstream) || len(entries) != 1 {
+		t.Fatalf("expected a partial catalog, got %+v, %v", entries, failure)
+	}
+	call := pluginapi.MediaScrapeCall{Provider: "hongguo", Kind: "Series", Name: "分类标题"}
+	result, err := resolve(call, nil, func(string) ([]catalogEntry, error) { return entries, failure },
+		func(id string) (pluginapi.MediaScrapeMetadata, error) {
+			return pluginapi.MediaScrapeMetadata{Title: call.Name, ID: id}, nil
+		}, func(string) ([]catalogEntry, error) { return nil, searchHTTPError(444) })
+	if err != nil || result.Status != pluginapi.MediaScrapeMatched {
+		t.Fatalf("usable catalog page was discarded: %+v, %v", result, err)
+	}
+}
+
+func TestSignedPosterAndBlockedSearch(t *testing.T) {
+	poster := "https://p3-reading-sign.fqnovelpic.com/novel-pic/poster.image?x-expires=123&x-signature=abc%3D"
+	page := strings.Replace(testDetail, "https://p6-novel.byteimg.com/novel-pic/sample.jpg", poster, 1)
+	metadata, err := readDetail(page, sampleID)
+	if err != nil || metadata.PosterURL != poster || artworkURL(strings.Replace(poster, ".com/", ".com.invalid/", 1)) != "" {
+		t.Fatalf("unexpected signed poster handling: %v, %v", metadata.PosterURL, err)
+	}
+	if _, err := readSearchCatalog(`{"searchList":[{"error":"blocked"}]}`); err == nil {
+		t.Fatal("invalid search results were treated as a confirmed miss")
+	}
+	for _, code := range []int{403, 444, 429} {
+		if !strings.Contains(searchHTTPError(code).Error(), fmt.Sprintf("HTTP %d", code)) {
+			t.Fatalf("missing search status %d", code)
+		}
 	}
 }
 
@@ -293,7 +371,7 @@ func TestResolveLongSearchTitleVerifiesCompleteName(t *testing.T) {
 		t.Run(resultTitle, func(t *testing.T) {
 			detailCalls := 0
 			result, err := resolve(pluginapi.MediaScrapeCall{Provider: "hongguo", Kind: "Series", Name: name}, nil,
-				func() ([]catalogEntry, error) { return nil, nil },
+				func(string) ([]catalogEntry, error) { return nil, nil },
 				func(id string) (pluginapi.MediaScrapeMetadata, error) {
 					detailCalls++
 					return pluginapi.MediaScrapeMetadata{ID: id, Title: resultTitle}, nil

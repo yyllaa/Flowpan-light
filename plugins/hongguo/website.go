@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -78,6 +79,7 @@ func routeData(page string) (routePayload, error) {
 func readPublicCatalog(fetch fetchPage) ([]catalogEntry, error) {
 	paths := []string{"/rank/hot-real-drama", "/rank/hot-drama", "/category/real-drama"}
 	var entries []catalogEntry
+	var failures []error
 	seen := make(map[catalogEntry]bool)
 	appendEntry := func(entry catalogEntry) {
 		if validID(entry.ID) && strings.TrimSpace(entry.Title) != "" && !seen[entry] {
@@ -88,13 +90,15 @@ func readPublicCatalog(fetch fetchPage) ([]catalogEntry, error) {
 	for _, path := range paths {
 		page, err := fetch(path)
 		if err != nil {
-			return nil, err
+			failures = append(failures, fmt.Errorf("%s：%w", path, err))
+			continue
 		}
 		count := 0
 		if path == "/category/real-drama" {
 			data, err := routeData(page)
 			if err != nil {
-				return nil, fmt.Errorf("红果公开分类格式变化：%w", err)
+				failures = append(failures, fmt.Errorf("红果公开分类格式变化：%w", err))
+				continue
 			}
 			for _, series := range data.LoaderData.Category.Entries {
 				if validID(series.ID) && strings.TrimSpace(series.Title) != "" {
@@ -117,10 +121,10 @@ func readPublicCatalog(fetch fetchPage) ([]catalogEntry, error) {
 			}
 		}
 		if count == 0 {
-			return nil, fmt.Errorf("红果公开目录未返回剧集，页面格式可能已变化")
+			failures = append(failures, fmt.Errorf("红果公开目录 %s 未返回剧集，页面格式可能已变化", path))
 		}
 	}
-	return entries, nil
+	return entries, errors.Join(failures...)
 }
 
 func readSearchCatalog(body string) ([]catalogEntry, error) {
@@ -152,6 +156,9 @@ func readSearchCatalog(body string) ([]catalogEntry, error) {
 		seen[entry] = true
 		entries = append(entries, entry)
 	}
+	if len(rows) != 0 && len(entries) == 0 {
+		return nil, fmt.Errorf("红果搜索结果缺少可核验的剧名或 ID")
+	}
 	return entries, nil
 }
 
@@ -172,7 +179,7 @@ func detailURLID(raw string) string {
 func artworkURL(raw string) string {
 	u, err := url.Parse(raw)
 	if err != nil || u.Scheme != "https" || u.User != nil || u.Fragment != "" ||
-		(u.Host != "p3-novel.byteimg.com" && u.Host != "p6-novel.byteimg.com") {
+		(u.Host != "p3-novel.byteimg.com" && u.Host != "p6-novel.byteimg.com" && u.Host != "p3-reading-sign.fqnovelpic.com") {
 		return ""
 	}
 	return raw
