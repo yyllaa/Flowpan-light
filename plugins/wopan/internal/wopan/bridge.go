@@ -33,39 +33,64 @@ func (c *Client) QueryUser(ctx context.Context) (id, name string, err error) {
 	return v.ID, v.Name, nil
 }
 
+var ErrIncompletePage = errors.New("联通云盘目录返回不完整")
+
+type directoryPage struct {
+	items    []Entry
+	more     bool
+	explicit bool
+	null     bool
+}
+
 // ListPage makes exactly one provider listing call. No recursive traversal and
 // no automatic all-page aggregation at the ABI boundary.
 func (c *Client) ListPage(ctx context.Context, parent string, page, size, sort int) ([]Entry, bool, error) {
-	return c.listPage(ctx, parent, page, size, sort, false)
+	p, err := c.listPage(ctx, parent, page, size, sort)
+	return p.items, p.more, err
 }
 
 // Before a new write, require an explicit array even when the folder is
 // empty. Ordinary browsing also supports the provider's null empty folder.
 func (c *Client) ListPageForUpload(ctx context.Context, parent string, page, size, sort int) ([]Entry, bool, error) {
-	return c.listPage(ctx, parent, page, size, sort, true)
+	p, err := c.listPage(ctx, parent, page, size, sort)
+	if p.null {
+		return nil, false, ErrIncompletePage
+	}
+	return p.items, p.more, err
 }
 
-func (c *Client) listPage(ctx context.Context, parent string, page, size, sort int, forUpload bool) ([]Entry, bool, error) {
+// A null first page is a valid empty folder for browsing. Before reporting
+// a missing directory, query it again and require explicit pagination.
+func (c *Client) ListPageForDirectoryStat(ctx context.Context, parent string, page, size, sort int) (items []Entry, more, explicit bool, err error) {
+	p, err := c.listPage(ctx, parent, page, size, sort)
+	if p.null {
+		p, err = c.listPage(ctx, parent, page, size, sort)
+	}
+	return p.items, p.more, p.explicit, err
+}
+
+func (c *Client) listPage(ctx context.Context, parent string, page, size, sort int) (directoryPage, error) {
 	if page < 0 || size < 1 || size > 500 {
-		return nil, false, errors.New("联通云盘分页参数无效")
+		return directoryPage{}, errors.New("联通云盘分页参数无效")
 	}
 	raw, err := c.dispatcher(ctx, "wohome", "QueryAllFiles", map[string]any{"spaceType": SpacePersonal, "parentDirectoryId": parent, "pageNum": page, "pageSize": size, "sortRule": sort, "deviceNo": c.DeviceNo()}, true)
 	if err != nil {
-		return nil, false, err
+		return directoryPage{}, err
 	}
 	entries, more, err := c.parseFiles(raw, parent)
 	if err != nil {
-		return nil, false, err
+		return directoryPage{}, err
 	}
 	var fields map[string]json.RawMessage
 	if json.Unmarshal(raw, &fields) != nil || len(fields["files"]) == 0 || string(fields["hasNext"]) == "null" ||
-		(string(fields["files"]) == "null" && (forUpload || page != 0 || string(fields["hasNext"]) != "false")) {
-		return nil, false, errors.New("联通云盘目录返回不完整")
+		(string(fields["files"]) == "null" && (page != 0 || string(fields["hasNext"]) != "false")) {
+		return directoryPage{}, ErrIncompletePage
 	}
-	if _, explicit := fields["hasNext"]; !explicit {
+	_, explicit := fields["hasNext"]
+	if !explicit {
 		more = len(entries) == size
 	}
-	return entries, more, nil
+	return directoryPage{items: entries, more: more, explicit: explicit, null: string(fields["files"]) == "null"}, nil
 }
 
 // ErrQuickDeclined is a *candidate* for ordinary upload after checking the

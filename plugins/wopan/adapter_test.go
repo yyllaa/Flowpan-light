@@ -149,6 +149,35 @@ func TestOpaqueDirectoryRoundTrip(t *testing.T) {
 	}
 }
 
+func TestWopanDirectoryRefs(t *testing.T) {
+	parent := objectRef{ID: "library", FID: "0", Dir: true, Parent: "0", Ancestors: []string{"0"}}
+	folder := wopan.Entry{ID: "show", IsDir: true, Name: "儿童剧集"}
+	created := entry(folder, parent)
+	folder.FID = "0"
+	listed := entry(folder, parent)
+	if created.ID != listed.ID || listed.ParentID != encodeRef(parent) {
+		t.Fatalf("created=%+v listed=%+v", created, listed)
+	}
+	child, err := decodeRef(created.ID)
+	if err != nil || child.FID != "0" {
+		t.Fatalf("directory ref=%+v err=%v", child, err)
+	}
+	child.FID = ""
+	legacyID := marshalRef(child)
+	restored := statEntry(folder, child, legacyID)
+	if restored.ID != legacyID || restored.ParentID != listed.ParentID {
+		t.Fatalf("legacy stat=%+v", restored)
+	}
+	video := entry(wopan.Entry{ID: "file", FID: "fid+/=", Name: "movie.mkv"}, child)
+	decoded, err := decodeRef(video.ID)
+	if err != nil || decoded.FID != "fid+/=" || video.ParentID != legacyID {
+		t.Fatalf("file=%+v legacy=%q err=%v", decoded, video.ParentID, err)
+	}
+	if actual := statEntry(wopan.Entry{ID: "file", FID: "fid+/="}, decoded, video.ID); actual.ParentID != listed.ID || actual.ID != video.ID {
+		t.Fatalf("file stat=%+v", actual)
+	}
+}
+
 func TestRotatedTokensSurviveBlankSettingsAndOldSeed(t *testing.T) {
 	c := &pluginapi.StorageCall{Account: "fixture", Operation: "configure", Settings: map[string]any{"access_token": "1111111111111111-old", "refresh_token": "old-refresh"}}
 	oldSeed := seed(c)
