@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "hongguo-scraper",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "name": "红果短剧刮削",
   "description": "内置短剧标题索引，结合红果榜单和搜索匹配剧名，通过官网核验详情、简介、封面和演职员。",
   "category": "媒体刮削",
@@ -33,11 +33,12 @@
       "kv.set"
     ]
   },
+  "optional": {"features": {"media.scrape-provider": 2}},
   "definition": {
     "schema_version": 2,
     "api_version": "1",
     "id": "hongguo-scraper",
-    "version": "0.1.4",
+    "version": "0.1.5",
     "name": "红果短剧刮削",
     "description": "内置短剧标题索引，结合红果榜单和搜索匹配剧名，通过官网核验详情、简介、封面和演职员。",
     "category": "媒体刮削",
@@ -101,7 +102,7 @@
     }
   },
   "release": {
-    "notes": "内置 2027-01-01 剧名索引，搜索返回 HTTP 444 时仍可按索引核验官网详情。适配新版海报域名，修复单个榜单异常阻断其他目录与搜索的问题。",
-    "title": "红果短剧刮削 0.1.4"
+    "notes": "在线识别可按剧名开头、红果 ID 或详情链接查询。官网搜索受限时，从本地索引查找候选并通过官网核对剧名，支持同名作品手动选择。自动刮削继续核验完整剧名。",
+    "title": "红果短剧刮削 0.1.5"
   }
 }

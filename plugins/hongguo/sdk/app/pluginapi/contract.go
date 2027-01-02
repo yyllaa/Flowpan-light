@@ -66,7 +66,7 @@ func CurrentHostContract(hostVersion string) HostContract {
 			"manifest.requirements": 1, "manifest.extensions": 1, "plugins.capabilities": 1,
 			"jobs.continuation": 1, "http.response.base64": 1,
 			"media.cover-artifact": 1, "media.lyrics": 1,
-			MediaScrapeFeature:      1,
+			MediaScrapeFeature:      2,
 			ConfigValidationFeature: 1,
 			"state.indexed-get":     1, "files.verified-publish": 1,
 			"ui.pages": 1, "ui.file-picker": 1, "actions.dynamic-options": 1, "tasks.activity": 1,

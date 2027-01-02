@@ -29,13 +29,26 @@ func validID(id string) bool {
 }
 
 // A compact lookup hint only. The official detail must confirm the full title and ID.
-const keyBytes = 5
+const keyBytes = 6
 const recordBytes = keyBytes + 8
 
+// Group titles by their first two, three and four runes (18, 5 and 5 bits).
+// Four bits favor short suggestions. The final 16 bits check the entire title.
 func titleKey(normalized string) [keyBytes]byte {
-	hash := fnv.New64a()
+	var key [keyBytes]byte
+	runes := []rune(normalized)
+	hash := fnv.New32a()
+	_, _ = hash.Write([]byte(string(runes[:min(2, len(runes))])))
+	prefix := hash.Sum32() & 0xffffc000
+	if len(runes) >= 3 {
+		prefix |= (uint32(runes[2]) & 31) << 9
+	}
+	if len(runes) >= 4 {
+		prefix |= (uint32(runes[3]) & 31) << 4
+	}
+	binary.BigEndian.PutUint32(key[:4], prefix|uint32(min(len(runes), 15)))
+	hash.Reset()
 	_, _ = hash.Write([]byte(normalized))
-	var key [8]byte
-	binary.BigEndian.PutUint64(key[:], hash.Sum64())
-	return [keyBytes]byte(key[:keyBytes])
+	binary.BigEndian.PutUint16(key[4:], uint16(hash.Sum32()))
+	return key
 }

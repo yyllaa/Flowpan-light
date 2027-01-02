@@ -60,6 +60,7 @@ type MediaScrapeCall struct {
 	Provider string `json:"provider"`
 	Kind     string `json:"kind"`
 	Name     string `json:"name"`
+	Manual   bool   `json:"manual,omitempty"`
 	Year     int    `json:"year,omitempty"`
 	ID       string `json:"id,omitempty"`
 	SeriesID string `json:"series_id,omitempty"`
@@ -160,14 +161,34 @@ func (m MediaScrapeMetadata) Validate() error {
 }
 
 type MediaScrapeResult struct {
-	Status   string               `json:"status"`
-	Metadata *MediaScrapeMetadata `json:"metadata,omitempty"`
+	Status     string                `json:"status"`
+	Metadata   *MediaScrapeMetadata  `json:"metadata,omitempty"`
+	Candidates []MediaScrapeMetadata `json:"candidates,omitempty"`
+	Message    string                `json:"message,omitempty"`
 }
 
 func (r MediaScrapeResult) Validate() error {
+	if !validScrapeText(r.Message, 800) || len([]rune(r.Message)) > 200 || len(r.Candidates) > 12 {
+		return fmt.Errorf("刮削候选或说明超出限制")
+	}
+	if len(r.Candidates) != 0 {
+		if r.Status != MediaScrapeAmbiguous {
+			return fmt.Errorf("刮削候选状态无效")
+		}
+		seen := make(map[string]bool, len(r.Candidates))
+		for _, candidate := range r.Candidates {
+			if err := candidate.Validate(); err != nil {
+				return err
+			}
+			if seen[candidate.ID] || len(candidate.Poster) != 0 || len(candidate.Backdrop) != 0 {
+				return fmt.Errorf("刮削候选 ID 重复或包含内嵌图片")
+			}
+			seen[candidate.ID] = true
+		}
+	}
 	switch r.Status {
 	case MediaScrapeMatched:
-		if r.Metadata == nil {
+		if r.Metadata == nil || r.Message != "" {
 			return fmt.Errorf("刮削命中须返回元数据")
 		}
 		return r.Metadata.Validate()

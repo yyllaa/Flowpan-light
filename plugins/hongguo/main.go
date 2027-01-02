@@ -213,14 +213,16 @@ func getSearch(query string) ([]catalogEntry, error) {
 	return readSearchCatalog(result.Body)
 }
 
-func searchHTTPError(status int) error {
+type searchHTTPError int
+
+func (status searchHTTPError) Error() string {
 	switch status {
 	case http.StatusForbidden, 444:
-		return fmt.Errorf("红果拒绝了在线搜索（HTTP %d），可在插件中填写 标题|红果ID 直接核验", status)
+		return fmt.Sprintf("红果拒绝了在线搜索（HTTP %d），可在插件中填写 标题|红果ID 直接核验", status)
 	case http.StatusTooManyRequests:
-		return errors.New("红果在线搜索已限流（HTTP 429），请稍后重试")
+		return "红果在线搜索已限流（HTTP 429），请稍后重试"
 	default:
-		return fmt.Errorf("红果公开搜索返回 HTTP %d", status)
+		return fmt.Sprintf("红果公开搜索返回 HTTP %d", status)
 	}
 }
 
@@ -238,6 +240,9 @@ func resolve(call pluginapi.MediaScrapeCall, configured []catalogEntry, catalog 
 	}
 	if call.Kind != "Series" && call.Kind != "Movie" {
 		return pluginapi.MediaScrapeResult{Status: pluginapi.MediaScrapeNotFound}, nil
+	}
+	if call.Manual && call.ID == "" {
+		return manualSearch(call, configured, catalog, details, searches...)
 	}
 
 	entry := catalogEntry{ID: call.ID}

@@ -4,12 +4,14 @@
 
 来源面向剧集和合并为单文件的短剧。已有红果 ID 或手动映射时直接读取官网详情。其他剧名先查插件内置索引，未命中再查红果两份榜单、真人短剧分类首页和在线搜索。单页故障时仍会使用其他页面。搜索返回 HTTP 403、444 或 429 后暂停新搜索一分钟，期间仍可用索引、公开目录和已有 ID 刮削。
 
+宿主支持手动候选时，在「在线识别」输入完整剧名、剧名开头至少两个字、纯数字红果 ID 或官网详情页链接。剧名开头如「反派亲妈」会优先从内置索引查找候选，每次最多核验 5 个官网详情，选择具体剧名后按 ID 读取资料。关键词出现在剧名中间时，仅在手动目录、公开榜单和可用的官网搜索结果中匹配。自动刮削依旧要求完整剧名，避免把同系列或相似剧名直接入库。
+
 自动匹配时用官网详情核验红果 ID 和完整剧名。季数参与精确匹配，同名多 ID 或详情标题变化时交由人工核对。资料包括标题、简介、类型、海报，以及官网公开的评分和演职员。完整目录、搜索结果和最近读取的详情缓存 20 分钟。新剧可能晚于内置索引，官网搜索同时受限时可手动补充 ID。
 
 官网公开目录和搜索的覆盖取决于上游公开数据。需要补充已核实的剧名映射时，可从本地 `hongguo-go` 目录离线导出剧名和红果 ID。
 
 ```powershell
-python -X utf8 export-nfo-catalog.py '../hongguo-go'
+python -X utf8 plugins/media/hongguo/export-nfo-catalog.py 'D:\桌面\deepseek-harness\hongguo-go'
 ```
 
 传入项目目录时，脚本读取 `downloads` 下的 `tvshow.nfo` 和 `movie.nfo`，再合并 `cache`、`cache2` 和 `cache-smoke` 中搜索与推荐缓存的剧名和 ID。也可以直接传入 `downloads` 目录，仅从 NFO 导出。相同剧名和 ID 只保留一条，同名的不同 ID 都保留，由插件判定是否需要人工核对。脚本只输出映射，缓存中的搜索词、链接和其他内容留在原目录。
@@ -22,14 +24,14 @@ python -X utf8 export-nfo-catalog.py '../hongguo-go'
 
 ## 维护内置索引
 
-0.1.4 使用 2027-01-01 的公开目录构建，包含 689,163 组标题与 ID。插件只内置排序后的标题指纹和红果 ID，详情与图片来自红果官网。索引随插件包更新。[hongguo-data 本次发布](https://github.com/wmefanit/hongguo-data/releases/tag/full-20270101-53058741664-1)
+0.1.5 使用 2027-01-01 的公开目录构建，包含 689,163 组标题与 ID。插件只内置排序后的前缀、完整标题指纹和红果 ID，详情与图片来自红果官网。索引随插件包更新。[hongguo-data 本次发布](https://github.com/wmefanit/hongguo-data/releases/tag/full-20270101-53058741664-1)
 
 更新时下载发布页的 `catalog.json.gz` 并核对该版本的 SHA-256，在插件目录执行以下命令生成 `titles.idx`。本版输入文件的 SHA-256 为 `eb0b2f640efbc25354173b09e26f744150893f3421c8021e7bc1535ae7669a0e`。
 
 ```powershell
-go run build_index.go title.go '../catalog.json.gz'
+go run build_index.go title.go 'D:\临时目录\catalog.json.gz'
 ```
 
-编译时 Go 将索引嵌入 WASM。每条记录占 13 字节，重新发布时需核对模块和 ZIP 各自满足 16 MiB 上限。
+编译时 Go 将索引嵌入 WASM。每条记录占 14 字节，重新发布时需核对模块和 ZIP 各自满足 16 MiB 上限。
 
-在本目录运行 `go test ./...` 检查插件，在 `sdk` 目录运行 `go test ./app/mediatitle` 检查标题解析。
+开发检查 `go test ./plugins/media/hongguo` 和 `npm run check:plugin-contract`。使用 `tools/plugin_release.py build` 按 `plugins/host-baseline.json` 的不可变宿主基线生成候选包，再通过 `verify` 运行真实安装与刮削流程。
