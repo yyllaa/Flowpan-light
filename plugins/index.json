@@ -2964,7 +2964,7 @@
     {
       "schema_version": 1,
       "id": "hongguo-scraper",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "name": "红果短剧刮削",
       "description": "内置短剧标题索引，结合红果榜单和搜索匹配剧名，通过官网核验详情、简介、封面和演职员。",
       "category": "媒体刮削",
@@ -2976,9 +2976,9 @@
         "module": "plugin.wasm"
       },
       "package": {
-        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2027.01.01-hongguo-0.1.4/hongguo-scraper-0.1.4.zip",
-        "sha256": "052ddde3b2983c25c61db4496694a1dcaa7cd8632e237af2c88b3e1c44f62ecd",
-        "commit_sha": "7da7851ae1b99525f60e986984079a0060ec436f"
+        "url": "https://github.com/yyllaa/Flowpan-light/releases/download/plugins-2027.01.02-hongguo-0.1.5/hongguo-scraper-0.1.5.zip",
+        "sha256": "ea706194093033371d182f63912f035441a4714a03f3b7b845c15698a938a51b",
+        "commit_sha": "3df470e2f1a5f0e6253c0ba15da496571976401a"
       },
       "permissions": [
         "http.fetch",
@@ -2998,11 +2998,16 @@
           "kv.set"
         ]
       },
+      "optional": {
+        "features": {
+          "media.scrape-provider": 2
+        }
+      },
       "definition": {
         "schema_version": 2,
         "api_version": "1",
         "id": "hongguo-scraper",
-        "version": "0.1.4",
+        "version": "0.1.5",
         "name": "红果短剧刮削",
         "description": "内置短剧标题索引，结合红果榜单和搜索匹配剧名，通过官网核验详情、简介、封面和演职员。",
         "category": "媒体刮削",
@@ -3066,8 +3071,8 @@
         }
       },
       "release": {
-        "notes": "内置 2027-01-01 剧名索引，搜索返回 HTTP 444 时仍可按索引核验官网详情。适配新版海报域名，修复单个榜单异常阻断其他目录与搜索的问题。",
-        "title": "红果短剧刮削 0.1.4"
+        "notes": "在线识别可按剧名开头、红果 ID 或详情链接查询。官网搜索受限时，从本地索引查找候选并通过官网核对剧名，支持同名作品手动选择。自动刮削继续核验完整剧名。",
+        "title": "红果短剧刮削 0.1.5"
       }
     }
   ]
