@@ -36,6 +36,33 @@ func TestWopanQRCodeOnlyContract(t *testing.T) {
 	}
 }
 
+func TestWopanDirectoryChain(t *testing.T) {
+	library := objectRef{ID: "library", Parent: "0", Dir: true, Ancestors: []string{"0"}}
+	season := objectRef{ID: "season", Parent: "library", Dir: true, Ancestors: []string{"0", "library"}}
+	want := [][]string{{rootID}, {encodeRef(library), marshalRef(library)}, {encodeRef(season), marshalRef(season)}}
+	for i, level := range want {
+		for _, id := range level {
+			call := &pluginapi.StorageCall{Operation: "directory_chain", Params: pluginapi.StorageParams{ID: id}}
+			result, err := execute(t.Context(), call, nil)
+			if err != nil || result.Failed || !reflect.DeepEqual(result.Data["storage"], want[:i+1]) {
+				t.Fatalf("level %d: result=%+v err=%v", i, result, err)
+			}
+		}
+	}
+	for _, ref := range []objectRef{
+		{ID: "file", Parent: "0", Ancestors: []string{"0"}},
+		{ID: "dir", Parent: "0", Dir: true, FID: "unknown", Ancestors: []string{"0"}},
+		{ID: "dir", Parent: "dir", Dir: true, Ancestors: []string{"0", "dir"}},
+		{ID: "dir", Parent: "a", Dir: true, Ancestors: []string{"0", "a", "a"}},
+		{ID: "dir", Parent: "b", Dir: true, Ancestors: []string{"0", "", "b"}},
+		{ID: "dir", Parent: "b", Dir: true, Ancestors: []string{"0", "a"}},
+	} {
+		if got, err := directoryChain(marshalRef(ref)); err == nil || got != nil {
+			t.Fatalf("accepted invalid chain: %+v", ref)
+		}
+	}
+}
+
 func TestWopanStatManyGroupsPagesAndPreservesOrder(t *testing.T) {
 	server := wopanfixture.New()
 	defer server.Close()

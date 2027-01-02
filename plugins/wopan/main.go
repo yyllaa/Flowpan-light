@@ -128,6 +128,13 @@ func newAdapter(c *pluginapi.StorageCall, h *http.Client) (*adapter, error) {
 	return a, nil
 }
 func execute(ctx context.Context, c *pluginapi.StorageCall, h *http.Client) (pluginapi.Result, error) {
+	if c.Operation == "directory_chain" {
+		chain, err := directoryChain(c.Params.ID)
+		if err != nil {
+			return pluginapi.Result{}, err
+		}
+		return pluginwasm.StorageResult(chain), nil
+	}
 	a, err := newAdapter(c, h)
 	if err != nil {
 		return pluginapi.Result{}, err

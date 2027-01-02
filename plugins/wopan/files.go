@@ -53,6 +53,47 @@ func decodeRef(s string) (objectRef, error) {
 	}
 	return r, nil
 }
+
+func validObjectID(id string) bool {
+	return id != "" && id != "0" && len(id) <= 4096 && strings.TrimSpace(id) == id && !strings.ContainsAny(id, "\x00\r\n")
+}
+
+func validDirectoryPath(ref objectRef) bool {
+	if len(ref.Ancestors) == 0 || !validObjectID(ref.ID) {
+		return false
+	}
+	seen := map[string]bool{ref.ID: true}
+	for _, ancestor := range ref.Ancestors[1:] {
+		if !validObjectID(ancestor) || seen[ancestor] {
+			return false
+		}
+		seen[ancestor] = true
+	}
+	return true
+}
+
+// A saved reference describes the path at write time. The host can compare
+// its ancestors with an index snapshot without querying the provider.
+func directoryChain(id string) ([][]string, error) {
+	ref, err := decodeRef(id)
+	if err != nil {
+		return nil, err
+	}
+	chain := [][]string{{rootID}}
+	if id == rootID {
+		return chain, nil
+	}
+	if !ref.Dir || !validDirectoryPath(ref) || (ref.FID != "" && ref.FID != "0") || marshalRef(ref) != id {
+		return nil, errors.New("联通云盘目录标识无效")
+	}
+	path := append(ref.Ancestors, ref.ID)
+	for i := 1; i < len(path); i++ {
+		dir := objectRef{ID: path[i], Parent: path[i-1], Dir: true, Ancestors: path[:i]}
+		chain = append(chain, []string{encodeRef(dir), marshalRef(dir)})
+	}
+	return chain, nil
+}
+
 func entry(e wopan.Entry, parent objectRef) pluginapi.StorageEntry {
 	ancestors := append(append([]string(nil), parent.Ancestors...), parent.ID)
 	id := encodeRef(objectRef{ID: e.ID, FID: e.FID, Parent: parent.ID, Dir: e.IsDir, Ancestors: ancestors})
@@ -205,13 +246,16 @@ func (a *adapter) stat(ctx context.Context, id string) (pluginapi.StorageEntry, 
 // requested child. Walk only the saved ancestor chain until a complete
 // listing confirms an absent ID or contradicts the original failure.
 func (a *adapter) statDirectory(ctx context.Context, ref objectRef, id string) (pluginapi.StorageEntry, error) {
+	if !validDirectoryPath(ref) {
+		return pluginapi.StorageEntry{}, &pluginapi.StorageError{Code: "directory_unverified", Message: "联通云盘目录标识无效，目录待核验"}
+	}
 	var unavailable string
 	child := ref.ID
 	for i := len(ref.Ancestors) - 1; i >= 0; i-- {
 		parent := ref.Ancestors[i]
-		item, err := a.directoryChild(ctx, parent, child)
+		item, err := a.directoryChild(ctx, parent, child, unavailable != "")
 		if errors.Is(err, errEntryNotFound) {
-			return pluginapi.StorageEntry{}, &pluginapi.StorageError{Code: unavailable, Status: http.StatusNotFound, Message: "联通云盘目录不存在或已移动"}
+			return pluginapi.StorageEntry{}, missingDirectory(unavailable)
 		}
 		if errors.Is(err, wopan.ErrIncompletePage) {
 			if unavailable == "" {
@@ -239,7 +283,11 @@ func (a *adapter) statDirectory(ctx context.Context, ref objectRef, id string) (
 	return pluginapi.StorageEntry{}, errors.New("联通云盘文件标识无效")
 }
 
-func (a *adapter) directoryChild(ctx context.Context, parent, child string) (wopan.Entry, error) {
+func missingDirectory(code string) error {
+	return &pluginapi.StorageError{Code: code, Status: http.StatusNotFound, Message: "联通云盘目录不存在或已移动"}
+}
+
+func (a *adapter) directoryChild(ctx context.Context, parent, child string, childUnavailable bool) (wopan.Entry, error) {
 	seen := make(map[string]bool)
 	for page := 0; page < 1000; page++ {
 		items, more, explicit, err := a.client.ListPageForDirectoryStat(ctx, parent, page, 500, 1)
@@ -258,7 +306,7 @@ func (a *adapter) directoryChild(ctx context.Context, parent, child string) (wop
 			return wopan.Entry{}, wopan.ErrIncompletePage
 		}
 		for _, item := range items {
-			if item.ID == "" || item.Name == "" || seen[item.ID] || item.ID == child && !item.IsDir {
+			if !validObjectID(item.ID) || strings.TrimSpace(item.Name) == "" || seen[item.ID] || item.ID == child && !item.IsDir {
 				return wopan.Entry{}, wopan.ErrIncompletePage
 			}
 			if item.ID == child {
@@ -267,15 +315,56 @@ func (a *adapter) directoryChild(ctx context.Context, parent, child string) (wop
 			seen[item.ID] = true
 		}
 		if !more {
-			// A returned ID proves presence even if the provider omitted
-			// hasNext. Inferred pagination cannot establish absence.
 			if !explicit {
-				return wopan.Entry{}, wopan.ErrIncompletePage
+				return wopan.Entry{}, a.confirmImplicitEnd(ctx, parent, child, childUnavailable, page, items)
 			}
 			return wopan.Entry{}, errEntryNotFound
 		}
 	}
 	return wopan.Entry{}, wopan.ErrIncompletePage
+}
+
+// An unmarked short page alone cannot establish absence. Require a direct
+// 130004 for this directory and a stable, nonempty parent page. While walking
+// up the chain the previous lookup already supplied that exact business code.
+func (a *adapter) confirmImplicitEnd(ctx context.Context, parent, child string, childUnavailable bool, page int, items []wopan.Entry) error {
+	if len(items) == 0 {
+		return wopan.ErrIncompletePage
+	}
+	if !childUnavailable {
+		_, _, err := a.client.ListPage(ctx, child, 0, 1, 1)
+		if err == nil {
+			return wopan.ErrIncompletePage
+		}
+		var apiErr *wopan.APIError
+		if !errors.As(err, &apiErr) || apiErr.Code != "130004" {
+			return directoryRecheckError(err)
+		}
+	}
+	again, more, _, err := a.client.ListPageForDirectoryStat(ctx, parent, page, 500, 1)
+	if err != nil {
+		return directoryRecheckError(err)
+	}
+	if more || len(again) != len(items) {
+		return wopan.ErrIncompletePage
+	}
+	for i, item := range again {
+		if item.ID != items[i].ID || item.IsDir != items[i].IsDir || item.Name != items[i].Name {
+			return wopan.ErrIncompletePage
+		}
+	}
+	return missingDirectory("130004")
+}
+
+// A failed follow-up must not be taken for a missing ancestor by statDirectory.
+func directoryRecheckError(err error) error {
+	var status *wopan.HTTPStatusError
+	var apiErr *wopan.APIError
+	if errors.As(err, &status) && status.StatusCode == http.StatusNotFound ||
+		errors.As(err, &apiErr) && apiErr.Code == "130004" {
+		return wopan.ErrIncompletePage
+	}
+	return err
 }
 
 const maxStatMany = 100

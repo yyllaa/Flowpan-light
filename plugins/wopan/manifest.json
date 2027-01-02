@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "storage-wopan",
-  "version": "0.2.22",
+  "version": "0.2.23",
   "requires": {
     "api_version": "1",
     "features": {
@@ -31,7 +31,7 @@
     "schema_version": 2,
     "api_version": "1",
     "id": "storage-wopan",
-    "version": "0.2.22",
+    "version": "0.2.23",
     "name": "联通云盘",
     "description": "将联通云盘个人空间接入账号中心、文件浏览、数据索引、上传、分享和任务处理。",
     "category": "网盘",
@@ -101,6 +101,7 @@
       ]
     },
     "extensions": {
+      "storage.directory-chain": true,
       "storage.relay-read-only": true,
       "storage.stat-many": true,
       "flowpan.agent": {
@@ -196,7 +197,7 @@
     }
   },
   "release": {
-    "title": "联通云盘 0.2.22",
-    "notes": "统一新建和查询目录的标识。遇到 130004 时逐级核对上级目录，对空目录回执再查一次。上级仍有记录或分页不完整时单独标记待核验。已有跨盘任务请先用原插件完成后再更新。"
+    "title": "联通云盘 0.2.23",
+    "notes": "支持宿主在本地核对新旧目录标识及上级路径，减少定向增量的网盘请求。联通末页未提供分页标记时，结合目录自身回执和父目录复查结果核验。已有跨盘任务请先用原插件完成后再更新。"
   }
 }

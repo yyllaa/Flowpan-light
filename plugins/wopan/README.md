@@ -29,6 +29,8 @@
 
 ## 安装
 
+- 支持 `storage.directory-chain` 的宿主可调用 `directory_chain`，从目录标识中读取写入时的上级路径和兼容旧版的标识。该操作在本地完成，远端当前状态由目录查询核实。
+
 已有跨盘任务请先使用原插件完成核验，再升级插件。后台核验需要主程序支持上传回执队列。
 
 1. 使用包含本版网盘宿主扩展的 Flowpan（`StorageUploadStep.hash_algorithm/save_checkpoint`、multipart 上传及业务续期持久化）。旧版主程序需先更新。

@@ -160,6 +160,9 @@ func TestWopanDirectoryStatMissing(t *testing.T) {
 		nullPage        = `{"RSP":{"RSP_CODE":"0000","DATA":{"files":null,"hasNext":false}}}`
 		noFiles         = `{"RSP":{"RSP_CODE":"0000","DATA":{"hasNext":false}}}`
 		noNext          = `{"RSP":{"RSP_CODE":"0000","DATA":{"files":[]}}}`
+		short           = `{"RSP":{"RSP_CODE":"0000","DATA":{"files":[{"id":"other","name":"其他","type":0}]}}}`
+		duplicate       = `{"RSP":{"RSP_CODE":"0000","DATA":{"files":[{"id":"other","name":"其他","type":0},{"id":"other","name":"其他","type":0}]}}}`
+		badID           = `{"RSP":{"RSP_CODE":"0000","DATA":{"files":[{"id":" ","name":"其他","type":0}],"hasNext":false}}}`
 		foundNoNext     = `{"RSP":{"RSP_CODE":"0000","DATA":{"files":[{"id":"season","name":"Season 1","type":0}]}}}`
 		nullWithoutNext = `{"RSP":{"RSP_CODE":"0000","DATA":{"files":null}}}`
 		nullMore        = `{"RSP":{"RSP_CODE":"0000","DATA":{"files":null,"hasNext":true}}}`
@@ -186,6 +189,21 @@ func TestWopanDirectoryStatMissing(t *testing.T) {
 		{"parent reappears", "stat", old, []string{gone, nullPage, more, present}, "130004", 0},
 		{"missing files", "stat", old, []string{gone, noFiles}, "130004", 0},
 		{"missing pagination", "stat", old, []string{gone, noNext}, "130004", 0},
+		{"stable short parent", "stat", old, []string{gone, short, short}, "130004", 404},
+		{"stable short grandparent", "stat", old, []string{gone, gone, short, short}, "130004", 404},
+		{"short page with direct confirmation", "stat", old, []string{short, gone, short}, "130004", 404},
+		{"short page with readable child", "stat", old, []string{short, empty}, "directory_unverified", 0},
+		{"short page with endpoint error", "stat", old, []string{short, "404"}, "directory_unverified", 0},
+		{"short page child unavailable", "stat", old, []string{short, "403"}, "", 403},
+		{"short page recheck interrupted", "stat", old, []string{gone, short, "503"}, "", 503},
+		{"short page with conflicting parent", "stat", old, []string{gone, short, present}, "130004", 0},
+		{"short page grew", "stat", old, []string{gone, short, more}, "130004", 0},
+		{"short page recheck unavailable", "stat", old, []string{gone, short, gone}, "130004", 0},
+		{"short page recheck empty", "stat", old, []string{gone, short, empty}, "130004", 0},
+		{"duplicate unmarked page", "stat", old, []string{gone, duplicate}, "130004", 0},
+		{"parent has blank sibling ID", "stat", old, []string{gone, badID}, "130004", 0},
+		{"missing object ID", "stat", mutationRef("  ", "0", true, "0"), nil, "directory_unverified", 0},
+		{"cyclic saved path", "stat", mutationRef("x", "x", true, "0", "x"), nil, "directory_unverified", 0},
 		{"null without pagination", "stat", old, []string{gone, nullWithoutNext}, "130004", 0},
 		{"null with next page", "stat", old, []string{gone, nullMore}, "130004", 0},
 		{"empty with next page", "stat", old, []string{gone, emptyMore}, "130004", 0},
